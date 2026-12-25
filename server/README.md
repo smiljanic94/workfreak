@@ -5,7 +5,7 @@ Sits between the iPhone app and the Anthropic API, so people can use the assista
 - The Anthropic key exists only here.
 - Each person redeems a one-time invite code, and their phone gets its own token. The database stores codes and tokens as SHA-256 hashes.
 - Each person has a daily message limit, 150 by default, and you can switch one person off without affecting the others.
-- The database holds names, message counts and token counts. The server never stores or logs message content or photos.
+- The database holds names, message counts, token counts and the emails left on the website. The server never stores or logs message content or photos.
 
 ## Run and test
 
@@ -33,6 +33,8 @@ scripts/admin.sh pozovi "Ana" 50    # the same, with a limit of 50 messages a da
 scripts/admin.sh spisak             # people, usage and unused codes
 scripts/admin.sh iskljuci 3         # switch person 3 off
 scripts/admin.sh ukljuci 3          # and back on
+scripts/admin.sh prijave            # emails left on the website
+scripts/admin.sh obrisi-prijavu 3   # delete signup 3
 ```
 
 The code is shown once, in the reply to `pozovi`.
@@ -43,9 +45,12 @@ The code is shown once, in the reply to `pozovi`.
 | --- | --- | --- |
 | `GET /health` | anyone | reports that the server is running |
 | `POST /v1/redeem` | new person | swaps a code for a token, ten wrong tries an hour per address |
+| `POST /v1/waitlist` | anyone | saves an email from the website, ten tries an hour per address |
 | `POST /v1/messages` | person with a token | forwards the request to Claude and counts usage |
 | `POST /admin/invites` | admin | creates an invite code |
 | `GET /admin/members` | admin | lists people, usage and unused codes |
+| `GET /admin/waitlist` | admin | lists the emails left on the website |
+| `DELETE /admin/waitlist/:id` | admin | deletes one of them |
 | `POST /admin/members/:id/disable`, `/enable` | admin | switches a person off or on |
 
-Run one instance only. The count of wrong tries is kept in memory.
+Run one instance only. The hourly limits are kept in memory.

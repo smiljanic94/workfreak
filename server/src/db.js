@@ -1,6 +1,6 @@
 import pg from 'pg';
 
-// Baza čuva samo ko je član i koliko je potrošio. Sadržaj poruka se nigde ne upisuje.
+// Baza čuva ko je član, koliko je potrošio i ko se sa sajta prijavio za poziv. Sadržaj poruka se nigde ne upisuje.
 const schema = `
 create table if not exists members (
   id bigserial primary key,
@@ -27,6 +27,11 @@ create table if not exists usage (
   input_tokens bigint not null default 0,
   output_tokens bigint not null default 0,
   primary key (member_id, day)
+);
+create table if not exists waitlist (
+  id bigserial primary key,
+  email text not null unique,
+  created_at timestamptz not null default now()
 );
 `;
 
@@ -163,6 +168,21 @@ export function createStore(pool, { dayTimeZone }) {
          where used_at is null and expires_at > now() order by id`,
       );
       return result.rows;
+    },
+
+    // Ponovljena prijava ne menja ništa, pa odgovor ne odaje da li je adresa već na spisku.
+    async joinWaitlist(email) {
+      await pool.query(`insert into waitlist (email) values ($1) on conflict (email) do nothing`, [email]);
+    },
+
+    async waitlist() {
+      const result = await pool.query(`select id, email, created_at from waitlist order by id`);
+      return result.rows;
+    },
+
+    async leaveWaitlist(id) {
+      const result = await pool.query(`delete from waitlist where id = $1 returning id`, [id]);
+      return result.rowCount > 0;
     },
 
     async setActive(memberId, active) {

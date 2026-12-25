@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PREFERRED_HOSTNAME = "www.workfreak.me";
 
-// Workfreak is archived: every page path shows the placeholder at "/".
+// Stari linkovi prve web aplikacije otvaraju početnu stranicu.
 export function middleware(request: NextRequest) {
   const hostname = request.nextUrl.hostname;
   const isLocalhost =

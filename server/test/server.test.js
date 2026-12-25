@@ -89,7 +89,7 @@ before(async () => {
 
 beforeEach(async () => {
   if (skip) return;
-  await pool.query('truncate usage, invites, members restart identity cascade');
+  await pool.query('truncate usage, invites, members, waitlist restart identity cascade');
   seen = [];
   reply = okReply();
 });
@@ -264,4 +264,38 @@ test('previše pokušaja unosa koda se zaustavlja', { skip }, async () => {
     last = await call('POST', '/v1/redeem', { body: { code: 'ABCD-EFGH' } });
   }
   assert.equal(last.status, 429);
+});
+
+test('email sa sajta se upisuje jednom, a admin ga vidi i briše', { skip }, async () => {
+  const first = await fetch(`${base}/v1/waitlist`, { method: 'POST', body: '{"email":" Ana@Primer.rs "}' });
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get('access-control-allow-origin'), '*');
+  const repeated = await call('POST', '/v1/waitlist', { body: { email: 'ana@primer.rs' } });
+  assert.deepEqual(repeated, { status: 200, json: { ok: true } });
+
+  assert.equal((await call('GET', '/admin/waitlist')).status, 401);
+  assert.equal((await call('DELETE', '/admin/waitlist/1')).status, 401);
+  const list = await call('GET', '/admin/waitlist', { token: ADMIN });
+  assert.deepEqual(
+    list.json.waitlist.map((row) => row.email),
+    ['ana@primer.rs'],
+  );
+
+  const { id } = list.json.waitlist[0];
+  assert.equal((await call('DELETE', `/admin/waitlist/${id}`, { token: ADMIN })).status, 200);
+  assert.equal((await call('DELETE', `/admin/waitlist/${id}`, { token: ADMIN })).status, 404);
+  assert.equal((await call('GET', '/admin/waitlist', { token: ADMIN })).json.waitlist.length, 0);
+});
+
+test('neispravan email se odbija, a previše prijava se zaustavlja', { skip }, async () => {
+  for (const email of ['', 'ana', 'ana@primer', 'a b@primer.rs', 42, `${'a'.repeat(250)}@primer.rs`]) {
+    assert.equal((await call('POST', '/v1/waitlist', { body: { email } })).status, 400);
+  }
+  let last;
+  for (let index = 0; index < 5; index += 1) {
+    last = await fetch(`${base}/v1/waitlist`, { method: 'POST', body: '{"email":"ana@primer.rs"}' });
+  }
+  assert.equal(last.status, 429);
+  // Bez ovog zaglavlja pregledač ne bi pokazao razlog.
+  assert.equal(last.headers.get('access-control-allow-origin'), '*');
 });

@@ -11,7 +11,7 @@ Any host works if it can run a container and give you a Postgres address.
    - `verify` when the database has a publicly trusted certificate
    - `require` for SSL with a self-signed certificate, which is encrypted but not verified
    - empty to let the server guess from the address
-4. Set `TRUST_PROXY` to the number of proxies the host puts in front of the server. With 0, everyone behind the proxy shares one limit of ten wrong invite codes an hour. With a number that is too high, callers can fake their address and avoid the limit.
+4. Set `TRUST_PROXY` to the number of proxies the host puts in front of the server. With 0, everyone behind the proxy shares one limit of ten wrong invite codes and ten email signups an hour. With a number that is too high, callers can fake their address and avoid the limit.
 5. Point the health check at `/health`. The server listens on `PORT`, 8080 by default.
 6. Run one instance.
 
@@ -36,7 +36,7 @@ Details: [monorepos](https://docs.railway.com/guides/monorepo), [build settings]
 
 ## Web
 
-On Vercel, connect this repo and set the project's root directory to `apps/web`. There are no variables to set. Another Node host needs `npm ci`, `npm run build` and `npm start` in that folder.
+On Vercel, connect this repo and set the project's root directory to `apps/web`. Set `NEXT_PUBLIC_SERVER_URL` to the server's address, such as `https://api.example.com`. The email form posts there from the visitor's browser, so the address is public. The value is read at build time: redeploy after changing it. Without it the page builds without the form. Another Node host needs `npm ci`, `npm run build` and `npm start` in that folder.
 
 ## iPhone
 

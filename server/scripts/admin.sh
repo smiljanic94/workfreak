@@ -7,6 +7,8 @@
 #   scripts/admin.sh spisak               članovi, potrošnja danas i ovog meseca, kodovi koji čekaju
 #   scripts/admin.sh iskljuci 3           član broj 3 gubi pristup
 #   scripts/admin.sh ukljuci 3            i vraća ga
+#   scripts/admin.sh prijave              ko je na sajtu ostavio email za poziv
+#   scripts/admin.sh obrisi-prijavu 3     briše prijavu broj 3
 set -euo pipefail
 
 : "${WORKFREAK_SERVER:?Postavi WORKFREAK_SERVER na adresu servera}"
@@ -31,8 +33,10 @@ case "${1:-}" in
   spisak) call GET /admin/members ;;
   iskljuci) call POST "/admin/members/${2:?Navedi broj člana}/disable" ;;
   ukljuci) call POST "/admin/members/${2:?Navedi broj člana}/enable" ;;
+  prijave) call GET /admin/waitlist ;;
+  obrisi-prijavu) call DELETE "/admin/waitlist/${2:?Navedi broj prijave}" ;;
   *)
-    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac
