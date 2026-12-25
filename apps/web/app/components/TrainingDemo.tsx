@@ -94,7 +94,11 @@ export function TrainingDemo() {
 
   return (
     <div className="training">
-      <Figure name={exercise.figure} label={exercise.name} />
+      <div className="stage">
+        <Figure name={exercise.figure} label={exercise.name} />
+        <strong>{exercise.name}</strong>
+        <span>{exercise.gear}</span>
+      </div>
 
       <div className="training-side">
         <div className="training-tabs" role="group" aria-label="Vežbe">
@@ -116,12 +120,12 @@ export function TrainingDemo() {
           })}
         </div>
 
-        <div className="card training-card">
+        <div className="training-card">
           <div aria-live="polite">
             <strong className="big">
               {exercise.plan} · {exercise.load}
             </strong>
-            <span className="muted">{exercise.gear}</span>
+            <span className="muted">plan za danas</span>
           </div>
           <div className="sets" role="group" aria-label="Urađene serije">
             {Array.from({ length: exercise.sets }, (_, i) => {

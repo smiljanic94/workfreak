@@ -1,40 +1,60 @@
 import Image from "next/image";
 
-import { BottomNav } from "./components/BottomNav";
 import { ChatDemo } from "./components/ChatDemo";
 import { DayTimeline } from "./components/DayTimeline";
-import { Icon } from "./components/Icon";
+import { Icon, type IconName } from "./components/Icon";
 import { MealDemo } from "./components/MealDemo";
 import { serverUrl } from "./components/serverUrl";
 import { SignupForm } from "./components/SignupForm";
+import { SiteHeader } from "./components/SiteHeader";
 import { TodayPhone } from "./components/TodayPhone";
 import { TrainingDemo } from "./components/TrainingDemo";
+
+const facts: { icon: IconName; title: string; text: string }[] = [
+  { icon: "phone", title: "Za iPhone", text: "iOS 17 i noviji" },
+  { icon: "heart", title: "Apple Health", text: "samo čita, ništa ne upisuje" },
+  { icon: "lock", title: "Bez naloga", text: "ulaziš pozivnim kodom" },
+  { icon: "spark", title: "Claude", text: "model iza asistenta" },
+];
+
+const privacy: { icon: IconName; title: string; items: string[] }[] = [
+  {
+    icon: "phone",
+    title: "Ostaje na telefonu",
+    items: [
+      "Baza obroka i treninga",
+      "Sirovi podaci iz Apple Health-a",
+      "Nazivi sastanaka i učesnici",
+    ],
+  },
+  {
+    icon: "spark",
+    title: "Ide asistentu",
+    items: [
+      "Tvoje poruke, obroci i treninzi",
+      "Težina, kalorije, san, koraci i puls kao brojevi",
+      "Zauzeti sati i slika tanjira bez lokacije",
+    ],
+  },
+  {
+    icon: "lock",
+    title: "Ne ide asistentu",
+    items: ["Ime i email", "Datum rođenja", "Lokacija"],
+  },
+];
 
 // Stranica ponavlja slojeve aplikacije: svetli list leži preko tamne podloge, a asistent je ispod njega.
 export default function Home() {
   return (
     <>
+      <SiteHeader signup={Boolean(serverUrl)} />
       <main>
         <div className="sheet">
           <section id="danas" className="hero">
-            <header className="top wrap">
-              <span className="brand">
-                <Image
-                  src="/workfreak-mark.png"
-                  alt=""
-                  width={40}
-                  height={40}
-                  priority
-                  unoptimized
-                />
-                Workfreak
-              </span>
-              <span className="pill">U testiranju</span>
-            </header>
             <div className="hero-grid wrap">
               <div className="hero-text">
                 <h1>Radi na sebi.</h1>
-                <p>
+                <p className="lead">
                   Obroci, trening, san i raspored u jednoj iPhone aplikaciji.
                   Asistent svaki predlog računa iz tvojih brojeva.
                 </p>
@@ -42,15 +62,9 @@ export default function Home() {
                   <SignupForm id="email" />
                 ) : (
                   <>
-                    <div className="actions">
-                      <a className="button orange" href="#asistent">
-                        <Icon name="mic" stroke={2.2} /> Vidi asistenta na
-                        primeru
-                      </a>
-                      <a className="button" href="#obrok">
-                        Pogledaj kako radi
-                      </a>
-                    </div>
+                    <a className="button" href="#obrok">
+                      Pogledaj kako radi
+                    </a>
                     <p className="note">
                       Još nije na App Store-u. U testiranje se ulazi pozivnim
                       kodom.
@@ -58,45 +72,67 @@ export default function Home() {
                   </>
                 )}
               </div>
-              <div className="hero-phone">
-                <TodayPhone />
-                <p className="note">
-                  Dodirni bilo koji broj da vidiš celu nedelju.
-                </p>
-              </div>
+              <TodayPhone />
             </div>
+            <ul className="facts wrap">
+              {facts.map((f) => (
+                <li key={f.title}>
+                  <Icon name={f.icon} size={24} stroke={1.6} />
+                  <span>
+                    <strong>{f.title}</strong>
+                    {f.text}
+                  </span>
+                </li>
+              ))}
+            </ul>
           </section>
 
           <section id="obrok" className="wrap split">
-            <MealDemo />
             <div className="copy">
               <h2>Slikaj tanjir, pa ispravi procenu.</h2>
-              <p>
+              <p className="lead">
                 Asistent sa slike proceni sastojke, kalorije i makrose. To je
-                procena, a ne merenje, zato pre čuvanja menjaš porciju ili
-                izbaciš ono čega nema na tanjiru.
+                procena, a ne merenje, zato poslednju reč imaš ti.
               </p>
-              <p>Obrok koji ponavljaš sledeći put upisuješ jednim dodirom.</p>
+              <dl className="points">
+                <div>
+                  <dt>Porcija</dt>
+                  <dd>
+                    Menjaš je u četvrtinama, a zbir se odmah računa ponovo.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Sastojci</dt>
+                  <dd>
+                    Izbaciš ono čega nema na tanjiru pre nego što sačuvaš.
+                  </dd>
+                </div>
+                <div>
+                  <dt>Ponavljanje</dt>
+                  <dd>
+                    Obrok koji često jedeš sledeći put upisuješ jednim dodirom.
+                  </dd>
+                </div>
+              </dl>
             </div>
+            <MealDemo />
           </section>
 
-          <section id="trening" className="panel sage">
-            <div className="wrap">
-              <div className="copy wide">
-                <h2>Sprava je zauzeta? Zamena je spremna.</h2>
-                <p>
-                  Izabereš šta radiš danas, od donjeg dela do ruku. Svaka vežba
-                  ima animaciju, serije koje štikliraš i zamenu sa razlogom.
-                </p>
-              </div>
-              <TrainingDemo />
+          <section id="trening" className="wrap">
+            <div className="section-head">
+              <h2>Sprava je zauzeta? Zamena je spremna.</h2>
+              <p className="lead">
+                Izabereš šta radiš danas, od donjeg dela do ruku. Svaka vežba
+                ima animaciju, serije koje štikliraš i zamenu sa razlogom.
+              </p>
             </div>
+            <TrainingDemo />
           </section>
 
-          <section id="raspored" className="wrap schedule">
-            <div className="copy wide">
+          <section id="raspored" className="wrap">
+            <div className="section-head">
               <h2>Vidi gde trening staje između sastanaka.</h2>
-              <p>
+              <p className="lead">
                 Aplikacija čita kalendar sa telefona i pokazuje slobodne termine
                 do 23:00. Asistent dobija samo zauzete sate, bez naziva
                 sastanaka.
@@ -110,55 +146,48 @@ export default function Home() {
           <div className="wrap split">
             <div className="copy">
               <h2>Reci šta je bilo za ručak.</h2>
-              <p>
-                U aplikaciji je asistent ispod svake stranice. Pričaš, kucaš ili
-                pošalješ sliku, a on upiše obrok, seriju ili težinu i kaže šta
-                ostaje za danas.
+              <p className="lead">
+                Pričaš, kucaš ili pošalješ sliku. Asistent upiše obrok, seriju
+                ili težinu i kaže šta ostaje za danas.
               </p>
-              <p>Svaki upis poništavaš jednim dodirom. Probaj na primerima.</p>
+              <p className="lead">
+                Svaki upis poništavaš jednim dodirom. Probaj na primerima.
+              </p>
             </div>
             <ChatDemo />
           </div>
         </section>
 
-        <section id="privatnost" className="under privacy">
+        <section id="privatnost" className="under">
           <div className="wrap">
-            <h2>Šta izlazi sa telefona</h2>
+            <div className="section-head">
+              <h2>Znaš šta izlazi sa telefona.</h2>
+              <p className="lead">
+                Poruke prolaze kroz naš server, koji ih broji zbog dnevnog
+                limita, a sadržaj ne čuva. Odgovara Claude, model kompanije
+                Anthropic. Govor u tekst pretvara Apple.
+              </p>
+            </div>
             <div className="privacy-grid">
-              <div>
-                <Icon name="phone" size={28} />
-                <h3>Ostaje na telefonu</h3>
-                <p>
-                  Baza obroka i treninga. Nema naloga ni sinhronizacije. Iz
-                  Apple Health-a aplikacija samo čita i ništa ne upisuje.
-                </p>
-              </div>
-              <div>
-                <Icon name="spark" size={28} />
-                <h3>Ide asistentu</h3>
-                <p>
-                  Tvoje poruke, obroci, treninzi i zauzeti sati. Težina,
-                  kalorije, san, koraci i puls kao brojevi. Slika tanjira bez
-                  lokacije. Govor u tekst pretvara Apple, a odgovara Claude,
-                  model kompanije Anthropic.
-                </p>
-              </div>
-              <div>
-                <Icon name="lock" size={28} />
-                <h3>Ne ide asistentu</h3>
-                <p>
-                  Ime, datum rođenja, lokacija i nazivi sastanaka. Poruke
-                  prolaze kroz naš server, koji ih broji zbog dnevnog limita, a
-                  sadržaj ne čuva.
-                </p>
-              </div>
+              {privacy.map((p) => (
+                <div key={p.title}>
+                  <h3>
+                    <Icon name={p.icon} size={22} /> {p.title}
+                  </h3>
+                  <ul>
+                    {p.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
         {serverUrl && (
-          <section id="prijava" className="under signup-end">
-            <div className="wrap split">
+          <section id="prijava" className="under wrap">
+            <div className="signup-panel">
               <h2>Uđi u testiranje.</h2>
               <SignupForm id="email-kraj" />
             </div>
@@ -166,20 +195,28 @@ export default function Home() {
         )}
       </main>
 
-      <footer className="under footer">
-        <div className="wrap">
-          <span className="footer-name">Workfreak</span>
+      <footer className="under">
+        <div className="wrap footer">
+          <span className="brand">
+            <Image
+              src="/workfreak-mark.png"
+              alt=""
+              width={34}
+              height={34}
+              unoptimized
+            />
+            Workfreak
+          </span>
           <p>
             Brojevi u primerima su izmišljeni. Predlozi asistenta su procene i
             ne zamenjuju savet lekara ili nutricioniste.
           </p>
           <p>
-            Pitanja i brisanje emaila sa spiska:{" "}
+            Pitanja i brisanje emaila sa spiska
             <a href="mailto:support@workfreak.me">support@workfreak.me</a>
           </p>
         </div>
       </footer>
-      <BottomNav />
     </>
   );
 }

@@ -165,159 +165,190 @@ const meals = [
 ];
 
 export function TodayPhone() {
-  const [open, setOpen] = useState<Key | null>(null);
+  const [open, setOpen] = useState<Key | null>("weight");
   const [index, setIndex] = useState(0);
   const detail: Detail | null = open ? details[open] : null;
   const meal = meals[index % meals.length];
   const toggle = (key: Key) => () => setOpen(open === key ? null : key);
 
   return (
-    <div
-      className="phone"
-      role="group"
-      aria-label="Ekran Danas iz aplikacije, sa primerom podataka"
-    >
-      <div className="phone-page">
-        <div className="phone-head">
-          <span className="phone-title">
-            <Icon name="home" size={17} stroke={2.2} /> Danas
-          </span>
-          <span className="avatar" aria-hidden="true">
-            MJ
-          </span>
-        </div>
+    <div className="device">
+      <div
+        className="phone"
+        role="group"
+        aria-label="Ekran Danas iz aplikacije, sa primerom podataka"
+      >
+        <div className="phone-page">
+          <div className="phone-status" aria-hidden="true">
+            <span>9:41</span>
+            <i />
+            <svg width="62" height="14" viewBox="0 0 62 14" fill="currentColor">
+              <rect y="8" width="3.4" height="5" rx="1" />
+              <rect x="5" y="5.5" width="3.4" height="7.5" rx="1" />
+              <rect x="10" y="3" width="3.4" height="10" rx="1" />
+              <rect x="15" y=".5" width="3.4" height="12.5" rx="1" />
+              <rect
+                x="32.5"
+                y="1"
+                width="25"
+                height="11.5"
+                rx="3.6"
+                fill="none"
+                stroke="currentColor"
+                opacity=".45"
+              />
+              <rect x="34.5" y="3" width="19" height="7.5" rx="2" />
+              <rect
+                x="59"
+                y="5"
+                width="1.6"
+                height="3.6"
+                rx=".8"
+                opacity=".5"
+              />
+            </svg>
+          </div>
+          <div className="phone-head">
+            <span className="phone-title">
+              <Icon name="home" size={17} stroke={2.2} /> Danas
+            </span>
+            <span className="avatar" aria-hidden="true">
+              MJ
+            </span>
+          </div>
 
-        <div className="today-card">
-          <button
-            type="button"
-            className="today-kcal"
-            aria-pressed={open === "kcal"}
-            onClick={toggle("kcal")}
-          >
-            <Icon name="flame" size={32} />
-            <strong>1.030</strong>
-            <span>/ 2.200</span>
-            <span className="sr-only">kcal, prikaži nedelju</span>
-          </button>
-          <KcalBar eaten={1030} goal={2200} />
-          <div className="today-pair">
+          <div className="today-card">
             <button
               type="button"
-              aria-pressed={open === "protein"}
-              onClick={toggle("protein")}
+              className="today-kcal"
+              aria-pressed={open === "kcal"}
+              onClick={toggle("kcal")}
             >
-              <Icon name="egg" size={20} />
-              <strong>84</strong> <span>/ 160 g</span>
-              <span className="sr-only">proteina, prikaži nedelju</span>
+              <Icon name="flame" size={32} />
+              <strong>1.030</strong>
+              <span>/ 2.200</span>
+              <span className="sr-only">kcal, prikaži nedelju</span>
             </button>
-            <button
-              type="button"
-              aria-pressed={open === "steps"}
-              onClick={toggle("steps")}
-            >
-              <Icon name="steps" size={20} />
-              <strong>6.420</strong> <span>/ 7.000</span>
-              <span className="sr-only">koraka, prikaži nedelju</span>
-            </button>
+            <KcalBar eaten={1030} goal={2200} />
+            <div className="today-pair">
+              <button
+                type="button"
+                aria-pressed={open === "protein"}
+                onClick={toggle("protein")}
+              >
+                <Icon name="egg" size={20} />
+                <strong>84</strong> <span>/ 160 g</span>
+                <span className="sr-only">proteina, prikaži nedelju</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={open === "steps"}
+                onClick={toggle("steps")}
+              >
+                <Icon name="steps" size={20} />
+                <strong>6.420</strong> <span>/ 7.000</span>
+                <span className="sr-only">koraka, prikaži nedelju</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="today-tiles">
+            {tiles.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                style={{ background: t.bg }}
+                aria-pressed={open === t.key}
+                onClick={toggle(t.key)}
+              >
+                <Icon name={details[t.key].icon} />
+                <strong>{t.value}</strong>
+                <span className="sr-only">
+                  {details[t.key].title}, prikaži nedelju
+                </span>
+              </button>
+            ))}
+          </div>
+
+          <div className="today-panel" aria-live="polite">
+            {detail ? (
+              <section
+                className="detail"
+                key={open}
+                aria-label={`${detail.title}, detalji`}
+              >
+                <div className="detail-head">
+                  <span
+                    className="detail-icon"
+                    style={{ background: detail.tint }}
+                  >
+                    <Icon name={detail.icon} size={19} />
+                  </span>
+                  <strong>{detail.title}</strong>
+                  <button
+                    type="button"
+                    className="round"
+                    aria-label="Zatvori detalje"
+                    onClick={() => setOpen(null)}
+                  >
+                    <Icon name="close" size={18} stroke={2.4} />
+                  </button>
+                </div>
+                <div className="detail-value">
+                  <strong>{detail.value}</strong>
+                  <span style={{ background: detail.tint }}>{detail.chip}</span>
+                </div>
+                <WeekBars detail={detail} />
+                <dl className="detail-stats">
+                  {detail.stats.map(([label, value]) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p>{detail.note}</p>
+              </section>
+            ) : (
+              <section className="suggestion" aria-label="Predlog asistenta">
+                <div className="suggestion-head">
+                  <Icon name="spark" size={17} stroke={2.4} />
+                  <span>Predlog za ručak</span>
+                  <button
+                    type="button"
+                    aria-label="Drugi predlog"
+                    onClick={() => setIndex(index + 1)}
+                  >
+                    <Icon name="refresh" size={19} stroke={2.2} />
+                  </button>
+                </div>
+                <strong>{meal.name}</strong>
+                <span className="suggestion-meta">
+                  {meal.kcal} kcal · {meal.protein} g proteina
+                </span>
+                <p>{meal.why}</p>
+              </section>
+            )}
           </div>
         </div>
 
-        <div className="today-tiles">
-          {tiles.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              style={{ background: t.bg }}
-              aria-pressed={open === t.key}
-              onClick={toggle(t.key)}
-            >
-              <Icon name={details[t.key].icon} />
-              <strong>{t.value}</strong>
-              <span className="sr-only">
-                {details[t.key].title}, prikaži nedelju
-              </span>
-            </button>
-          ))}
+        <div className="phone-bar" aria-hidden="true">
+          <span data-on="true">
+            <Icon name="home" />
+          </span>
+          <span>
+            <Icon name="calendar" />
+          </span>
+          <span>
+            <Icon name="meal" />
+          </span>
+          <span>
+            <Icon name="lift" />
+          </span>
+          <span className="phone-mic">
+            <Icon name="mic" size={25} stroke={2.2} />
+          </span>
         </div>
-
-        <div className="today-panel" aria-live="polite">
-          {detail ? (
-            <section
-              className="detail"
-              key={open}
-              aria-label={`${detail.title}, detalji`}
-            >
-              <div className="detail-head">
-                <span
-                  className="detail-icon"
-                  style={{ background: detail.tint }}
-                >
-                  <Icon name={detail.icon} size={19} />
-                </span>
-                <strong>{detail.title}</strong>
-                <button
-                  type="button"
-                  className="round"
-                  aria-label="Zatvori detalje"
-                  onClick={() => setOpen(null)}
-                >
-                  <Icon name="close" size={18} stroke={2.4} />
-                </button>
-              </div>
-              <div className="detail-value">
-                <strong>{detail.value}</strong>
-                <span style={{ background: detail.tint }}>{detail.chip}</span>
-              </div>
-              <WeekBars detail={detail} />
-              <dl className="detail-stats">
-                {detail.stats.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p>{detail.note}</p>
-            </section>
-          ) : (
-            <section className="suggestion" aria-label="Predlog asistenta">
-              <div className="suggestion-head">
-                <Icon name="spark" size={17} stroke={2.4} />
-                <span>Predlog za ručak</span>
-                <button
-                  type="button"
-                  aria-label="Drugi predlog"
-                  onClick={() => setIndex(index + 1)}
-                >
-                  <Icon name="refresh" size={19} stroke={2.2} />
-                </button>
-              </div>
-              <strong>{meal.name}</strong>
-              <span className="suggestion-meta">
-                {meal.kcal} kcal · {meal.protein} g proteina
-              </span>
-              <p>{meal.why}</p>
-            </section>
-          )}
-        </div>
-      </div>
-
-      <div className="phone-bar" aria-hidden="true">
-        <span data-on="true">
-          <Icon name="home" />
-        </span>
-        <span>
-          <Icon name="calendar" />
-        </span>
-        <span>
-          <Icon name="meal" />
-        </span>
-        <span>
-          <Icon name="lift" />
-        </span>
-        <span className="phone-mic">
-          <Icon name="mic" size={25} stroke={2.2} />
-        </span>
       </div>
     </div>
   );
