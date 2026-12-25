@@ -7,6 +7,9 @@ const CODE_LENGTH = 8;
 // Šta aplikacija sme da pošalje Claudeu. Sve ostalo se odbacuje.
 const FORWARDED_FIELDS = ['model', 'max_tokens', 'system', 'messages', 'tools', 'tool_choice', 'output_config'];
 
+// Gruba provera: da li adresa zaista postoji, pokaže tek poslat mejl.
+const EMAIL = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/;
+
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
 export function normalizeCode(code) {
@@ -101,17 +104,19 @@ export function clientAddress(request, trustProxy = 0) {
  * Server ne upisuje i ne loguje sadržaj poruka: pamti samo broj zahteva i tokena po članu.
  */
 export function createApp({ config, store, fetchImpl = fetch, now = () => Date.now() }) {
-  const redeemAttempts = new Map();
-
-  // Najviše deset pogrešnih kodova na sat sa jedne adrese; ispravan unos se ne broji.
+  // Najviše deset na sat sa jedne adrese.
   const hour = 60 * 60 * 1000;
-  const recentFailures = (address) => (redeemAttempts.get(address) ?? []).filter((time) => now() - time < hour);
-  function redeemBlocked(address) {
-    return recentFailures(address).length >= 10;
+  function hourlyLimit() {
+    const times = new Map();
+    const recent = (address) => (times.get(address) ?? []).filter((time) => now() - time < hour);
+    return {
+      blocked: (address) => recent(address).length >= 10,
+      note: (address) => times.set(address, [...recent(address), now()]),
+    };
   }
-  function noteFailedRedeem(address) {
-    redeemAttempts.set(address, [...recentFailures(address), now()]);
-  }
+  // Kod kodova se broje samo pogrešni, a kod prijava za poziv svi pokušaji.
+  const failedRedeems = hourlyLimit();
+  const signups = hourlyLimit();
 
   function requireAdmin(request) {
     const given = bearer(request);
@@ -122,19 +127,19 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
 
   async function redeem(request, response) {
     const address = clientAddress(request, config.trustProxy);
-    if (redeemBlocked(address)) {
+    if (failedRedeems.blocked(address)) {
       throw new HttpError(429, 'rate_limit_error', 'Previše pokušaja. Probaj ponovo za sat vremena.');
     }
     const body = await readJson(request, 2048);
     const code = normalizeCode(body.code);
     if (code.length !== CODE_LENGTH) {
-      noteFailedRedeem(address);
+      failedRedeems.note(address);
       throw new HttpError(400, 'invalid_request_error', 'Kod ima osam znakova.');
     }
     const token = randomBytes(32).toString('base64url');
     const member = await store.redeemInvite({ codeHash: sha256(code), tokenHash: sha256(token) });
     if (!member) {
-      noteFailedRedeem(address);
+      failedRedeems.note(address);
       throw new HttpError(404, 'not_found_error', 'Kod ne važi ili je već iskorišćen.');
     }
     send(response, 200, {
@@ -142,6 +147,23 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
       name: member.name,
       daily_limit: member.daily_limit ?? config.dailyRequests,
     });
+  }
+
+  async function joinWaitlist(request, response) {
+    // Formular je na sajtu, dakle na drugom domenu. Ruta ne koristi kolačiće ni token, pa sme svako da je pozove.
+    response.setHeader('access-control-allow-origin', '*');
+    const address = clientAddress(request, config.trustProxy);
+    if (signups.blocked(address)) {
+      throw new HttpError(429, 'rate_limit_error', 'Previše pokušaja. Probaj ponovo za sat vremena.');
+    }
+    signups.note(address);
+    const body = await readJson(request, 2048);
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (email.length > 254 || !EMAIL.test(email)) {
+      throw new HttpError(400, 'invalid_request_error', 'Email adresa nije ispravna.');
+    }
+    await store.joinWaitlist(email);
+    send(response, 200, { ok: true });
   }
 
   async function messages(request, response) {
@@ -261,6 +283,20 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
       });
       return;
     }
+    if (request.method === 'GET' && path === '/admin/waitlist') {
+      const rows = await store.waitlist();
+      send(response, 200, {
+        waitlist: rows.map((row) => ({ id: Number(row.id), email: row.email, created_at: row.created_at })),
+      });
+      return;
+    }
+    const signup = path.match(/^\/admin\/waitlist\/(\d+)$/);
+    if (request.method === 'DELETE' && signup) {
+      const found = await store.leaveWaitlist(Number(signup[1]));
+      if (!found) throw new HttpError(404, 'not_found_error', 'Nema prijave sa tim brojem.');
+      send(response, 200, { id: Number(signup[1]), deleted: true });
+      return;
+    }
     const toggle = path.match(/^\/admin\/members\/(\d+)\/(disable|enable)$/);
     if (request.method === 'POST' && toggle) {
       const found = await store.setActive(Number(toggle[1]), toggle[2] === 'enable');
@@ -278,6 +314,8 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
         send(response, 200, { ok: true });
       } else if (request.method === 'POST' && path === '/v1/redeem') {
         await redeem(request, response);
+      } else if (request.method === 'POST' && path === '/v1/waitlist') {
+        await joinWaitlist(request, response);
       } else if (request.method === 'POST' && path === '/v1/messages') {
         await messages(request, response);
       } else if (path.startsWith('/admin/')) {

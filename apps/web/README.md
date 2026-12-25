@@ -1,6 +1,8 @@
 # Workfreak web
 
-The landing page at workfreak.me. Next.js, one static page in Serbian, with no backend and no settings.
+The landing page at workfreak.me. Next.js, one static page in Serbian, with no backend of its own.
+
+The email form posts to the server in `server/`. Set `NEXT_PUBLIC_SERVER_URL` to its address, for example in `.env.local`. Without it the page shows no form.
 
 The demos run in the browser on made-up numbers and never call the assistant. Colors, icons and exercise figures match the iPhone app: colors live in `app/globals.css` and `Theme.swift`, figures in `app/components/figures.ts` and `FigureData.swift`. Advertise only what the iPhone app already does.
 

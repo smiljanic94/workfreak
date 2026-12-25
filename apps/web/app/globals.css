@@ -252,6 +252,81 @@ h1 {
   color: var(--ink);
 }
 
+/* Prijava za poziv */
+.signup {
+  display: grid;
+  gap: 10px;
+  max-width: 540px;
+}
+
+.signup label {
+  font-weight: 700;
+}
+
+.signup-row {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 34px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+
+.signup-row:focus-within {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.signup input {
+  flex: 1;
+  height: 56px;
+  padding: 0 8px 0 20px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+}
+
+.signup input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.signup .button {
+  flex: none;
+}
+
+.signup .button:disabled {
+  opacity: 0.7;
+}
+
+.signup .note[role="alert"] {
+  font-weight: 700;
+  color: inherit;
+}
+
+.signup-done {
+  max-width: 540px;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--sage);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.signup-end {
+  padding-block: clamp(48px, 6vw, 80px);
+}
+
+.signup-end .note {
+  color: var(--on-dark);
+}
+
+.signup-end .signup-row:focus-within {
+  outline-color: var(--accent);
+}
+
 .hero-phone {
   display: grid;
   justify-items: center;

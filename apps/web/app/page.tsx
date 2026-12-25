@@ -5,6 +5,8 @@ import { ChatDemo } from "./components/ChatDemo";
 import { DayTimeline } from "./components/DayTimeline";
 import { Icon } from "./components/Icon";
 import { MealDemo } from "./components/MealDemo";
+import { serverUrl } from "./components/serverUrl";
+import { SignupForm } from "./components/SignupForm";
 import { TodayPhone } from "./components/TodayPhone";
 import { TrainingDemo } from "./components/TrainingDemo";
 
@@ -36,17 +38,25 @@ export default function Home() {
                   Obroci, trening, san i raspored u jednoj iPhone aplikaciji.
                   Asistent svaki predlog računa iz tvojih brojeva.
                 </p>
-                <div className="actions">
-                  <a className="button orange" href="#asistent">
-                    <Icon name="mic" stroke={2.2} /> Vidi asistenta na primeru
-                  </a>
-                  <a className="button" href="#obrok">
-                    Pogledaj kako radi
-                  </a>
-                </div>
-                <p className="note">
-                  Još nije na App Store-u. U testiranje se ulazi pozivnim kodom.
-                </p>
+                {serverUrl ? (
+                  <SignupForm id="email" />
+                ) : (
+                  <>
+                    <div className="actions">
+                      <a className="button orange" href="#asistent">
+                        <Icon name="mic" stroke={2.2} /> Vidi asistenta na
+                        primeru
+                      </a>
+                      <a className="button" href="#obrok">
+                        Pogledaj kako radi
+                      </a>
+                    </div>
+                    <p className="note">
+                      Još nije na App Store-u. U testiranje se ulazi pozivnim
+                      kodom.
+                    </p>
+                  </>
+                )}
               </div>
               <div className="hero-phone">
                 <TodayPhone />
@@ -145,6 +155,15 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {serverUrl && (
+          <section id="prijava" className="under signup-end">
+            <div className="wrap split">
+              <h2>Uđi u testiranje.</h2>
+              <SignupForm id="email-kraj" />
+            </div>
+          </section>
+        )}
       </main>
 
       <footer className="under footer">
