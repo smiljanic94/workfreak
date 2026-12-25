@@ -1289,6 +1289,17 @@ h1 {
   color: #b9c1de;
 }
 
+.footer p + p {
+  margin-top: 0;
+}
+
+/* Visina od 44px da link lako pogodi i prst. */
+.footer a {
+  display: inline-block;
+  line-height: 44px;
+  color: #fff;
+}
+
 /* Donja traka */
 .bottom-nav {
   position: fixed;
