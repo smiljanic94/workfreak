@@ -5,7 +5,7 @@ Plan your day, meals and training, with an assistant that works from your own nu
 | Folder | What it is | Runs on |
 | --- | --- | --- |
 | `apps/ios` | iPhone app, SwiftUI | iOS 17 or later |
-| `apps/web` | Placeholder page for workfreak.me, Next.js | Vercel or any Node host |
+| `apps/web` | Landing page for workfreak.me, Next.js | Vercel or any Node host |
 | `server` | Holds the Anthropic API key for the iPhone app, lets people in by invite code and enforces daily limits | Any host that runs containers and Postgres |
 | `docs` | Deployment guide, and development notes in Serbian | |
 
