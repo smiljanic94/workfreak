@@ -158,7 +158,12 @@ test('poruka člana ide Claudeu sa ključem servera, a nepoznata polja se odbacu
   const { token } = await memberToken();
   const result = await call('POST', '/v1/messages', {
     token,
-    body: message({ max_tokens: 5000, stream: true, metadata: { user_id: 'ime-prezime' } }),
+    body: message({
+      max_tokens: 5000,
+      stream: true,
+      metadata: { user_id: 'ime-prezime' },
+      output_config: { effort: 'low' },
+    }),
   });
   assert.equal(result.status, 200);
   assert.equal(result.json.content[0].text, 'Odrađeno.');
@@ -169,6 +174,7 @@ test('poruka člana ide Claudeu sa ključem servera, a nepoznata polja se odbacu
   assert.equal(seen[0].headers.authorization, undefined);
   assert.equal(seen[0].body.max_tokens, 1024);
   assert.equal(seen[0].body.stream, undefined);
+  assert.deepEqual(seen[0].body.output_config, { effort: 'low' });
   assert.equal(seen[0].body.metadata, undefined);
   assert.equal(seen[0].body.system, 'Ti si asistent.');
 });

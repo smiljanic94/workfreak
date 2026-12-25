@@ -36,7 +36,7 @@ enum ClaudeError: LocalizedError {
         case .proxy(let message):
             return message
         case .noResult:
-            return "Claude nije vratio procenu. Pokušaj ponovo ili unesi ručno."
+            return "Claude nije dao potpun odgovor. Pokušaj ponovo."
         }
     }
 }
@@ -45,6 +45,8 @@ enum ClaudeError: LocalizedError {
 /// Šalju se slika tanjira bez metapodataka, tekst poruka i brojevi dana: bez imena, lokacije i drugih ličnih podataka.
 enum ClaudeClient {
     static let model = "claude-sonnet-5-6"
+    /// Model razmišlja pre odgovora i to se računa u ovu granicu, pa mala vrednost preseče odgovor.
+    private static let maxTokens = 4096
     private static let endpoint = URL(string: "https://api.anthropic.com/v1/messages")!
 
     static func estimateMeal(from image: UIImage) async throws -> MealEstimate {
@@ -62,6 +64,7 @@ enum ClaudeClient {
                 "fat_g": ["type": "integer"],
             ],
             "required": ["name", "grams", "kcal", "protein_g", "carbs_g", "fat_g"],
+            "additionalProperties": false,
         ]
         let itemsProperty: [String: Any] = ["type": "array", "items": itemSchema]
         let properties: [String: Any] = [
@@ -69,15 +72,11 @@ enum ClaudeClient {
             "items": itemsProperty,
             "note": ["type": "string", "description": "Jedna kratka rečenica: šta je u proceni najmanje sigurno"],
         ]
-        let inputSchema: [String: Any] = [
+        let schema: [String: Any] = [
             "type": "object",
             "properties": properties,
             "required": ["name", "items", "note"],
-        ]
-        let tool: [String: Any] = [
-            "name": "upisi_obrok",
-            "description": "Upisuje procenu obroka sa fotografije u dnevnik ishrane.",
-            "input_schema": inputSchema,
+            "additionalProperties": false,
         ]
         let system = """
         Procenjuješ obrok sa fotografije za dnevnik ishrane. Razloži ga na sastojke i za svaki proceni gramažu, \
@@ -92,22 +91,7 @@ enum ClaudeClient {
         ]
         let imageBlock: [String: Any] = ["type": "image", "source": imageSource]
         let textBlock: [String: Any] = ["type": "text", "text": "Proceni ovaj obrok."]
-        let message: [String: Any] = ["role": "user", "content": [imageBlock, textBlock]]
-        let toolChoice: [String: String] = ["type": "tool", "name": "upisi_obrok"]
-        let body: [String: Any] = [
-            "model": model,
-            "max_tokens": 1024,
-            "system": system,
-            "tools": [tool],
-            "tool_choice": toolChoice,
-            "messages": [message],
-        ]
-
-        let json = try await post(body)
-        let blocks = json["content"] as? [[String: Any]] ?? []
-        guard let input = blocks.first(where: { $0["type"] as? String == "tool_use" })?["input"] as? [String: Any] else {
-            throw ClaudeError.noResult
-        }
+        let input = try await structured(system: system, content: [imageBlock, textBlock], schema: schema)
         let rawItems = input["items"] as? [[String: Any]] ?? []
         let items = rawItems.map { raw in
             MealEstimate.Item(
@@ -130,7 +114,7 @@ enum ClaudeClient {
     static func converse(system: String, messages: [[String: Any]], tools: [[String: Any]]) async throws -> [[String: Any]] {
         var body: [String: Any] = [
             "model": model,
-            "max_tokens": 700,
+            "max_tokens": maxTokens,
             "system": system,
             "messages": messages,
         ]
@@ -138,28 +122,34 @@ enum ClaudeClient {
             body["tools"] = tools
         }
         let json = try await post(body)
+        // Prekinut odgovor može da nosi nepotpun poziv alata, pa se ne izvršava.
+        guard ["end_turn", "tool_use"].contains(json["stop_reason"] as? String) else {
+            throw ClaudeError.noResult
+        }
         return json["content"] as? [[String: Any]] ?? []
     }
 
-    /// Jedan odgovor u zadatom obliku: Claude mora da pozove dati alat, a vraćaju se polja koja je popunio.
-    static func structured(system: String, prompt: String, tool: [String: Any]) async throws -> [String: Any] {
-        let name = tool["name"] as? String ?? ""
-        let toolChoice: [String: String] = ["type": "tool", "name": name]
-        let message: [String: Any] = ["role": "user", "content": prompt]
+    /// Jedan odgovor u zadatom obliku: Claude vraća JSON po datoj šemi.
+    /// Prinudni izbor alata (`tool_choice`) ovaj model odbija, pa se oblik traži preko `output_config`.
+    static func structured(system: String, content: [[String: Any]], schema: [String: Any]) async throws -> [String: Any] {
+        let format: [String: Any] = ["type": "json_schema", "schema": schema]
+        let outputConfig: [String: Any] = ["effort": "low", "format": format]
+        let message: [String: Any] = ["role": "user", "content": content]
         let body: [String: Any] = [
             "model": model,
-            "max_tokens": 400,
+            "max_tokens": maxTokens,
             "system": system,
-            "tools": [tool],
-            "tool_choice": toolChoice,
+            "output_config": outputConfig,
             "messages": [message],
         ]
         let json = try await post(body)
         let blocks = json["content"] as? [[String: Any]] ?? []
-        guard let input = blocks.first(where: { $0["type"] as? String == "tool_use" })?["input"] as? [String: Any] else {
+        guard json["stop_reason"] as? String == "end_turn",
+              let text = blocks.last(where: { $0["type"] as? String == "text" })?["text"] as? String,
+              let fields = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else {
             throw ClaudeError.noResult
         }
-        return input
+        return fields
     }
 
     /// Slika kao blok poruke, već bez metapodataka.

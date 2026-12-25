@@ -166,12 +166,7 @@ final class SuggestionStore {
             "meta": ["type": "string", "description": "Brojevi uz predlog, kratko. Za obrok: kalorije i grami proteina."],
             "why": ["type": "string", "description": "Jedna ili dve kratke rečenice: zašto ovo pomaže da istraje."],
         ]
-        let schema: [String: Any] = ["type": "object", "properties": properties, "required": ["name", "meta", "why"]]
-        let tool: [String: Any] = [
-            "name": "predlog",
-            "description": "Prikazuje jedan predlog na početnom ekranu aplikacije.",
-            "input_schema": schema,
-        ]
+        let schema: [String: Any] = ["type": "object", "properties": properties, "required": ["name", "meta", "why"], "additionalProperties": false]
         let system = """
         Pišeš jedan predlog za početni ekran aplikacije Workfreak. Korisnik skida kilažu sa \(Fmt.number(Plan.startWeight, digits: 1)) na \(Fmt.number(Plan.targetWeight, digits: 1)) kg za \(Plan.weeks) nedelja.
 
@@ -188,7 +183,7 @@ final class SuggestionStore {
         if !avoid.isEmpty {
             prompt += "\n\nVeć predloženo, daj nešto drugo: " + avoid.joined(separator: "; ") + "."
         }
-        let input = try await ClaudeClient.structured(system: system, prompt: prompt, tool: tool)
+        let input = try await ClaudeClient.structured(system: system, content: [["type": "text", "text": prompt]], schema: schema)
         let name = (input["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw ClaudeError.noResult }
         return Suggestion(
