@@ -1,0 +1,51 @@
+# Workfreak server
+
+Sits between the iPhone app and the Anthropic API, so people can use the assistant without their own API key. It needs Node 20 or later and Postgres.
+
+- The Anthropic key exists only here.
+- Each person redeems a one-time invite code, and their phone gets its own token. The database stores codes and tokens as SHA-256 hashes.
+- Each person has a daily message limit, 150 by default, and you can switch one person off without affecting the others.
+- The database holds names, message counts and token counts. The server never stores or logs message content or photos.
+
+## Run and test
+
+```bash
+docker compose up --build        # server on http://127.0.0.1:8080
+curl http://127.0.0.1:8080/health
+
+npm ci
+docker compose --profile test up -d --wait test-db
+TEST_DATABASE_URL=postgres://postgres:local@127.0.0.1:5434/workfreak_test npm test
+```
+
+The tests empty every table in the database they are given, so never point them at a real one. A fake server stands in for Anthropic.
+
+Settings are listed in [.env.example](.env.example). For hosting, see [docs/deploy.md](../docs/deploy.md).
+
+## People
+
+```bash
+export WORKFREAK_SERVER=https://<server address>
+export WORKFREAK_ADMIN=<ADMIN_SECRET>
+
+scripts/admin.sh pozovi "Ana"       # new invite code, valid once for seven days
+scripts/admin.sh pozovi "Ana" 50    # the same, with a limit of 50 messages a day
+scripts/admin.sh spisak             # people, usage and unused codes
+scripts/admin.sh iskljuci 3         # switch person 3 off
+scripts/admin.sh ukljuci 3          # and back on
+```
+
+The code is shown once, in the reply to `pozovi`.
+
+## Routes
+
+| Route | Who | What it does |
+| --- | --- | --- |
+| `GET /health` | anyone | reports that the server is running |
+| `POST /v1/redeem` | new person | swaps a code for a token, ten wrong tries an hour per address |
+| `POST /v1/messages` | person with a token | forwards the request to Claude and counts usage |
+| `POST /admin/invites` | admin | creates an invite code |
+| `GET /admin/members` | admin | lists people, usage and unused codes |
+| `POST /admin/members/:id/disable`, `/enable` | admin | switches a person off or on |
+
+Run one instance only. The count of wrong tries is kept in memory.

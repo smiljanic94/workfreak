@@ -1,0 +1,50 @@
+:root {
+  --bg: #071952;
+  --fg: #ffffff;
+  --muted: rgba(255, 255, 255, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inconsolata), "Inconsolata", monospace;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.placeholder {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.placeholder h1 {
+  margin: 0;
+  font-family: var(--font-barriecito), cursive;
+  font-weight: 400;
+  font-size: clamp(3.5rem, 14vw, 8rem);
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.placeholder p {
+  margin: 0;
+  max-width: 36rem;
+  font-size: clamp(1.1rem, 3.5vw, 1.5rem);
+  letter-spacing: 0.06em;
+  line-height: 1.6;
+  color: var(--muted);
+}

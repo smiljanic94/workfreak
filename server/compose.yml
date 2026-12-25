@@ -1,0 +1,37 @@
+# Local run:   docker compose up --build
+# Tests:       docker compose up -d --wait test-db
+#              TEST_DATABASE_URL=postgres://postgres:local@127.0.0.1:5434/workfreak_test npm test
+name: workfreak
+
+services:
+  server:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      DATABASE_URL: postgres://postgres:local@db:5432/workfreak
+      DATABASE_SSL: disable
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-not-set}
+      ADMIN_SECRET: ${ADMIN_SECRET:-local-only-admin-secret-0000}
+    depends_on:
+      db: { condition: service_healthy }
+
+  db: &postgres
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: local, POSTGRES_DB: workfreak }
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 1s
+      retries: 30
+
+  # Separate and in memory, because the tests empty every table.
+  test-db:
+    <<: *postgres
+    profiles: [test]
+    environment: { POSTGRES_PASSWORD: local, POSTGRES_DB: workfreak_test }
+    volumes: []
+    tmpfs: ["/var/lib/postgresql/data"]
+    ports: ["127.0.0.1:5434:5432"]
+
+volumes:
+  db-data:

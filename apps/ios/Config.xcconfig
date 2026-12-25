@@ -1,0 +1,7 @@
+// Shared build settings. Put your own values in Local.xcconfig, which git ignores.
+// SERVER_HOST is a host name without "https://", because // starts a comment here.
+// When it is empty, the app asks for the server address on the Account screen.
+SERVER_HOST =
+DEVELOPMENT_TEAM =
+
+#include? "Local.xcconfig"

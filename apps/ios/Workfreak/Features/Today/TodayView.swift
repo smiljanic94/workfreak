@@ -1,0 +1,1106 @@
+import SwiftData
+import SwiftUI
+
+/// Šta na ekranu Danas može da poraste u karticu sa detaljima.
+enum HomeDetail: Hashable {
+    case intake
+    case metric(Metric)
+    case suggestion
+
+    /// Redosled za prelazak prevlačenjem. Predloga nema u nizu: na njemu prevlačenje menja predlog.
+    static let order: [HomeDetail] = [.intake] + Metric.allCases.map { HomeDetail.metric($0) }
+
+    var tint: Color {
+        switch self {
+        case .intake: return Theme.peach
+        case .metric(let metric): return metric.tint
+        case .suggestion: return Theme.ink
+        }
+    }
+}
+
+/// Ekran Danas: gornja kartica, kockice i predlog. Sve što se dodirne poraste u karticu sa detaljima, iznad stranice.
+/// Potrošnja i telo stižu iz Apple Health-a, a unos sa stranice Obrok.
+struct TodayView: View {
+    let health: HealthStore
+    let calendar: CalendarStore
+    @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
+    @Query private var logs: [ExerciseLog]
+    @State private var suggestions = SuggestionStore()
+    /// Šta je otvoreno. Ljuska ga zatvara kad se promeni stranica ili otvori asistent.
+    @Binding var detail: HomeDetail?
+    @Environment(SwipeLock.self) private var swipeLock
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Ono što se crta u kartici; ostaje dok se kartica ne vrati tamo odakle je izrasla.
+    @State private var shown: HomeDetail?
+    @State private var open = false
+    @State private var showInfo = false
+    @State private var frames: [HomeDetail: CGRect] = [:]
+    @State private var cardHeight: CGFloat = 310
+    @GestureState private var pull: CGFloat = 0
+    /// Vodoravan potez preko predloga pripada predlogu, ne stranici. Vraća se sam i kad se potez prekine.
+    @GestureState private var suggestionDragging = false
+    // Čitaju se da se ekran osveži kad se plan promeni u Nalogu.
+    @AppStorage("plan.kcal") private var planKcal = 2300
+    @AppStorage("plan.protein") private var planProtein = 200
+    @AppStorage("today.showBurn") private var showBurn = true
+    @AppStorage(WeightSync.weightKey) private var profileWeight = 130.0
+    @AppStorage(WeightSync.dateKey) private var weightSetAt = 0.0
+    /// Menja se kad se asistent poveže ili odveže, pa se predlog napravi iznova.
+    @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var kcalGoal: Double { Double(planKcal) }
+    private var proteinGoal: Double { Double(planProtein) }
+    private let stepGoal: Double = 7000
+    private let tileMetrics: [Metric] = [.weight, .restingHR, .sleep, .morningWalk]
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    statusBanner
+                    hero
+                    tiles
+                    suggestionCard
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 4)
+                .padding(.bottom, 16)
+                // Brojevi stižu naknadno; menjaju se na mestu, bez skoka.
+                .animation(.snappy(duration: 0.35), value: health.status)
+                .animation(.snappy(duration: 0.35), value: eaten)
+                .animation(.snappy(duration: 0.3), value: suggestions.current == nil)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDisabled(shown != nil)
+            .underFloatingHeader()
+            .refreshable { await health.load() }
+
+            detailLayer
+        }
+        .coordinateSpace(name: "today")
+        .onPreferenceChange(SourceFramesKey.self) { frames = $0 }
+        .onPreferenceChange(CardHeightKey.self) { height in
+            if height > 0 { cardHeight = height }
+        }
+        .onChange(of: detail) { _, item in present(item) }
+        .task(id: suggestionKey) { await loadSuggestion() }
+        // Povratak u aplikaciju: ako predlog ranije nije stigao, pokušava ponovo.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                Task { await loadSuggestion() }
+            }
+        }
+        .onChange(of: suggestionDragging) { _, dragging in
+            if dragging {
+                swipeLock.active = true
+                swipeLock.swiped = true
+            } else {
+                swipeLock.release()
+            }
+        }
+    }
+
+    // MARK: Kartica sa detaljima
+
+    /// Otvaranje: kartica se prvo nacrta tačno preko izvora, pa poraste. Zatvaranje ide istim putem nazad.
+    private func present(_ item: HomeDetail?) {
+        if let item {
+            if shown == nil {
+                shown = item
+                open = false
+                swipeLock.modal = true
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(20))
+                    withAnimation(.spring(duration: 0.5, bounce: 0.24)) { open = true }
+                }
+            } else {
+                withAnimation(.snappy(duration: 0.3)) { shown = item }
+            }
+        } else if shown != nil {
+            withAnimation(.spring(duration: 0.42, bounce: 0.1), completionCriteria: .logicallyComplete) {
+                open = false
+            } completion: {
+                if detail == nil {
+                    shown = nil
+                    showInfo = false
+                    swipeLock.modal = false
+                }
+            }
+        }
+    }
+
+    /// Gde kartica staje kad poraste: brojevi u visini kockica, unos na mestu gornje kartice,
+    /// a predlog raste nagore od svoje donje ivice.
+    private func targetTop(_ item: HomeDetail, source: CGRect, screen: CGFloat) -> CGFloat {
+        let wanted: CGFloat
+        switch item {
+        case .intake: wanted = source.minY
+        case .metric: wanted = frames[.metric(.weight)]?.minY ?? source.minY
+        case .suggestion: wanted = source.maxY - cardHeight
+        }
+        return max(8, min(wanted, screen - cardHeight - 12))
+    }
+
+    /// Lice izvora, nacrtano preko kartice dok ne poraste. Dugmad u njemu ne rade i ne mere se.
+    @ViewBuilder
+    private func face(_ item: HomeDetail) -> some View {
+        switch item {
+        case .intake:
+            heroBody(headHidden: true)
+        case .metric(let metric):
+            if tileMetrics.contains(metric) {
+                tileFace(metric)
+            }
+        case .suggestion:
+            if let suggestion = suggestions.current {
+                suggestionContent(suggestion)
+            }
+        }
+    }
+
+    private func hasFace(_ item: HomeDetail) -> Bool {
+        if case .metric(let metric) = item {
+            return tileMetrics.contains(metric)
+        }
+        return true
+    }
+
+    @ViewBuilder
+    private func card(_ item: HomeDetail) -> some View {
+        switch item {
+        case .intake:
+            IntakeCard(meals: meals, kcalGoal: planKcal, proteinGoal: planProtein, line: intakeLine, expanded: open, showInfo: $showInfo) { detail = nil }
+        case .metric(let metric):
+            MetricCard(metric: metric, health: health, current: metric == .weight ? currentWeight : nil, showInfo: $showInfo) { detail = nil }
+        case .suggestion:
+            if let suggestion = suggestions.current {
+                SuggestionDetail(
+                    item: suggestion,
+                    // Broj koga nema (na primer san bez sata) se ne prikazuje kao crtica.
+                    facts: suggestionFacts.filter { $0.value != "–" },
+                    isLoading: suggestions.isLoading,
+                    hasPrevious: suggestions.hasPrevious,
+                    onPrevious: { suggestions.previous() },
+                    onAnother: { nextSuggestion() },
+                    onClose: { detail = nil }
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var detailLayer: some View {
+        if let item = shown {
+            GeometryReader { geo in
+                let width = geo.size.width - 36
+                let source = frames[item] ?? CGRect(x: 18, y: geo.size.height / 2, width: width, height: 74)
+                let top = targetTop(item, source: source, screen: geo.size.height)
+                let target = CGRect(x: 18, y: top, width: width, height: cardHeight)
+                let rect = open ? target : source
+                let faced = hasFace(item)
+                let sourceRadius: CGFloat = item == .intake || item == .suggestion ? 28 : 22
+                let radius: CGFloat = open ? 30 : sourceRadius
+
+                Theme.ink.opacity(open ? 0.3 : 0)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { detail = nil }
+                    .accessibilityLabel("Zatvori detalje")
+                    .accessibilityAddTraits(.isButton)
+
+                ZStack(alignment: .topLeading) {
+                    RoundedRectangle(cornerRadius: radius, style: .continuous)
+                        .fill(item.tint)
+                    face(item)
+                        // U sredini, kao u samoj kockici: inače ikona pri otvaranju i zatvaranju skoči u ugao.
+                        .frame(width: source.width, height: source.height)
+                        .opacity(open ? 0 : 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .transformPreference(SourceFramesKey.self) { $0 = [:] }
+                    card(item)
+                        .frame(width: width)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .background {
+                            GeometryReader { proxy in
+                                Color.clear.preference(key: CardHeightKey.self, value: proxy.size.height)
+                            }
+                        }
+                        .scaleEffect(open ? 1 : source.width / width, anchor: .topLeading)
+                        // Unos se ne pretapa ceo: njegov naslovni red stoji, a ostalo pušta sama kartica.
+                        .opacity(open || item == .intake ? 1 : 0)
+                }
+                .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+                .shadow(color: Theme.ink.opacity(open ? 0.22 : 0), radius: 28, y: 14)
+                .opacity(faced || open ? 1 : 0)
+                .modifier(LiftTilt(progress: reduceMotion ? 0 : (open ? 1 : 0)))
+                .offset(y: pull)
+                .animation(.spring(duration: 0.35, bounce: 0.2), value: pull)
+                .position(x: rect.midX, y: rect.midY)
+                // Kad se promeni predlog, kartica mirno pređe na novu visinu.
+                .animation(.snappy(duration: 0.25), value: cardHeight)
+                .gesture(cardDrag(item))
+                .accessibilityAddTraits(.isModal)
+                .accessibilityAction(.escape) { detail = nil }
+            }
+        }
+    }
+
+    /// Nadole zatvara (kartica pri tome ide za prstom). Levo i desno menjaju podatak, a na predlogu sam predlog.
+    private func cardDrag(_ item: HomeDetail) -> some Gesture {
+        DragGesture(minimumDistance: 14, coordinateSpace: .global)
+            .updating($pull) { value, state, _ in
+                if abs(value.translation.height) > abs(value.translation.width) {
+                    state = max(0, value.translation.height) * 0.7
+                }
+            }
+            .onEnded { value in
+                let move = value.translation
+                if abs(move.height) > abs(move.width) {
+                    if move.height > 50 || value.predictedEndTranslation.height > 160 {
+                        detail = nil
+                    }
+                } else if abs(move.width) > 40, abs(move.width) > abs(move.height) * 1.5 {
+                    if item == .suggestion {
+                        if move.width < 0 {
+                            nextSuggestion()
+                        } else {
+                            suggestions.previous()
+                        }
+                        return
+                    }
+                    let all = HomeDetail.order
+                    guard let index = all.firstIndex(of: item) else { return }
+                    let next = index + (move.width < 0 ? 1 : -1)
+                    if all.indices.contains(next) {
+                        detail = all[next]
+                    }
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var statusBanner: some View {
+        switch health.status {
+        case .unavailable:
+            banner("Apple Health nije dostupan na ovom uređaju. Pokreni aplikaciju na iPhone-u, ne u simulatoru.")
+        case .failed(let message):
+            banner("Čitanje iz Apple Health-a nije uspelo: \(message)")
+        // Dok se čita, nema poruke: brojevi su crtice i popune se na mestu, pa stranica ne skače.
+        default:
+            EmptyView()
+        }
+    }
+
+    private func banner(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 13))
+            .foregroundStyle(Theme.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    // MARK: Gornja kartica
+
+    private var eaten: Int { meals.eatenToday.totalKcal }
+
+    private var intakeLine: String {
+        if meals.eatenToday.isEmpty { return "Još ništa nije uneto danas." }
+        let left = Int(kcalGoal) - eaten
+        return left >= 0 ? "Ostaje " + Fmt.number(left) + " kcal" : "Preko cilja za " + Fmt.number(-left) + " kcal"
+    }
+
+    /// Dodir bilo gde na kartici otvara detalje unosa; potrošnja i koraci otvaraju svoje.
+    private var hero: some View {
+        heroContent
+            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.peach).shadow(color: Theme.peachShadow, radius: 13, y: 10))
+            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .onTapGesture { toggle(.intake) }
+            .sourceFrame(.intake)
+            // Dok je kartica otvorena, ona je ta gornja kartica.
+            .opacity(shown == .intake ? 0 : 1)
+    }
+
+    private var heroContent: some View { heroBody(headHidden: false) }
+
+    /// Sadržaj gornje kartice. Kad se otvaraju detalji, naslovni red crta kartica sa detaljima na istom mestu,
+    /// pa se ovde samo sakrije: plamen i broj ostaju gde su bili, a menja se ono ispod njih.
+    private func heroBody(headHidden: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            IntakeHead(eaten: eaten, goal: Int(kcalGoal), line: intakeLine)
+                .opacity(headHidden ? 0 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Uneto \(eaten) od \(Fmt.number(kcalGoal)) kcal. Prikaži detalje.")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { toggle(.intake) }
+
+            if showBurn {
+                burnRow
+            }
+
+            HStack(spacing: 8) {
+                pill(symbol: "drop", value: Fmt.number(meals.eatenToday.totalProtein), goal: Fmt.number(proteinGoal) + " g", label: "Proteini", metric: nil)
+                pill(symbol: Metric.steps.symbol, value: Metric.steps.text(health.today(.steps)), goal: Fmt.number(stepGoal), label: "Koraci", metric: .steps)
+            }
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Potrošeno danas, razloženo na kretanje i trening.
+    private var burnRow: some View {
+        let total = health.today(.burn)
+        let workout = health.workoutEnergyToday ?? 0
+        let movement = total.map { max(0, $0 - workout) }
+        return Button {
+            toggle(.metric(.burn))
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: Metric.burn.symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                Text(Metric.burn.text(total))
+                    .font(.system(size: 18, weight: .heavy))
+                    .contentTransition(.numericText())
+                Text("potrošeno")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.peachInk)
+                Spacer(minLength: 0)
+                Label(Metric.burn.text(movement), systemImage: "shoeprints.fill")
+                    .font(.system(size: 14, weight: .bold))
+                Label(Fmt.number(workout), systemImage: "dumbbell")
+                    .font(.system(size: 14, weight: .bold))
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.peachSoft))
+        }
+        .buttonStyle(.plain)
+        .sourceFrame(.metric(.burn))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Potrošeno \(Metric.burn.text(total)) kcal: kretanje \(Metric.burn.text(movement)), trening \(Fmt.number(workout)). Prikaži detalje.")
+    }
+
+    private func pill(symbol: String, value: String, goal: String, label: String, metric: Metric?) -> some View {
+        Button {
+            if let metric { toggle(.metric(metric)) }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                Text(value)
+                    .font(.system(size: 18, weight: .heavy))
+                    .contentTransition(.numericText())
+                Text("/ " + goal)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(metric != nil)
+        .background {
+            if let metric {
+                Color.clear.sourceFrame(.metric(metric))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label): \(value) od \(goal)")
+    }
+
+    // MARK: Kockice
+
+    private var tiles: some View {
+        HStack(spacing: 6) {
+            ForEach(tileMetrics) { metric in
+                Button {
+                    toggle(.metric(metric))
+                } label: {
+                    tileFace(metric)
+                        .frame(maxWidth: .infinity, minHeight: 74)
+                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(metric.tint).shadow(color: Theme.shadow, radius: 8, y: 5))
+                }
+                .buttonStyle(.plain)
+                .sourceFrame(.metric(metric))
+                // Dok je kartica otvorena, ona je ta kockica.
+                .opacity(shown == .metric(metric) ? 0 : 1)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(metric.title): \(metric.textWithUnit(tileValue(metric))). Prikaži detalje.")
+            }
+        }
+    }
+
+    private func tileFace(_ metric: Metric) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: metric.symbol)
+                .font(.system(size: 18, weight: .semibold))
+            Text(metric.text(tileValue(metric)))
+                .font(.system(size: 15, weight: .heavy))
+                .contentTransition(.numericText())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    // MARK: Predlog asistenta
+
+    private var moment: Moment {
+        Moment.current(mealsToday: meals.eatenToday.count)
+    }
+
+    /// Predlog se pravi iznova kad se promeni dan, trenutak dana, broj unetih obroka ili se doda ključ.
+    private var suggestionKey: String {
+        let day = Calendar.current.startOfDay(for: Date.now).timeIntervalSince1970
+        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(KeychainStore.isConnected)|\(linkVersion)"
+    }
+
+    private var snapshot: String {
+        AssistantContext.snapshot(health: health, meals: meals, logs: logs, busy: calendar.busyLine)
+    }
+
+    /// Opšta pravila za ovaj trenutak, sastavljena na telefonu. Prvo se vidi dok Claudeov predlog ne stigne.
+    private var generalRules: [Suggestion] {
+        let today = meals.eatenToday
+        return SuggestionStore.generalRules(
+            moment: moment,
+            eatenKcal: today.totalKcal,
+            eatenProtein: today.totalProtein,
+            mealsToday: today.count
+        )
+    }
+
+    private func loadSuggestion() async {
+        guard let fallback = generalRules.first else { return }
+        await suggestions.load(key: suggestionKey, moment: moment, fallback: fallback, snapshot: snapshot)
+    }
+
+    /// Sledeći savet: od Claudea kad je asistent povezan, inače sledeće opšte pravilo.
+    private func nextSuggestion() {
+        Haptics.tap()
+        let rules = generalRules
+        Task { await suggestions.another(moment: moment, snapshot: snapshot, rules: rules) }
+    }
+
+    /// Brojevi na koje se predlog oslanja, za karticu sa detaljima.
+    private var suggestionFacts: [DetailStat] {
+        let today = meals.eatenToday
+        let left = Int(kcalGoal) - today.totalKcal
+        let leftText = left >= 0 ? Fmt.number(left) + " kcal" : "+" + Fmt.number(-left) + " kcal"
+        switch moment {
+        case .morning:
+            return [
+                DetailStat(label: "Unos", value: Fmt.number(kcalGoal) + " kcal"),
+                DetailStat(label: "Proteini", value: Fmt.number(proteinGoal) + " g"),
+                DetailStat(label: "Koraci", value: Fmt.number(stepGoal)),
+            ]
+        case .meal:
+            return [
+                DetailStat(label: left >= 0 ? "Ostaje" : "Preko cilja", value: leftText),
+                DetailStat(label: "Proteina još", value: Fmt.number(max(0, Int(proteinGoal) - today.totalProtein)) + " g"),
+                DetailStat(label: "Obroka danas", value: Fmt.number(today.count)),
+            ]
+        case .beer:
+            return [
+                DetailStat(label: "Granica", value: "4 × 0,5 l"),
+                DetailStat(label: left >= 0 ? "Ostaje" : "Preko cilja", value: leftText),
+                DetailStat(label: "Obroka danas", value: Fmt.number(today.count)),
+            ]
+        case .evening:
+            // Vremena su već u samom predlogu; ovde su brojevi iz kojih se vidi koliko san trenutno drži.
+            let nights = health.week(.sleep).compactMap(\.value)
+            let average = nights.isEmpty ? nil : nights.reduce(0, +) / Double(nights.count)
+            return [
+                DetailStat(label: "San sinoć", value: Metric.sleep.textWithUnit(health.today(.sleep))),
+                DetailStat(label: "Prosek 7 dana", value: Metric.sleep.textWithUnit(average)),
+                DetailStat(label: "Koraci danas", value: Metric.steps.text(health.today(.steps))),
+            ]
+        }
+    }
+
+    /// Savet, bez dugmeta za upis. Dodir otvara detalje; prevlačenje ulevo traži drugi predlog, udesno vraća prethodni.
+    @ViewBuilder
+    private var suggestionCard: some View {
+        if let item = suggestions.current {
+            suggestionContent(item)
+                .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.ink).shadow(color: Theme.ink.opacity(0.3), radius: 15, y: 12))
+                .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .onTapGesture {
+                    swipeLock.tap { toggle(.suggestion) }
+                }
+                .animation(.snappy(duration: 0.3), value: item)
+                .simultaneousGesture(suggestionSwipe)
+                .sourceFrame(.suggestion)
+                // Dok je kartica otvorena, ona je taj predlog.
+                .opacity(shown == .suggestion ? 0 : 1)
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel("Predlog asistenta")
+                .accessibilityAction(named: "Prikaži detalje") { toggle(.suggestion) }
+        }
+    }
+
+    private func suggestionContent(_ item: Suggestion) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                Text(item.label)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Theme.suggestionMuted)
+                Spacer(minLength: 0)
+                // Dugme ostaje na mestu i dok se savet sprema; tada ikona pulsira.
+                Button {
+                    nextSuggestion()
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 15, weight: .bold))
+                        .symbolEffect(.pulse, options: .repeating, isActive: suggestions.isLoading)
+                        .foregroundStyle(Theme.ground)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Theme.darkTile))
+                }
+                .buttonStyle(.plain)
+                .disabled(suggestions.isLoading)
+                .accessibilityLabel(suggestions.isLoading ? "Asistent sprema savet" : "Sledeći savet")
+            }
+            Text(item.name)
+                .font(.system(size: 18, weight: .heavy))
+                .foregroundStyle(Color.white)
+            if !item.meta.isEmpty {
+                Text(item.meta)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(Theme.suggestionMuted)
+            }
+            if !item.why.isEmpty {
+                Text(item.why)
+                    .font(.system(size: 14))
+                    .foregroundStyle(Theme.suggestionBody)
+                    .padding(.top, 4)
+                    .padding(.trailing, 6)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .padding(.bottom, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var suggestionSwipe: some Gesture {
+        DragGesture(minimumDistance: 16)
+            .updating($suggestionDragging) { value, state, _ in
+                if abs(value.translation.width) > abs(value.translation.height) * 1.4 {
+                    state = true
+                }
+            }
+            .onEnded { value in
+                let move = value.translation
+                guard abs(move.width) > abs(move.height) * 1.4 else { return }
+                if move.width < -50 {
+                    nextSuggestion()
+                } else if move.width > 50 {
+                    suggestions.previous()
+                }
+            }
+    }
+
+    /// Dodir na ono što je već otvoreno ga zatvara.
+    private func toggle(_ item: HomeDetail) {
+        Haptics.tap()
+        detail = detail == item ? nil : item
+    }
+
+    /// Jedna težina svuda: važi novije od merenja iz Health-a i unosa u aplikaciji.
+    private var currentWeight: Double {
+        WeightSync.current(profile: profileWeight, setAt: weightSetAt, health: health.weightLatest, measuredAt: health.weightLatestDate)
+    }
+
+    private func tileValue(_ metric: Metric) -> Double? {
+        if metric == .weight {
+            return currentWeight
+        }
+        return health.today(metric)
+    }
+}
+
+/// Sadržaj kartice sa detaljima jednog broja, u boji njegove kockice.
+struct MetricCard: View {
+    let metric: Metric
+    let health: HealthStore
+    /// Vrednost sa kockice kad se ne čita samo iz Health-a (težina).
+    var current: Double?
+    @Binding var showInfo: Bool
+    var onClose: () -> Void
+
+    /// Bela kockica (puls) daje belu karticu, pa unutrašnja polja moraju da budu u boji podloge.
+    private var isPlain: Bool { metric == .restingHR }
+    private var boxFill: Color { isPlain ? Theme.ground : Color.white.opacity(0.6) }
+    private var barFill: Color { isPlain ? Theme.peach : Color.white.opacity(0.75) }
+
+    var body: some View {
+        let week = health.week(metric)
+        let values = week.compactMap(\.value)
+        let todayValue = current ?? week.last?.value ?? nil
+        let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+
+        VStack(alignment: .leading, spacing: 10) {
+            DetailHeader(symbol: metric.symbol, title: metric.title, info: metric.source, boxFill: boxFill, showInfo: $showInfo, onClose: onClose)
+
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(metric.textWithUnit(todayValue))
+                    .font(.system(size: 34, weight: .heavy))
+                    .contentTransition(.numericText())
+                if let average {
+                    Label(metric.text(average), systemImage: "chart.bar.fill")
+                        .font(.system(size: 13, weight: .bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(boxFill))
+                        .accessibilityLabel("Prosek sedam dana \(metric.text(average))")
+                }
+            }
+
+            if values.isEmpty {
+                Label("Nema podataka za sedam dana", systemImage: "chart.bar.xaxis")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            } else {
+                WeekBars(week: week, metric: metric, barColor: barFill)
+            }
+
+            DetailStats(items: stats(values: values, average: average), boxFill: boxFill)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(Theme.ink)
+    }
+
+    private func stats(values: [Double], average: Double?) -> [DetailStat] {
+        if metric == .restingHR {
+            return [
+                DetailStat(label: "Prosek 7 dana", value: metric.text(average)),
+                DetailStat(label: "HRV", value: health.hrvLatest.map { Fmt.number($0) + " ms" } ?? "–"),
+                DetailStat(label: "Kondicija", value: health.vo2MaxLatest.map { Fmt.number($0, digits: 1) } ?? "–"),
+            ]
+        }
+        return [
+            DetailStat(label: "Prosek 7 dana", value: metric.text(average)),
+            DetailStat(label: "Najviše", value: metric.text(values.max())),
+            DetailStat(label: "Najmanje", value: metric.text(values.min())),
+        ]
+    }
+}
+
+/// Jedno polje sa brojem u kartici sa detaljima.
+struct DetailStat {
+    let label: String
+    let value: String
+}
+
+/// Red polja sa brojevima, isti u svim karticama sa detaljima.
+struct DetailStats: View {
+    let items: [DetailStat]
+    let boxFill: Color
+    var labelColor = Theme.muted
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(items, id: \.label) { item in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.label)
+                        .font(.system(size: 12))
+                        .foregroundStyle(labelColor)
+                    Text(item.value)
+                        .font(.system(size: 16, weight: .heavy))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(boxFill))
+            }
+        }
+    }
+}
+
+/// Okruglo dugme sa ikonom u kartici sa detaljima; polje dodira je 44 tačke.
+struct DetailRoundButton: View {
+    let symbol: String
+    let label: String
+    var active = false
+    var fill: Color
+    var ink = Theme.ink
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(active ? Theme.ground : ink)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(active ? Theme.ink : fill))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// Vrh kartice sa detaljima: ikona, naziv, objašnjenje iza „i" i zatvaranje.
+struct DetailHeader: View {
+    let symbol: String
+    let title: String
+    let info: String
+    let boxFill: Color
+    @Binding var showInfo: Bool
+    var onClose: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(boxFill))
+            Text(title)
+                .font(.system(size: 17, weight: .heavy))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+            DetailRoundButton(symbol: "info", label: "Šta je ovaj podatak", active: showInfo, fill: boxFill) {
+                withAnimation(.snappy(duration: 0.25)) { showInfo.toggle() }
+            }
+            DetailRoundButton(symbol: "xmark", label: "Zatvori", fill: boxFill, action: onClose)
+        }
+
+        if showInfo {
+            Text(info)
+                .font(.system(size: 14))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .transition(.opacity)
+        }
+    }
+}
+
+/// Naslovni red unosa: plamen, uneto prema cilju i red ispod. Isti je na gornjoj kartici i u njenim detaljima,
+/// pa pri otvaranju ostaje na mestu, u istoj veličini.
+struct IntakeHead: View {
+    let eaten: Int
+    let goal: Int
+    let line: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .lastTextBaseline, spacing: 8) {
+                Image(systemName: "flame")
+                    .font(.system(size: 26, weight: .semibold))
+                Text(Fmt.number(eaten))
+                    .font(.system(size: 52, weight: .heavy))
+                    .contentTransition(.numericText())
+                Text("/ " + Fmt.number(goal))
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Theme.peachInk)
+                Spacer(minLength: 0)
+            }
+            Text(line)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.peachInk)
+        }
+    }
+}
+
+/// Detalji unosa: danas prema cilju, sedam dana i makrosi. Sve je iz obroka upisanih na stranici Obrok.
+struct IntakeCard: View {
+    let meals: [Meal]
+    let kcalGoal: Int
+    let proteinGoal: Int
+    /// Red ispod broja, isti kao na gornjoj kartici.
+    let line: String
+    /// Kartica je porasla: tada se vide dugmad i sve ispod naslovnog reda.
+    let expanded: Bool
+    @Binding var showInfo: Bool
+    var onClose: () -> Void
+
+    private let boxFill = Color.white.opacity(0.6)
+
+    /// Sedam dana, od najstarijeg do današnjeg. Dan bez upisanog obroka nema vrednost.
+    private var week: [DayValue] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        return (0..<7).reversed().compactMap { back -> DayValue? in
+            guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let total = meals.filter { calendar.isDate($0.date, inSameDayAs: day) }.totalKcal
+            return DayValue(date: day, value: total > 0 ? Double(total) : nil)
+        }
+    }
+
+    var body: some View {
+        let today = meals.eatenToday
+        let days = week
+        let values = days.compactMap(\.value)
+        let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
+
+        VStack(alignment: .leading, spacing: 10) {
+            // Isti red kao na gornjoj kartici, na istom mestu: pri otvaranju se ne pomera.
+            IntakeHead(eaten: today.totalKcal, goal: kcalGoal, line: line)
+                .overlay(alignment: .topTrailing) {
+                    HStack(spacing: 8) {
+                        DetailRoundButton(symbol: "info", label: "Šta je ovaj podatak", active: showInfo, fill: boxFill) {
+                            withAnimation(.snappy(duration: 0.25)) { showInfo.toggle() }
+                        }
+                        DetailRoundButton(symbol: "xmark", label: "Zatvori", fill: boxFill, action: onClose)
+                    }
+                    .opacity(expanded ? 1 : 0)
+                }
+
+          Group {
+            if showInfo {
+                Text("Zbir obroka sa stranice Obrok. Cilj je iz plana u Nalogu.")
+                    .font(.system(size: 14))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
+            }
+
+            if let average {
+                Label(Fmt.number(average) + " kcal", systemImage: "chart.bar.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Capsule().fill(boxFill))
+                    .accessibilityLabel("Prosek sedam dana \(Fmt.number(average)) kcal")
+            }
+
+            if values.isEmpty {
+                Label("Nema obroka za sedam dana", systemImage: "chart.bar.xaxis")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+            } else {
+                WeekBars(week: days, title: "Unos u kcal", barColor: Color.white.opacity(0.75))
+            }
+
+            DetailStats(
+                items: [
+                    DetailStat(label: "Proteini", value: Fmt.number(today.totalProtein) + " / " + Fmt.number(proteinGoal) + " g"),
+                    DetailStat(label: "Ugljeni h.", value: Fmt.number(today.totalCarbs) + " g"),
+                    DetailStat(label: "Masti", value: Fmt.number(today.totalFat) + " g"),
+                ],
+                boxFill: boxFill
+            )
+          }
+          .opacity(expanded ? 1 : 0)
+        }
+        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .foregroundStyle(Theme.ink)
+    }
+}
+
+/// Detalji predloga: ceo predlog, brojevi na koje se oslanja i sledeći savet.
+/// Glavno dugme je desno, kao u donjoj traci; ovde nije glas nego sledeći savet.
+struct SuggestionDetail: View {
+    let item: Suggestion
+    let facts: [DetailStat]
+    let isLoading: Bool
+    let hasPrevious: Bool
+    var onPrevious: () -> Void
+    var onAnother: () -> Void
+    var onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.darkTile))
+                Text(item.label)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(Theme.suggestionMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                DetailRoundButton(symbol: "xmark", label: "Zatvori", fill: Theme.darkTile, ink: Theme.ground, action: onClose)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.name)
+                    .font(.system(size: 24, weight: .heavy))
+                    .foregroundStyle(Color.white)
+                if !item.meta.isEmpty {
+                    Text(item.meta)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.suggestionMuted)
+                }
+                if !item.why.isEmpty {
+                    Text(item.why)
+                        .font(.system(size: 16))
+                        .foregroundStyle(Theme.suggestionBody)
+                        .padding(.top, 4)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .animation(.snappy(duration: 0.3), value: item)
+
+            if !facts.isEmpty {
+                DetailStats(items: facts, boxFill: Theme.darkTile, labelColor: Theme.suggestionMuted)
+                    .foregroundStyle(Color.white)
+            }
+
+            HStack(spacing: 4) {
+                if hasPrevious {
+                    DetailRoundButton(symbol: "arrow.uturn.backward", label: "Prethodni savet", fill: Theme.darkTile, ink: Theme.ground, action: onPrevious)
+                }
+                Spacer(minLength: 0)
+                Button(action: onAnother) {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 18, weight: .bold))
+                        .symbolEffect(.pulse, options: .repeating, isActive: isLoading)
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 48, height: 48)
+                        .background(Circle().fill(Theme.ground))
+                }
+                .buttonStyle(.plain)
+                .disabled(isLoading)
+                .accessibilityLabel(isLoading ? "Asistent sprema savet" : "Sledeći savet")
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Kartica se u letu blago nagne i priđe, pa se smiri: na početku i na kraju je ravna.
+struct LiftTilt: ViewModifier, Animatable {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        let wave = sin(progress * .pi)
+        content
+            .rotation3DEffect(.degrees(wave * 14), axis: (x: 1, y: 0, z: 0), anchor: .center, perspective: 0.6)
+            .scaleEffect(1 + wave * 0.04)
+    }
+}
+
+/// Gde na stranici stoji element iz kog kartica izrasta.
+struct SourceFramesKey: PreferenceKey {
+    static var defaultValue: [HomeDetail: CGRect] = [:]
+
+    static func reduce(value: inout [HomeDetail: CGRect], nextValue: () -> [HomeDetail: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+struct CardHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = max(value, nextValue())
+    }
+}
+
+extension View {
+    func sourceFrame(_ item: HomeDetail) -> some View {
+        background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: SourceFramesKey.self, value: [item: proxy.frame(in: .named("today"))])
+            }
+        }
+    }
+}
+
+/// Sedam stubića, po jedan za dan. Današnji je taman.
+struct WeekBars: View {
+    let week: [DayValue]
+    let title: String
+    let startsAtZero: Bool
+    let barColor: Color
+    /// Kratak zapis iznad stubića i pun zapis za čitač ekrana.
+    let short: (Double) -> String
+    let full: (Double?) -> String
+
+    private let barArea: CGFloat = 64
+
+    init(week: [DayValue], metric: Metric, barColor: Color? = nil) {
+        self.week = week
+        title = metric.title
+        startsAtZero = metric.startsAtZero
+        self.barColor = barColor ?? metric.barTint
+        full = { metric.text($0) }
+        switch metric {
+        case .steps, .morningWalk: short = Self.compact
+        default: short = { metric.text($0) }
+        }
+    }
+
+    /// Zbir bez svog broja u Health-u, na primer unos u kcal.
+    init(week: [DayValue], title: String, barColor: Color) {
+        self.week = week
+        self.title = title
+        startsAtZero = true
+        self.barColor = barColor
+        short = Self.compact
+        full = { value in value.map { Fmt.number($0) } ?? "–" }
+    }
+
+    /// Hiljade se skraćuju na jednu decimalu, da stanu iznad stubića: 6,4 umesto 6.420.
+    private static func compact(_ value: Double) -> String {
+        value >= 1000 ? Fmt.number(value / 1000, digits: 1) : Fmt.number(value)
+    }
+
+    var body: some View {
+        let values = week.compactMap(\.value)
+        let top = values.max() ?? 0
+        let low = values.min() ?? 0
+        let base = startsAtZero ? 0 : max(0, low - max((top - low) * 0.5, 1))
+        let span = max(top - base, 0.0001)
+
+        HStack(alignment: .bottom, spacing: 8) {
+            ForEach(week) { day in
+                let isToday = day.id == week.last?.id
+                VStack(spacing: 4) {
+                    Text(day.value.map { short($0) } ?? " ")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.muted)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(isToday ? Theme.ink : barColor)
+                        .frame(height: barHeight(day.value, base: base, span: span))
+                    Text(Fmt.dayLetter(day.date))
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(isToday ? Theme.ink : Theme.muted)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .frame(height: barArea + 40, alignment: .bottom)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(summary)
+    }
+
+    private func barHeight(_ value: Double?, base: Double, span: Double) -> CGFloat {
+        guard let value else { return 0 }
+        let fraction = min(1, max(0, (value - base) / span))
+        return max(6, barArea * CGFloat(fraction))
+    }
+
+    private var summary: String {
+        let parts = week.map { Fmt.dayLetter($0.date) + " " + full($0.value) }
+        return title + ", poslednjih sedam dana: " + parts.joined(separator: ", ")
+    }
+}

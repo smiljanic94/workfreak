@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig and fill in.
+SERVER_HOST = api.example.com
+DEVELOPMENT_TEAM = ABCDE12345

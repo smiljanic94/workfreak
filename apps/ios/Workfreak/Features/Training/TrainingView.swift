@@ -1,0 +1,454 @@
+import SwiftData
+import SwiftUI
+
+/// Stranica Trening: izabereš šta radiš danas, vidiš vežbe sa animacijom,
+/// beležiš serije i menjaš vežbu ako je sprava zauzeta.
+struct TrainingView: View {
+    @Environment(\.modelContext) private var context
+    @Query(sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
+    @AppStorage("training.type") private var typeKey = "donji"
+
+    @State private var open: Int? = 0
+    @State private var swapping = false
+    @Environment(SwipeLock.self) private var swipeLock
+
+    private var type: TrainingType {
+        TrainingPlan.types.first { $0.key == typeKey } ?? TrainingPlan.types[0]
+    }
+
+    private var today: Date {
+        Calendar.current.startOfDay(for: Date.now)
+    }
+
+    private func log(_ slot: Int) -> ExerciseLog? {
+        logs.first { $0.day == today && $0.type == type.key && $0.slot == slot }
+    }
+
+    private func exercise(_ slot: Int) -> Exercise {
+        TrainingPlan.exercise(log(slot)?.exercise ?? type.list[slot])
+    }
+
+    private func done(_ slot: Int) -> Int {
+        min(log(slot)?.setsDone ?? 0, exercise(slot).setCount)
+    }
+
+    private var totalSets: Int {
+        type.list.indices.reduce(0) { $0 + exercise($1).setCount }
+    }
+
+    private var totalDone: Int {
+        type.list.indices.reduce(0) { $0 + done($1) }
+    }
+
+    /// Serije vežbi koje rade ceo sistem (zahtevnost 3).
+    private var heavySets: Int {
+        type.list.indices.reduce(0) { total, slot in
+            let item = exercise(slot)
+            return total + (item.demand == 3 ? item.setCount : 0)
+        }
+    }
+
+    /// Zahtevnost celog treninga: prosek po seriji, zaokružen na 1, 2 ili 3.
+    private var workoutDemand: Int {
+        guard totalSets > 0 else { return 1 }
+        let weighted = type.list.indices.reduce(0) { total, slot in
+            let item = exercise(slot)
+            return total + item.demand * item.setCount
+        }
+        let average = Double(weighted) / Double(totalSets)
+        return average >= 2.3 ? 3 : (average >= 1.7 ? 2 : 1)
+    }
+
+    private var demandLine: String {
+        let name = workoutDemand == 3 ? "visoka" : (workoutDemand == 2 ? "srednja" : "niska")
+        return "Zahtevnost: \(name) · \(heavySets) od \(totalSets) serija radi ceo sistem"
+    }
+
+    /// Kad je ovaj tip poslednji put rađen pre današnjeg dana.
+    private var lastDoneLine: String {
+        let earlier = logs.first { $0.type == type.key && $0.day < today && $0.setsDone > 0 }
+        guard let earlier else { return "Ovaj trening još nije zabeležen." }
+        let days = Calendar.current.dateComponents([.day], from: earlier.day, to: today).day ?? 0
+        return days == 1 ? "Poslednji put: juče." : "Poslednji put: pre \(days) dana."
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                picker
+                VStack(spacing: 0) {
+                    ForEach(Array(type.list.indices), id: \.self) { slot in
+                        if slot > 0 {
+                            Rectangle()
+                                .fill(Theme.ground)
+                                .frame(height: 1)
+                                .padding(.horizontal, 14)
+                        }
+                        row(slot)
+                    }
+                }
+                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 4)
+            .padding(.bottom, 16)
+        }
+        .scrollIndicators(.hidden)
+        .underFloatingHeader()
+        .sensoryFeedback(.impact, trigger: totalDone)
+    }
+
+    // MARK: Izbor treninga
+
+    private var picker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Menu {
+                    ForEach(TrainingPlan.types) { item in
+                        Button {
+                            choose(item)
+                        } label: {
+                            if item.key == type.key {
+                                Label(item.name, systemImage: "checkmark")
+                            } else {
+                                Text(item.name)
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(type.name)
+                            .font(.system(size: 17, weight: .bold))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 13, weight: .bold))
+                    }
+                    .foregroundStyle(Theme.ground)
+                    .padding(.horizontal, 18)
+                    .frame(height: 48)
+                    .background(Capsule().fill(Theme.darkTile))
+                }
+                .accessibilityLabel("Šta radiš danas: \(type.name). Promeni.")
+
+                Spacer(minLength: 8)
+
+                VStack(alignment: .trailing, spacing: 0) {
+                    Text("\(totalDone) / \(totalSets)")
+                        .font(.system(size: 20, weight: .heavy))
+                    Text("serija")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Urađeno \(totalDone) od \(totalSets) serija")
+            }
+            HStack(spacing: 8) {
+                DemandBars(level: workoutDemand)
+                Text(demandLine)
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .padding(.leading, 4)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(demandLine)
+            Text(lastDoneLine)
+                .font(.system(size: 13))
+                .foregroundStyle(Theme.muted)
+                .padding(.leading, 4)
+        }
+    }
+
+    private func choose(_ item: TrainingType) {
+        withAnimation(.snappy(duration: 0.25)) {
+            typeKey = item.key
+            open = 0
+            swapping = false
+        }
+    }
+
+    // MARK: Vežba
+
+    @ViewBuilder
+    private func row(_ slot: Int) -> some View {
+        let item = exercise(slot)
+        let count = done(slot)
+        let finished = count >= item.setCount
+        let isOpen = open == slot
+
+        VStack(alignment: .leading, spacing: 0) {
+          SwipeRow(
+            leading: SwipeAction(symbol: "checkmark", label: "Sve serije odrađene", tint: Theme.sage) { completeAll(slot) },
+            trailing: nextSwap(slot).map { key in
+                SwipeAction(symbol: "arrow.triangle.2.circlepath", label: "Zameni sledećom zamenom", tint: Theme.sky) { swap(slot, to: key) }
+            },
+            cornerRadius: 18
+          ) {
+            HStack(spacing: 12) {
+                Button {
+                    swipeLock.tap { toggle(slot) }
+                } label: {
+                    HStack(spacing: 12) {
+                        FigureView(key: item.figure, animated: !isOpen)
+                            .frame(width: 60, height: 51)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(finished ? Theme.sage : Theme.ground))
+                            // Gotova vežba: zelena sličica sa kvačicom.
+                            .overlay(alignment: .bottomTrailing) {
+                                if finished {
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 11, weight: .heavy))
+                                        .foregroundStyle(Color.white)
+                                        .frame(width: 22, height: 22)
+                                        .background(Circle().fill(Theme.ink))
+                                        .overlay(Circle().stroke(Theme.card, lineWidth: 2))
+                                        .offset(x: 6, y: 6)
+                                        .transition(.scale.combined(with: .opacity))
+                                }
+                            }
+                            .animation(.snappy(duration: 0.25), value: finished)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.name)
+                                .font(.system(size: 16, weight: .bold))
+                                .foregroundStyle(finished ? Theme.muted : Theme.ink)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            HStack(spacing: 6) {
+                                DemandBars(level: item.demand)
+                                Text(meta(item, done: count))
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(Theme.muted)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(item.name), \(item.prescription), \(item.load), zahtevnost \(item.demandName). Prikaži animaciju i serije.")
+
+                Button {
+                    swipeLock.tap { toggleSwap(slot) }
+                } label: {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(isOpen && swapping ? Theme.ground : Theme.ink)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().fill(isOpen && swapping ? Theme.ink : Theme.ground))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Zameni vežbu \(item.name)")
+            }
+            .padding(.leading, 12)
+            .padding(.trailing, 8)
+            .padding(.vertical, 10)
+          }
+
+            if isOpen {
+                Group {
+                    if swapping {
+                        alternatives(slot)
+                    } else {
+                        sets(slot, item: item, done: count)
+                    }
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 14)
+                .transition(.opacity)
+            }
+        }
+        // Dok red raste, sadržaj se otkriva sa njim i ne prelazi preko redova ispod.
+        .clipped()
+    }
+
+    private func meta(_ item: Exercise, done count: Int) -> String {
+        var text = item.prescription + " · " + item.load
+        if count >= item.setCount {
+            text += " · odrađeno"
+        } else if count > 0 {
+            text += " · \(count) od \(item.setCount)"
+        }
+        return text
+    }
+
+    private func sets(_ slot: Int, item: Exercise, done count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FigureView(key: item.figure)
+                .frame(height: 170)
+                .frame(maxWidth: .infinity)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.ground))
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    DemandBars(level: item.demand)
+                    Text("Zahtevnost \(item.demandName). " + item.demandNote)
+                        .font(.system(size: 13, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text("Angažuje: " + item.muscles)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Oprema: " + item.equipment)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
+            HStack(spacing: 8) {
+                ForEach(0..<item.setCount, id: \.self) { index in
+                    Button {
+                        mark(slot, index: index, done: count)
+                    } label: {
+                        Text("\(index + 1)")
+                            .font(.system(size: 16, weight: .heavy))
+                            .foregroundStyle(index < count ? Theme.ground : Theme.ink)
+                            .frame(width: 44, height: 44)
+                            .background(Circle().fill(index < count ? Theme.ink : Theme.ground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Serija \(index + 1)" + (index < count ? ", urađena" : ""))
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    private func alternatives(_ slot: Int) -> some View {
+        let base = TrainingPlan.exercise(type.list[slot])
+        let current = exercise(slot)
+        var keys: [String] = []
+        for key in base.alternatives + [base.key] where key != current.key && !keys.contains(key) {
+            keys.append(key)
+        }
+
+        return VStack(alignment: .leading, spacing: 8) {
+            if current.key == base.key, let why = base.why {
+                Text(why)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .padding(.horizontal, 4)
+            }
+            ForEach(keys, id: \.self) { key in
+                let option = TrainingPlan.exercise(key)
+                Button {
+                    swap(slot, to: key)
+                } label: {
+                    HStack(spacing: 10) {
+                        FigureView(key: option.figure, animated: false)
+                            .frame(width: 48, height: 41)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 6) {
+                                Text(option.name)
+                                    .font(.system(size: 15, weight: .bold))
+                                    .lineLimit(1)
+                                if key == base.key {
+                                    Text("iz plana")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .padding(.horizontal, 7)
+                                        .padding(.vertical, 2)
+                                        .background(Capsule().fill(Theme.sky))
+                                }
+                            }
+                            HStack(spacing: 6) {
+                                DemandBars(level: option.demand)
+                                Text(option.prescription + " · " + option.load + " · " + option.equipment)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Theme.muted)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 56)
+                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ground))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Zameni sa: \(option.name), \(option.prescription), \(option.load), zahtevnost \(option.demandName)")
+            }
+        }
+    }
+
+    // MARK: Radnje
+
+    private func toggle(_ slot: Int) {
+        Haptics.select()
+        withAnimation(.snappy(duration: 0.25)) {
+            if open == slot && !swapping {
+                open = nil
+            } else {
+                open = slot
+                swapping = false
+            }
+        }
+    }
+
+    private func toggleSwap(_ slot: Int) {
+        Haptics.select()
+        withAnimation(.snappy(duration: 0.25)) {
+            if open == slot && swapping {
+                open = nil
+                swapping = false
+            } else {
+                open = slot
+                swapping = true
+            }
+        }
+    }
+
+    /// Prva ponuđena zamena za vežbu na tom mestu, ili vežba iz plana ako je već zamenjena.
+    private func nextSwap(_ slot: Int) -> String? {
+        let base = TrainingPlan.exercise(type.list[slot])
+        let current = exercise(slot)
+        return (base.alternatives + [base.key]).first { $0 != current.key }
+    }
+
+    private func completeAll(_ slot: Int) {
+        entry(slot).setsDone = exercise(slot).setCount
+        try? context.save()
+        Haptics.success()
+    }
+
+    private func entry(_ slot: Int) -> ExerciseLog {
+        if let existing = log(slot) { return existing }
+        let created = ExerciseLog(day: today, type: type.key, slot: slot, exercise: type.list[slot], setsDone: 0)
+        context.insert(created)
+        return created
+    }
+
+    /// Dodir na sledeću seriju je upisuje; dodir na već urađenu vraća brojač na nju.
+    private func mark(_ slot: Int, index: Int, done count: Int) {
+        let target = index < count ? index : index + 1
+        entry(slot).setsDone = target
+        try? context.save()
+        // Poslednja serija zatvara vežbu.
+        if target >= exercise(slot).setCount {
+            Haptics.success()
+        }
+    }
+
+    private func swap(_ slot: Int, to key: String) {
+        Haptics.tap()
+        let record = entry(slot)
+        withAnimation(.snappy(duration: 0.25)) {
+            record.exercise = key
+            record.setsDone = 0
+            swapping = false
+        }
+        try? context.save()
+    }
+}
+
+/// Tri stubića kao jačina signala: koliko vežba opterećuje ceo sistem.
+struct DemandBars: View {
+    let level: Int
+
+    var body: some View {
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(1...3, id: \.self) { step in
+                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                    .fill(step <= level ? Theme.ink : Theme.navIdle.opacity(0.4))
+                    .frame(width: 4, height: CGFloat(4 + step * 3))
+            }
+        }
+        .frame(height: 13, alignment: .bottom)
+        .accessibilityHidden(true)
+    }
+}

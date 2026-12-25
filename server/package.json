@@ -1,0 +1,18 @@
+{
+  "name": "workfreak-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Posrednik između aplikacije Workfreak i Anthropic API-ja: čuva ključ, pušta članove po pozivnom kodu i broji potrošnju.",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
