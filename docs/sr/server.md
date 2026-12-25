@@ -6,7 +6,7 @@ Mali posrednik između aplikacije Workfreak i Anthropic API-ja, da porodica mož
 - **Članovi** ulaze pozivnim kodom: ti napraviš kod po osobi, osoba ga jednom ukuca u aplikaciju i telefon dobije svoj token.
 - **Limit** je po osobi i po danu (podrazumevano 150 poruka). Svakog člana možeš da isključiš bez diranja ostalih.
 - **Šta server pamti:** ime koje si dao članu, broj poruka i broj tokena po danu. Sadržaj poruka, slike i brojevi iz aplikacije se ne upisuju ni u bazu ni u log; samo prolaze ka Anthropic-u.
-- **Šta server pušta:** samo modele iz `ALLOWED_MODELS`, najviše `MAX_TOKENS_CAP` tokena po odgovoru, i samo polja koja aplikacija koristi (`model`, `max_tokens`, `system`, `messages`, `tools`, `tool_choice`).
+- **Šta server pušta:** samo modele iz `ALLOWED_MODELS`, najviše `MAX_TOKENS_CAP` tokena po odgovoru, i samo polja koja aplikacija koristi (`model`, `max_tokens`, `system`, `messages`, `tools`, `tool_choice`, `output_config`).
 
 Kodovi i tokeni su u bazi samo kao SHA-256 otisci, pa se iz baze ne mogu pročitati.
 

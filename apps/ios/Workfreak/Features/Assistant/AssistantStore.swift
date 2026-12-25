@@ -50,11 +50,13 @@ final class AssistantStore {
         defer { isBusy = false }
 
         do {
+            // Isto uputstvo kroz ceo krug: alat može da promeni plan, a razmišljanje važi samo uz uputstvo uz koje je nastalo.
+            let system = Self.system(snapshot: snapshot)
             var rounds = 0
             while rounds < 5 {
                 rounds += 1
                 let blocks = try await ClaudeClient.converse(
-                    system: Self.system(snapshot: snapshot),
+                    system: system,
                     messages: history,
                     tools: AssistantActions.tools
                 )
@@ -101,7 +103,20 @@ final class AssistantStore {
             let note: [String: Any] = ["type": "text", "text": said + " [uz poruku je bila slika]"]
             history[turnIndex] = ["role": "user", "content": [note]]
         }
+        dropThinking()
         trimHistory()
+    }
+
+    /// Razmišljanje je vezano za uputstvo i poruke pre njega. Sledeća poruka nosi nove brojeve u uputstvu,
+    /// pa bi API odbio staro razmišljanje; tekst i pozivi alata ostaju.
+    private func dropThinking() {
+        history = history.compactMap { message in
+            guard message["role"] as? String == "assistant" else { return message }
+            let kept = (message["content"] as? [[String: Any]] ?? []).filter {
+                !["thinking", "redacted_thinking"].contains($0["type"] as? String)
+            }
+            return kept.isEmpty ? nil : ["role": "assistant", "content": kept]
+        }
     }
 
     /// Odgovor je ispisan do kraja; više se ne ispisuje reč po reč.

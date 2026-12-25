@@ -5,7 +5,7 @@ import http from 'node:http';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 // Šta aplikacija sme da pošalje Claudeu. Sve ostalo se odbacuje.
-const FORWARDED_FIELDS = ['model', 'max_tokens', 'system', 'messages', 'tools', 'tool_choice'];
+const FORWARDED_FIELDS = ['model', 'max_tokens', 'system', 'messages', 'tools', 'tool_choice', 'output_config'];
 
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
