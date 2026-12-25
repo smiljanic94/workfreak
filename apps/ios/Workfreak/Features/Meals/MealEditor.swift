@@ -29,6 +29,7 @@ struct MealEditor: View {
     @State private var note = ""
     @State private var phase: Phase = .ready
     @State private var prepared = false
+    @State private var preparation: Task<Void, Never>?
     @FocusState private var focus: Field?
 
     private var photo: UIImage? {
@@ -100,7 +101,10 @@ struct MealEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Otkaži") { dismiss() }
+                    Button("Otkaži") {
+                        preparation?.cancel()
+                        dismiss()
+                    }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
@@ -114,7 +118,8 @@ struct MealEditor: View {
         .task {
             guard !prepared else { return }
             prepared = true
-            await prepare()
+            // Poseban Task: dok se birač slika zatvara, telefon prekida `.task` ovog lista, a s njim i slanje slike.
+            preparation = Task { await prepare() }
         }
     }
 
