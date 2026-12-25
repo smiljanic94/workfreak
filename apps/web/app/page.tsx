@@ -173,6 +173,10 @@ export default function Home() {
             Brojevi u primerima su izmišljeni. Predlozi asistenta su procene i
             ne zamenjuju savet lekara ili nutricioniste.
           </p>
+          <p>
+            Pitanja i brisanje emaila sa spiska:{" "}
+            <a href="mailto:smiljanic94@gmail.com">smiljanic94@gmail.com</a>
+          </p>
         </div>
       </footer>
       <BottomNav />

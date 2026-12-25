@@ -66,7 +66,7 @@ export function SignupForm({ id }: { id: string }) {
       </div>
       <p id={`${id}-note`} className="note" role={error ? "alert" : undefined}>
         {error ||
-          "Aplikacija je za iPhone i još nije na App Store-u. Email koristimo samo za poziv."}
+          "Aplikacija je za iPhone i još nije na App Store-u. Email koristimo samo za poziv i brišemo ga na zahtev."}
       </p>
     </form>
   );
