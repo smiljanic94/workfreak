@@ -30,7 +30,7 @@ Railway stops reading `railway.json` on January 1, 2027, and new services can't 
 | Health check path | `/health` |
 | Restart policy | On failure |
 
-For the variables, `DATABASE_URL` is `${{Postgres.DATABASE_URL}}`. Leave `DATABASE_SSL` empty and set `TRUST_PROXY` to 1. The value 1 is an assumption about Railway's network that nobody has tested yet.
+For the variables, `DATABASE_URL` is `${{Postgres.DATABASE_URL}}`. Leave `DATABASE_SSL` empty and set `TRUST_PROXY` to 2. Railway sends the caller's address followed by its own proxy's, measured on December 25, 2026.
 
 Details: [monorepos](https://docs.railway.com/guides/monorepo), [build settings](https://docs.railway.com/builds/build-configuration), [replacement for railway.json](https://docs.railway.com/infrastructure-as-code).
 
