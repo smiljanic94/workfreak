@@ -175,7 +175,7 @@ export default function Home() {
           </p>
           <p>
             Pitanja i brisanje emaila sa spiska:{" "}
-            <a href="mailto:smiljanic94@gmail.com">smiljanic94@gmail.com</a>
+            <a href="mailto:support@workfreak.me">support@workfreak.me</a>
           </p>
         </div>
       </footer>
