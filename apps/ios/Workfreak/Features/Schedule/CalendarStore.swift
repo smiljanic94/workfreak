@@ -58,7 +58,7 @@ final class CalendarStore {
             .map { event in
                 DayEvent(
                     id: (event.eventIdentifier ?? UUID().uuidString) + "-\(event.startDate.timeIntervalSince1970)",
-                    title: event.title ?? "Bez naziva",
+                    title: event.title ?? L("Bez naziva"),
                     start: event.startDate,
                     end: event.endDate,
                     allDay: event.isAllDay
@@ -89,11 +89,31 @@ final class CalendarStore {
         return slots
     }
 
-    /// Zauzeti termini bez naziva: jedino što od kalendara ide asistentu.
+    /// Koliko je danas ukupno zauzeto, u minutima; preklopljeni termini se broje jednom. `nil` kad kalendar nije dozvoljen.
+    var busyMinutes: Int? {
+        guard status == .ready else { return nil }
+        var total = 0.0
+        var cursor = Date.distantPast
+        for event in events where !event.allDay {
+            let start = max(event.start, cursor)
+            total += max(0, event.end.timeIntervalSince(start))
+            cursor = max(cursor, event.end)
+        }
+        return Int(total / 60)
+    }
+
+    /// Zauzeti i slobodni termini bez naziva: jedino što od kalendara ide asistentu.
+    /// Slobodni termini mu trebaju da predloži kada danas može ono što je propušteno.
     var busyLine: String? {
         guard status == .ready else { return nil }
         let timed = events.filter { !$0.allDay }
-        if timed.isEmpty { return "Kalendar danas: nema sastanaka." }
-        return "Zauzeti termini danas: " + timed.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
+        let busy = timed.isEmpty
+            ? "Kalendar danas: nema sastanaka."
+            : "Zauzeti termini danas: " + timed.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
+        let free = freeSlots
+        let open = free.isEmpty
+            ? "Do 23:00 danas više nema slobodnog termina dužeg od 45 minuta."
+            : "Slobodno danas do 23:00: " + free.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
+        return busy + " " + open + " Sutrašnji raspored nije poznat."
     }
 }

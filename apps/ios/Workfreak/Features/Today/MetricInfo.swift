@@ -4,12 +4,12 @@ import SwiftUI
 extension Metric {
     var title: String {
         switch self {
-        case .steps: return "Koraci"
-        case .burn: return "Potrošnja"
-        case .weight: return "Težina"
-        case .restingHR: return "Puls u mirovanju"
-        case .sleep: return "San"
-        case .morningWalk: return "Šetnja pre posla"
+        case .steps: return L("Koraci")
+        case .burn: return L("Potrošnja")
+        case .weight: return L("Težina")
+        case .restingHR: return L("Puls u mirovanju")
+        case .sleep: return L("San")
+        case .morningWalk: return L("Šetnja pre posla")
         }
     }
 
@@ -44,7 +44,7 @@ extension Metric {
         case .steps, .morningWalk: return ""
         case .burn: return "kcal"
         case .weight: return "kg"
-        case .restingHR: return "otk/min"
+        case .restingHR: return L("otk/min")
         case .sleep: return "h"
         }
     }
@@ -69,12 +69,12 @@ extension Metric {
     /// Odakle podatak stiže, u jednoj rečenici.
     var source: String {
         switch self {
-        case .steps: return "Stižu sami iz Apple Health-a, sa telefona i sata."
-        case .burn: return "Aktivne kalorije iz Apple Health-a. Ne podižu cilj unosa."
-        case .weight: return "Važi najnovije: merenje sa vage preko Apple Health-a ili tvoj unos u Nalogu."
-        case .restingHR: return "Meri ga Apple Watch. Skok od 5 i više znači: lakši dan."
-        case .sleep: return "San od sinoć, izmeren satom."
-        case .morningWalk: return "Koraci pre 10:00, prepoznati sami."
+        case .steps: return L("Stižu sami iz Apple Health-a, sa telefona i sata.")
+        case .burn: return L("Aktivne kalorije iz Apple Health-a. Ne podižu cilj unosa.")
+        case .weight: return L("Važi najnovije: merenje sa vage preko Apple Health-a ili tvoj unos u Nalogu.")
+        case .restingHR: return L("Meri ga Apple Watch. Skok od 5 i više znači: lakši dan.")
+        case .sleep: return L("San od sinoć, izmeren satom.")
+        case .morningWalk: return L("Koraci pre 10:00, prepoznati sami.")
         }
     }
 

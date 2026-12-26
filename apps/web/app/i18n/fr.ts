@@ -30,7 +30,7 @@ export const fr: Dict = {
   },
   facts: {
     phone: { title: "Pour iPhone", text: "iOS 17 ou version ultérieure" },
-    health: { title: "Apple Health", text: "lecture seule, rien n'est écrit" },
+    health: { title: "Apple Health", text: "l'iPhone lit seulement, la montre enregistre les séances" },
     account: {
       title: "Sans compte",
       text: "seul l'assistant demande un code d'invitation",
@@ -336,7 +336,7 @@ export const fr: Dict = {
       items: [
         "Tes messages, repas, séances et habitudes",
         "Poids, calories, sommeil, pas et pouls sous forme de chiffres",
-        "Les notes que tu enregistres sur toi",
+        "Les notes sur toi et les habitudes que tu suis",
         "Heures occupées et libres, photo de l'assiette sans position",
       ],
     },
