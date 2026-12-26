@@ -27,11 +27,15 @@ enum FamilyServer {
         UserDefaults.standard.string(forKey: memberKey)
     }
 
+    /// Raste pri brisanju svih podataka, da povezivanje koje je tada u toku ne ostavi nov nalog.
+    static var round = 0
+
     /// Zamenjuje pozivni kod tokenom. Kod važi jednom.
     static func redeem(code: String) async throws -> String {
         guard let base = baseURL else {
             throw ClaudeError.proxy(L("Adresa servera nije podešena."))
         }
+        let started = round
         var request = URLRequest(url: base.appendingPathComponent("v1/redeem"))
         request.httpMethod = "POST"
         request.timeoutInterval = 30
@@ -50,6 +54,10 @@ enum FamilyServer {
         guard status == 200, let token = json?["token"] as? String, !token.isEmpty else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
             throw ClaudeError.proxy(problem(status: status, serverText: message, redeeming: true))
+        }
+        guard round == started else {
+            try? await deleteAccount(token: token)
+            throw CancellationError()
         }
         guard KeychainStore.saveToken(token) else {
             throw ClaudeError.proxy(L("Token nije mogao da se sačuva na telefonu."))
@@ -76,6 +84,29 @@ enum FamilyServer {
         }
     }
 
+    /// Briše nalog na serveru: ime, token, pozivnicu i potrošnju. Ako server više ne zna token (401), nalog je već obrisan.
+    static func deleteAccount() async throws {
+        guard let token = KeychainStore.readToken() else { return }
+        try await deleteAccount(token: token)
+    }
+
+    private static func deleteAccount(token: String) async throws {
+        guard let base = baseURL else {
+            throw ClaudeError.proxy(L("Adresa servera nije podešena."))
+        }
+        var request = URLRequest(url: base.appendingPathComponent("v1/member"))
+        request.httpMethod = "DELETE"
+        request.timeoutInterval = 30
+        request.setValue("Bearer " + token, forHTTPHeaderField: "authorization")
+        guard let (_, response) = try? await URLSession.shared.data(for: request) else {
+            throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
+        }
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200 || status == 401 else {
+            throw ClaudeError.proxy(L("Server je vratio grešku (\(status))."))
+        }
+    }
+
     static func disconnect() {
         KeychainStore.deleteToken()
         UserDefaults.standard.removeObject(forKey: memberKey)
@@ -96,7 +127,24 @@ enum AssistantLink: Equatable {
 
     var isConnected: Bool { self != .none }
 
+    /// Asistent sme da radi: povezan je i korisnik je pristao na slanje podataka.
+    static var isReady: Bool { KeychainStore.isConnected && AssistantConsent.given }
+
+    private var waitsForConsent: Bool { isConnected && !AssistantConsent.given }
+
+    var symbol: String {
+        if waitsForConsent { return "hand.raised.fill" }
+        return isConnected ? "checkmark" : "sparkles"
+    }
+
+    /// `idle` je boja dok veze nema.
+    func tint(idle: Color) -> Color {
+        if waitsForConsent { return Theme.butter }
+        return isConnected ? Theme.sage : idle
+    }
+
     var title: String {
+        if waitsForConsent { return L("Čeka tvoj pristanak") }
         switch self {
         case .family: return L("Povezan")
         case .ownKey: return L("Svoj ključ")
@@ -114,6 +162,7 @@ enum AssistantLink: Equatable {
 
     /// Jedan red za spisak u Nalogu.
     var summary: String {
+        if waitsForConsent { return L("Čeka tvoj pristanak") }
         switch self {
         case .family(let name): return name.isEmpty ? L("Povezan") : L("Povezan · \(name)")
         case .ownKey: return L("Svoj ključ")
@@ -140,6 +189,9 @@ struct AssistantConnectionPanel: View {
     /// Brisanje ključa i prekid veze se potvrđuju: ključ se posle ne može vratiti.
     @State private var confirmKeyRemoval = false
     @State private var confirmDisconnect = false
+    /// Zašto nalog na serveru nije obrisan pri prekidu veze.
+    @State private var serverProblem: String?
+    @State private var consent = AssistantConsent.given
     @AppStorage("server.url") private var serverURL = ""
 
     private var cleanKey: String {
@@ -153,6 +205,7 @@ struct AssistantConnectionPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             status
+            AssistantConsentCard(given: $consent)
             if case .family = link {
                 EmptyView()
             } else {
@@ -161,6 +214,10 @@ struct AssistantConnectionPanel: View {
         }
         .animation(.snappy(duration: 0.25), value: link)
         .animation(.snappy(duration: 0.25), value: mode)
+        .animation(.snappy(duration: 0.25), value: consent)
+        // Ishod povezivanja i prekida mora da se vidi, pa se ekran dotle ne napušta.
+        .navigationBarBackButtonHidden(isBusy)
+        .interactiveDismissDisabled(isBusy)
     }
 
     // MARK: Stanje
@@ -169,10 +226,10 @@ struct AssistantConnectionPanel: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    Image(systemName: link.isConnected ? "checkmark" : "sparkles")
+                    Image(systemName: link.symbol)
                         .font(.system(size: 20, weight: .bold))
                         .frame(width: 52, height: 52)
-                        .background(Circle().fill(link.isConnected ? Theme.sage : Theme.ground))
+                        .background(Circle().fill(link.tint(idle: Theme.ground)))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(link.title)
                             .font(.system(size: 18, weight: .heavy))
@@ -207,6 +264,7 @@ struct AssistantConnectionPanel: View {
 
                 if case .family = link {
                     removeButton(L("Prekini vezu")) { confirmDisconnect = true }
+                        .disabled(isBusy)
                 } else if hasKey {
                     removeButton(L("Obriši ključ")) { confirmKeyRemoval = true }
                 }
@@ -224,12 +282,15 @@ struct AssistantConnectionPanel: View {
         }
         .confirmationDialog(L("Prekinuti vezu sa porodičnim serverom?"), isPresented: $confirmDisconnect, titleVisibility: .visible) {
             Button(L("Prekini vezu"), role: .destructive) {
-                FamilyServer.disconnect()
-                refresh()
+                disconnect()
             }
             Button(L("Otkaži"), role: .cancel) {}
         } message: {
-            Text(L("Za ponovno povezivanje treba nov pozivni kod."))
+            Text(L("Tvoj nalog na serveru se briše. Za ponovno povezivanje treba nov pozivni kod."))
+        }
+        .serverProblemAlert($serverProblem, phoneOnly: L("Prekini samo na telefonu"), retry: disconnect) {
+            FamilyServer.disconnect()
+            refresh()
         }
     }
 
@@ -279,7 +340,7 @@ struct AssistantConnectionPanel: View {
                                 problem = nil
                             }
                     }
-                    action(L("Poveži"), enabled: codeReady) { connect() }
+                    action(L("Poveži"), enabled: codeReady && consent) { connect() }
                 } else {
                     field {
                         SecureField(hasKey ? L("Nalepi novi ključ") : L("Nalepi API ključ"), text: $newKey)
@@ -287,7 +348,7 @@ struct AssistantConnectionPanel: View {
                             .autocorrectionDisabled()
                             .font(.system(size: 15))
                     }
-                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty) {
+                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) {
                         if KeychainStore.saveKey(cleanKey) {
                             newKey = ""
                             refresh()
@@ -295,6 +356,13 @@ struct AssistantConnectionPanel: View {
                             problem = L("Ključ nije mogao da se sačuva.")
                         }
                     }
+                }
+
+                if !consent {
+                    Text(L("Za povezivanje prvo uključi pristanak."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let problem {
@@ -360,6 +428,25 @@ struct AssistantConnectionPanel: View {
     private func refresh() {
         link = AssistantLink.current
         hasKey = KeychainStore.hasKey
+        // Posle prekida veze pristanak se povlači; za novu vezu se daje ponovo.
+        if !link.isConnected {
+            AssistantConsent.withdraw()
+            consent = false
+        }
+    }
+
+    private func disconnect() {
+        isBusy = true
+        Task {
+            do {
+                try await FamilyServer.deleteAccount()
+                FamilyServer.disconnect()
+                refresh()
+            } catch {
+                serverProblem = error.localizedDescription
+            }
+            isBusy = false
+        }
     }
 
     private func connect() {
@@ -374,6 +461,23 @@ struct AssistantConnectionPanel: View {
                 problem = error.localizedDescription
             }
             isBusy = false
+        }
+    }
+}
+
+extension View {
+    /// Nalog na serveru nije obrisan: pokušaj ponovo, ili nastavi samo na telefonu i javi se podršci.
+    func serverProblemAlert(_ problem: Binding<String?>, phoneOnly: String, retry: @escaping () -> Void, onPhoneOnly: @escaping () -> Void) -> some View {
+        alert(
+            L("Nalog na serveru nije obrisan"),
+            isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } }),
+            presenting: problem.wrappedValue
+        ) { _ in
+            Button(L("Pokušaj ponovo"), action: retry)
+            Button(phoneOnly, role: .destructive, action: onPhoneOnly)
+            Button(L("Otkaži"), role: .cancel) {}
+        } message: { reason in
+            Text(L("\(reason) Ako nastaviš samo na telefonu, piši na support@workfreak.me da obrišemo i nalog."))
         }
     }
 }

@@ -391,7 +391,17 @@ Provereno u simulatoru: predlog, upis jedne i više serija, ispravka jedne, graf
 
 Provereno za korake 26–29: 24 provere računice u privremenoj probnoj verziji (uklonjena; probni podaci su bili ograđeni na simulator), početna, kartica navike, izbor, kartica nedelje i izgled vidžeta u simulatoru, i jedan razgovor sa Claudeom koji je dodao cigarete i uključio minimalni dan. Nije provereno: stvarna obaveštenja i odgovori na njima, provera u pozadini, vidžet postavljen na ekran, leganje iz pravog Health-a, telefon.
 
-## Korak 30: brzina sa godinom podataka (26. decembar 2026)
+## Korak 30: pristanak, izvoz i potpuno brisanje (26. decembar 2026)
+
+- **Pristanak:** prekidač na ekranu veze, uvek isključen na početku. Bez njega nema povezivanja i `ClaudeClient` ne šalje ništa. Ko je već bio povezan vidi „Čeka tvoj pristanak“ dok ga ne uključi. Povlačenje odmah zaustavlja slanje.
+- **Brisanje:** „Obriši sve podatke“ briše nalog na serveru, pa sve na telefonu, i vraća na prvo pokretanje. Ako server ne odgovara, nudi ponovni pokušaj ili brisanje samo sa telefona. „Prekini vezu“ takođe briše nalog na serveru.
+- **Izvoz:** `workfreak.json` sa svime što aplikacija pamti, bez ključa i tokena.
+- Veze ka politici i uslovima, napomena da predlozi nisu savet lekara i da je aplikacija za 18+, i `PrivacyInfo.xcprivacy` za telefon, sat i vidžet.
+- Keychain preživi brisanje aplikacije, a pristanak ne. Posle ponovne instalacije veza zato čeka nov pristanak.
+
+Provereno u simulatoru, sa pravim serverom na računaru i lažnim Claudeom koji beleži zahteve: povezivanje, slanje pre i posle povlačenja pristanka, izvoz, brisanje sa ugašenim serverom i bez naloga (početna i vidžet posle pokazuju 0), prekid veze i nadogradnja sa stare verzije. Nije provereno: pravi telefon i brisanje sa povezanim satom.
+
+## Korak 31: brzina sa godinom podataka (26. decembar 2026)
 
 Mereno u simulatoru, probna (Debug) verzija, zasebna baza sa 1.460 obroka, 1.196 zapisa vežbi i tri navike; koliko dugo glavna nit ne odgovara posle jedne izmene (sredina od 12):
 
@@ -408,9 +418,9 @@ Mereno u simulatoru, probna (Debug) verzija, zasebna baza sa 1.460 obroka, 1.196
 - **Baterija:** figure stoje dok stranica Trening nije na ekranu (`pageVisible`); u mirovanju na početnoj procesor je pao sa oko 8–10% na 3%.
 - **Asistent:** audio se pravi tek kad se uključi mikrofon; prvo otvaranje razgovora 189 → 125 ms, svako sledeće oko 48 ms.
 
-Stabilnost: oko 70 uzastopnih radnji (listanje, kartice, upis serija, otvaranje i zatvaranje asistenta, poruka) bez pada; memorija 50–57 MB. Od dodira ikone do prvog ekrana oko 1,5 s, a uvodni znak je zatim stajao 1,4 s (skraćeno u koraku 31). Nova računica daje isto što i stara: 36 od 36 provera. Probni kod je uklonjen. Nije mereno: telefon, mikrofon, kamera, Apple Health.
+Stabilnost: oko 70 uzastopnih radnji (listanje, kartice, upis serija, otvaranje i zatvaranje asistenta, poruka) bez pada; memorija 50–57 MB. Od dodira ikone do prvog ekrana oko 1,5 s, a uvodni znak je zatim stajao 1,4 s (skraćeno u koraku 32). Nova računica daje isto što i stara: 36 od 36 provera. Probni kod je uklonjen. Nije mereno: telefon, mikrofon, kamera, Apple Health.
 
-## Korak 31: kraći uvodni ekran (26. decembar 2026)
+## Korak 32: kraći uvodni ekran (26. decembar 2026)
 
 - Uvodni ekran stoji 0,5 s umesto 1,4 s, pa se za 0,35 s skloni; stranica ispod prima dodir čim krene da se sklanja.
 - Umesto širenja prstena i tri tačke: svetlost jednom opiše tanak krug oko znaka, sa toplim vrhom, repom koji bledi i blagim oreolom. Crta je Core Animation, pa teče i dok se aplikacija podiže.
@@ -418,7 +428,7 @@ Stabilnost: oko 70 uzastopnih radnji (listanje, kartice, upis serija, otvaranje 
 
 Provereno u simulatoru na usporenoj verziji (ulaz, krug, izlaz) i pokretanjem prave. Nije gledano: prvo pokretanje sa imenom u aplikaciji, telefon.
 
-## Korak 32: zatamnjena pozadina iza kartica (26. decembar 2026)
+## Korak 33: zatamnjena pozadina iza kartica (26. decembar 2026)
 
 - Dok je otvorena kartica sa detaljima, zatamni se sve iza nje: stranica, vrh ekrana, naslov i donji meni, jednako 40%. Boja je neutralno crna, kao senka; teget sloj (prva verzija) je celu stranicu bojio u plavo i odbačen je.
 - Jačina i prelaz su na jednom mestu (`DetailDim`), jer se crta iz dva dela i između njih ne sme da se vidi šav. Dodir na naslov dok je kartica otvorena zatvara karticu; donji meni i dalje menja stranicu.

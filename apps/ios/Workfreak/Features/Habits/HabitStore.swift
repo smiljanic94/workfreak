@@ -89,13 +89,13 @@ final class HabitStore {
     static let limit = 3
     private static let key = "habits.v1"
 
-    private struct Book: Codable {
+    struct Book: Codable {
         var habits: [Habit] = []
         /// Odgovori po navici i danu: `true` je desilo se, `false` je izričito nije.
         var answers: [String: [String: Bool]] = [:]
     }
 
-    private var book = Book() {
+    private(set) var book = Book() {
         didSet { streaks = [:] }
     }
     /// Izračunati nizovi, dok se ne promeni navika, odgovor ili dan.
@@ -172,6 +172,8 @@ final class HabitStore {
     }
 
     func setAnswer(_ id: UUID, _ value: Bool?, on day: Date = .now) {
+        // Odgovor sa starog obaveštenja može da stigne i kad navike više nema.
+        guard book.habits.contains(where: { $0.id == id }) else { return }
         book.answers[id.uuidString, default: [:]][Self.key(day)] = value
         save()
     }

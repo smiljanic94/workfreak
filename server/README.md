@@ -8,6 +8,19 @@ Sits between the iPhone app and the Anthropic API, so people can use the assista
 - The database holds names, message counts, token counts and the emails left on the website. The server never stores or logs message content or photos.
 - It can also hold [encrypted mailboxes](../docs/mailbox.md) that it can't open and that aren't linked to a person in the database.
 
+## What gets deleted, and when
+
+At start and every hour the server deletes:
+
+- emails from the website after 12 months
+- daily usage after 90 days
+- unused invites after 30 days, once they have expired
+- mailboxes no phone has used for 14 days
+
+The [privacy policy](https://www.workfreak.me/privacy) promises the first three. Mailboxes have to be added to it before the iPhone app starts using them. Change the constants in `src/db.js` and the policy texts together.
+
+Deleting a person doesn't delete their mailbox, because the database doesn't know whose it is. The phone deletes its own with `DELETE /v1/mailbox`.
+
 ## Run and test
 
 ```bash
@@ -34,6 +47,7 @@ scripts/admin.sh pozovi "Ana" 50    # the same, with a limit of 50 messages a da
 scripts/admin.sh spisak             # people, usage and unused codes
 scripts/admin.sh iskljuci 3         # switch person 3 off
 scripts/admin.sh ukljuci 3          # and back on
+scripts/admin.sh obrisi-clana 3     # delete person 3 and everything stored about them
 scripts/admin.sh prijave            # emails left on the website
 scripts/admin.sh obrisi-prijavu 3   # delete signup 3
 ```
@@ -48,11 +62,13 @@ The code is shown once, in the reply to `pozovi`.
 | `POST /v1/redeem` | new person | swaps a code for a token, ten wrong tries an hour per address |
 | `POST /v1/waitlist` | anyone | saves an email from the website, ten tries an hour per address |
 | `POST /v1/messages` | person with a token | forwards the request to Claude and counts usage |
+| `DELETE /v1/member` | person with a token | deletes that person: name, token, invite and usage. Works when they are switched off too |
 | `/v1/mailbox` | phone and computer | passes encrypted data between them, see [docs/mailbox.md](../docs/mailbox.md) |
 | `POST /admin/invites` | admin | creates an invite code |
 | `GET /admin/members` | admin | lists people, usage and unused codes |
 | `GET /admin/waitlist` | admin | lists the emails left on the website |
 | `DELETE /admin/waitlist/:id` | admin | deletes one of them |
+| `DELETE /admin/members/:id` | admin | deletes a person and everything stored about them |
 | `POST /admin/members/:id/disable`, `/enable` | admin | switches a person off or on |
 
 Run one instance only. The hourly limits are kept in memory.

@@ -756,7 +756,7 @@ struct TodayView: View {
         // Nova beleška ili započet trening menjaju ono što asistent ima da kaže, pa traže nov predlog.
         let today = Calendar.current.startOfDay(for: Date.now)
         let trained = !health.workoutsToday.isEmpty || logs.contains { $0.day == today && $0.setsDone > 0 }
-        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(KeychainStore.isConnected)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\(HabitStore.shared.atRisk()?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)"
+        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\(HabitStore.shared.atRisk()?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)"
     }
 
     private var snapshot: String {

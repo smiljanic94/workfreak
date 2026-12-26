@@ -103,7 +103,7 @@ final class SuggestionStore {
         if !retry {
             show(fallback, reset: true)
         }
-        guard KeychainStore.isConnected else { return }
+        guard AssistantLink.isReady else { return }
 
         isLoading = true
         defer {
@@ -137,7 +137,7 @@ final class SuggestionStore {
             return
         }
         guard !isLoading else { return }
-        guard KeychainStore.isConnected else {
+        guard AssistantLink.isReady else {
             cycle(rules)
             return
         }

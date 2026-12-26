@@ -37,7 +37,7 @@ export const sr = {
   },
   download: {
     badge: "Preuzmi na App Store-u",
-    note: "Aplikacija je besplatna. Za asistenta treba pozivni kod.",
+    note: "Aplikacija je besplatna. Za asistenta treba pozivni kod ili svoj Anthropic ključ.",
     qr: "QR kod za preuzimanje aplikacije",
     scan: "Skeniraj telefonom",
   },
@@ -306,8 +306,9 @@ export const sr = {
     },
   },
   privacy: {
+    policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",
-    lead: "Poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Odgovara Claude, model kompanije Anthropic. Govor u tekst pretvara Apple.",
+    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Sa svojim Anthropic ključem idu pravo sa telefona. Odgovara Claude, model kompanije Anthropic. Govor u tekst pretvara Apple.",
     stays: {
       title: "Ostaje na telefonu",
       items: [
@@ -355,6 +356,7 @@ export const sr = {
     link: "preuzmi source code na GitHub-u",
   },
   footer: {
+    terms: "Uslovi korišćenja",
     note: "Brojevi u primerima su izmišljeni. Predlozi asistenta su procene i ne zamenjuju savet lekara ili nutricioniste.",
     contact: "Pitanja i brisanje emaila sa spiska",
   },

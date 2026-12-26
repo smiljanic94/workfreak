@@ -4,6 +4,7 @@ import { appStoreUrl } from "./app/components/links";
 import {
   detectLang,
   isLang,
+  isPage,
   langCookie,
   langCookieOptions,
   langPath,
@@ -39,19 +40,22 @@ export function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const [, first, ...rest] = pathname.split("/");
+  const wanted = isLang(first) ? rest.join("/") : pathname.slice(1);
+  // Nepoznata adresa otvara početnu.
+  const page = isPage(wanted) ? wanted : "";
 
   // Srpski iz birača: „/“ bi inače vratio posetioca na jezik pregledača, pa se izbor prvo zapamti.
   if (first === "sr") {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = langPath("sr", page);
     const response = NextResponse.redirect(url, 307);
     response.headers.set("cache-control", "no-store");
     response.cookies.set(langCookie, "sr", langCookieOptions);
     return response;
   }
 
-  // Srpski je na „/“, a ostali jezici na „/en“, „/de“, „/es“ i „/fr“. Adresa sa jezikom se poštuje kakva jeste.
-  if (isLang(first) && rest.length === 0) return NextResponse.next();
+  // Srpski nema jezik u adresi, a ostali imaju: „/en“, „/en/privacy“. Adresa sa jezikom se poštuje kakva jeste.
+  if (isLang(first) && isPage(wanted)) return NextResponse.next();
 
   const chosen = request.cookies.get(langCookie)?.value ?? "";
   const lang = isLang(first)
@@ -60,10 +64,10 @@ export function middleware(request: NextRequest) {
       ? chosen
       : detectLang(request.headers.get("accept-language"));
 
-  // Početna vodi na adresu jezika. Privremeno je i ne kešira se, jer zavisi od posetioca.
-  if (pathname === "/" && lang !== "sr") {
+  // Strana bez jezika vodi na adresu jezika. Privremeno je i ne kešira se, jer zavisi od posetioca.
+  if (isPage(wanted) && lang !== "sr") {
     const url = request.nextUrl.clone();
-    url.pathname = langPath(lang);
+    url.pathname = langPath(lang, page);
     const response = NextResponse.redirect(url, 307);
     response.headers.set("cache-control", "no-store");
     response.headers.set("vary", "Accept-Language, Cookie");
@@ -71,7 +75,7 @@ export function middleware(request: NextRequest) {
   }
 
   const url = request.nextUrl.clone();
-  url.pathname = `/${lang}`;
+  url.pathname = page ? `/${lang}/${page}` : `/${lang}`;
   url.search = "";
   return NextResponse.rewrite(url);
 }
