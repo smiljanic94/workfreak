@@ -1224,8 +1224,8 @@ enum AssistantActions {
             if let value = input["visina_cm"] as? NSNumber { defaults.set(min(210, max(140, value.intValue)), forKey: "profile.height") }
             if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(max(40, value.doubleValue), forKey: "profile.target") }
             if let value = input["rok_nedelja"] as? NSNumber { defaults.set(min(40, max(4, value.intValue)), forKey: "profile.weeks") }
-            // Samo nova težina ne pomera cilj plana koji traje: tada je cilj dostignut.
-            if Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || !PlanProgress.isRunning {
+            // Težina do koje je dovelo mršavljenje ne pomera cilj: tada je dostignut.
+            if Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || !PlanProgress.isProgress(Plan.startWeight) {
                 defaults.set(max(40, Plan.startWeight - 0.5), forKey: "profile.target")
             }
             Plan.refresh()
@@ -1250,12 +1250,20 @@ enum AssistantActions {
                 return ActionOutcome(result: "Za svoju naviku treba naziv.")
             }
             let before = store.habits
-            // Ista navika već postoji: ovo je izmena njene granice, ne nova.
-            guard !store.isFull || before.contains(where: { $0.kind == kind && kind != .custom }) else {
+            // Ista navika već postoji: ovo je izmena njenog dogovora, ne nova.
+            let known = store.find(kind, title: name)
+            guard !store.isFull || known != nil else {
                 return ActionOutcome(result: "Već ima tri navike. Pitaj koju da zameniš.")
             }
-            let times = (input["najmanje_nedeljno"] ?? input["najvise_nedeljno"]) as? NSNumber
-            guard var habit = store.add(kind, title: name, limit: times?.intValue, side: input["smer"] as? String == "odrzi" ? .keep : .reduce) else {
+            let least = input["najmanje_nedeljno"] as? NSNumber, most = input["najvise_nedeljno"] as? NSNumber
+            // Kad smer nije naveden, govori ga vrsta broja: „najmanje“ se održava, „najviše“ se smanjuje.
+            let side = (input["smer"] as? String).flatMap { ["odrzi": Habit.Side.keep, "smanji": .reduce][$0] }
+                ?? (least != nil && most == nil ? .keep : most != nil && least == nil ? .reduce : nil)
+            if kind == .custom, side == nil, known == nil {
+                return ActionOutcome(result: "Ne zna se da li ovu naviku smanjuje ili održava. Navedi smer, a ako nije jasno, pitaj.")
+            }
+            let times = side == .keep ? least ?? most : most ?? least
+            guard var habit = store.add(kind, title: name, limit: times?.intValue, side: side) else {
                 return ActionOutcome(result: "Navika nije dodata.")
             }
             let old = before.first { $0.id == habit.id }

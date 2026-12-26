@@ -70,6 +70,13 @@ final class CalendarStore {
         status = .ready
     }
 
+    /// Promenilo se vreme gašenja ekrana, a sa njim i kraj termina. Bez ranije ostavljenih termina ne radi ništa,
+    /// da ih brisanje svih podataka ne bi vratilo.
+    func eveningChanged() {
+        guard status == .ready, GlanceStore.read(SlotGlance.self, SlotGlance.key) != nil else { return }
+        publish()
+    }
+
     /// Ostavlja vidžetu današnje slobodne termine: samo vremena, bez naziva. Bez dozvole ne ostavlja ništa.
     private func publish() {
         let glance = status == .ready ? SlotGlance(

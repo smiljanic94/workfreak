@@ -41,5 +41,7 @@ enum WeightSync {
         }
         defaults.set(rounded, forKey: weightKey)
         defaults.set(measuredAt.timeIntervalSince1970, forKey: dateKey)
+        // Kalorije ostaju iste, ali početna težina plana mora da prati ispravku.
+        if PlanProgress.began != nil { PlanProgress.markStart() }
     }
 }

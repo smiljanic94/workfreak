@@ -36,6 +36,8 @@ struct ProfileFields: View {
     @AppStorage("profile.sex") private var sex = ""
     @AppStorage("profile.target") private var target = 115.0
     @State private var pressing = false
+    /// Težina je promenjena dok je prst još na lenjiru.
+    @State private var moved = false
 
     private var bmi: Double {
         let meters = Double(height) / 100
@@ -50,13 +52,25 @@ struct ProfileFields: View {
                     WeightSync.adopted = nil
                     return
                 }
-                // Dok se plan tek postavlja, cilj mora da bude ispod težine. Kasnije je to dostignut cilj i ne pomera se.
-                if target > newWeight - 0.5, !PlanProgress.isRunning {
-                    target = max(40, newWeight - 0.5)
-                }
-                WeightSync.markManual()
-                Plan.refresh()
+                // Dok prst vuče lenjir, brojevi samo prolaze; važi tek onaj na kom stane.
+                if pressing { moved = true } else { settle() }
             }
+            .onChange(of: pressing) { _, now in
+                if !now, moved { settle() }
+            }
+            .onDisappear {
+                if moved { settle() }
+            }
+    }
+
+    private func settle() {
+        moved = false
+        // Cilj mora da bude ispod težine, osim kad je do nje dovelo mršavljenje: tada je cilj dostignut i ne pomera se.
+        if target > weight - 0.5, !PlanProgress.isProgress(weight) {
+            target = max(40, weight - 0.5)
+        }
+        WeightSync.markManual()
+        Plan.refresh()
     }
 
     private var about: some View {

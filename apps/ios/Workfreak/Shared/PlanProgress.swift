@@ -13,6 +13,8 @@ struct PlanProgress: Equatable {
         case ahead(Double)
         case reached
         case expired
+        /// Cilj nije ispod težine sa kojom je plan počeo, pa nema šta da se skida.
+        case noGoal
     }
 
     var startKg: Double
@@ -38,6 +40,7 @@ struct PlanProgress: Equatable {
     }
 
     var state: State {
+        if startKg <= targetKg { return .noGoal }
         if currentKg <= targetKg { return .reached }
         if day > weeks * 7 { return .expired }
         if let measuredAgo, measuredAgo > 10 { return .unmeasured(days: measuredAgo) }
@@ -62,6 +65,7 @@ struct PlanProgress: Equatable {
         case .behind(let gap): return text + "Po planu je na dan merenja trebalo da bude na \(kg(plannedKg)) kg: zaostaje \(kg(gap)) kg."
         case .ahead(let gap): return text + "Po planu je na dan merenja trebalo da bude na \(kg(plannedKg)) kg: ispred je \(kg(gap)) kg."
         case .reached: return text + "Cilj je dostignut: sada se težina čuva, a ne skida."
+        case .noGoal: return text + "Cilj nije ispod težine sa kojom je plan počeo, pa se tempo ne ocenjuje. Predloži da u Nalogu proveri težinu i cilj."
         case .expired: return text + "Rok je prošao. Predloži da u Nalogu postavi nov rok, bez prekora."
         }
     }
@@ -96,31 +100,45 @@ extension PlanProgress {
 
     static var beganKg: Double? { UserDefaults.standard.object(forKey: Key.kg) as? Double }
 
-    /// Plan traje od ranije, pa manja težina znači napredak, a ne pogrešan cilj.
-    static var isRunning: Bool { began.map { $0 < Calendar.current.startOfDay(for: .now) } ?? false }
+    private static var today: Double { Calendar.current.startOfDay(for: .now).timeIntervalSince1970 }
 
-    /// Nov cilj ili nov rok počinju nov plan, od danas i od sadašnje težine. Samo nova težina ga ne pomera,
-    /// osim na dan kada je počeo: tada je to ispravka. Ko istog dana vrati stari cilj i rok, nastavlja stari plan.
+    /// Može li se od početne težine za toliko dana stići do ove: tri kilograma zbog vode i još 1,75 kg nedeljno.
+    /// Veća razlika je ispravka pogrešnog unosa, a ne napredak.
+    private static func fits(_ kg: Double, day: Double, from start: Double) -> Bool {
+        let days = max(0, (today - day) / 86400)
+        return abs(kg - start) <= 3 + 0.25 * days
+    }
+
+    /// Plan traje od ranije i ova težina je na njegovom putu. Tada ni težina ispod cilja ne pomera cilj: on je dostignut.
+    static func isProgress(_ kg: Double) -> Bool {
+        guard let began, let beganKg, began.timeIntervalSince1970 < today else { return false }
+        return fits(kg, day: began.timeIntervalSince1970, from: beganKg)
+    }
+
+    /// Usklađuje početak plana sa sačuvanom težinom, ciljem i rokom. Zove se posle svake njihove promene.
+    /// - Nov cilj ili rok, i težina do koje se nije moglo stići, počinju nov plan od danas.
+    /// - Na dan početka nova težina ispravlja početnu.
+    /// - Ko istog dana vrati staro, nastavlja plan koji je pre toga trajao.
     static func markStart() {
         let defaults = UserDefaults.standard
-        let target = Plan.targetWeight, weeks = Plan.weeks
-        let same = began != nil && defaults.double(forKey: Key.target) == target && defaults.integer(forKey: Key.weeks) == weeks
-        if same {
-            if !isRunning { defaults.set(Plan.startWeight, forKey: Key.kg) }
-            return
+        let kg = Plan.startWeight, target = Plan.targetWeight, weeks = Double(Plan.weeks)
+        func save(_ plan: [Double]) {
+            defaults.set(plan[0], forKey: Key.day)
+            defaults.set(plan[1], forKey: Key.kg)
+            defaults.set(plan[2], forKey: Key.target)
+            defaults.set(Int(plan[3]), forKey: Key.weeks)
         }
-        if isRunning, let began, let beganKg {
-            defaults.set([began.timeIntervalSince1970, beganKg, defaults.double(forKey: Key.target), Double(defaults.integer(forKey: Key.weeks))], forKey: Key.before)
-        }
-        var next = [Calendar.current.startOfDay(for: .now).timeIntervalSince1970, Plan.startWeight, target, Double(weeks)]
-        if let before = defaults.array(forKey: Key.before) as? [Double], before.count == 4, before[2] == target, before[3] == Double(weeks), !isRunning {
-            next = before
+        guard let began, let beganKg else { return save([today, kg, target, weeks]) }
+        let now = [began.timeIntervalSince1970, beganKg, defaults.double(forKey: Key.target), Double(defaults.integer(forKey: Key.weeks))]
+        if now[0] < today {
+            if now[2] == target, now[3] == weeks, fits(kg, day: now[0], from: now[1]) { return }
+            defaults.set(now, forKey: Key.before)
+        } else if let before = defaults.array(forKey: Key.before) as? [Double], before.count == 4,
+                  before[2] == target, before[3] == weeks, fits(kg, day: before[0], from: before[1]) {
             defaults.removeObject(forKey: Key.before)
+            return save(before)
         }
-        defaults.set(next[0], forKey: Key.day)
-        defaults.set(next[1], forKey: Key.kg)
-        defaults.set(target, forKey: Key.target)
-        defaults.set(weeks, forKey: Key.weeks)
+        save([today, kg, target, weeks])
     }
 
     /// Današnje stanje. `measuredAt` je poslednje merenje iz Apple Health-a.
