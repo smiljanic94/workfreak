@@ -95,9 +95,15 @@ final class HabitStore {
         var answers: [String: [String: Bool]] = [:]
     }
 
-    private var book = Book()
+    private var book = Book() {
+        didSet { streaks = [:] }
+    }
+    /// Izračunati nizovi, dok se ne promeni navika, odgovor ili dan.
+    @ObservationIgnored private var streaks: [UUID: (day: Date, count: Int)] = [:]
     /// Kada je korisnik zaspao, po večeri kojoj leganje pripada; stiže iz Apple Health-a.
-    var bedtimes: [Date: Date] = [:]
+    var bedtimes: [Date: Date] = [:] {
+        didSet { streaks = [:] }
+    }
 
     private init() {
         if let data = UserDefaults.standard.data(forKey: Self.key),
@@ -156,7 +162,8 @@ final class HabitStore {
 
     private static func key(_ day: Date) -> String {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        let two = { (value: Int) in value < 10 ? "0\(value)" : "\(value)" }
+        return "\(parts.year ?? 0)-\(two(parts.month ?? 0))-\(two(parts.day ?? 0))"
     }
 
     /// Odgovor za dan: desilo se, nije, ili još nije upisano.
@@ -217,13 +224,18 @@ final class HabitStore {
 
     /// Koliko dana zaredom je po dogovoru, zaključno sa jučerašnjim ili današnjim.
     func streak(_ habit: Habit) -> Int {
+        let today = Calendar.current.startOfDay(for: .now)
+        // Prvi `mark` čita podatke navike, pa se prikaz osveži i kad niz dolazi iz memorije.
+        let now = mark(habit, on: today)
+        if let known = streaks[habit.id], known.day == today, find(habit.id) == habit { return known.count }
         var count = 0
-        var day = Calendar.current.startOfDay(for: .now)
-        if mark(habit, on: day) == .none { day = previous(day) }
+        var day = today
+        if now == .none { day = previous(day) }
         while count < 365, mark(habit, on: day) == .ok {
             count += 1
             day = previous(day)
         }
+        if find(habit.id) == habit { streaks[habit.id] = (today, count) }
         return count
     }
 

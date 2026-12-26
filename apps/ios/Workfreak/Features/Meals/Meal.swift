@@ -12,6 +12,12 @@ final class Meal {
     var fat: Int = 0
     var fromPhoto: Bool = false
 
+    /// Obroci poslednjih pet nedelja. Početna, asistent i pratioci ne gledaju dalje, pa se cela istorija ne učitava pri svakom upisu.
+    static var recent: Predicate<Meal> {
+        let from = Date.fiveWeeksAgo
+        return #Predicate { $0.date >= from }
+    }
+
     init(date: Date = Date.now, name: String, kcal: Int, protein: Int, carbs: Int, fat: Int, fromPhoto: Bool) {
         self.date = date
         self.name = name
@@ -58,10 +64,21 @@ enum Plan {
     }
 }
 
+extension Date {
+    /// Početak dana pre pet nedelja: pokriva današnji dan, sedam dana i pregled prošle nedelje.
+    static var fiveWeeksAgo: Date {
+        let today = Calendar.current.startOfDay(for: .now)
+        return Calendar.current.date(byAdding: .day, value: -35, to: today) ?? today.addingTimeInterval(-35 * 86400)
+    }
+}
+
 extension Array where Element == Meal {
     /// Obroci uneti danas, od prvog ka poslednjem.
     var eatenToday: [Meal] {
-        filter { Calendar.current.isDateInToday($0.date) }.sorted { $0.date < $1.date }
+        // Granice dana se računaju jednom, ne za svaki obrok.
+        let start = Calendar.current.startOfDay(for: .now)
+        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
+        return filter { $0.date >= start && $0.date < end }.sorted { $0.date < $1.date }
     }
 
     var totalKcal: Int { reduce(0) { $0 + $1.kcal } }

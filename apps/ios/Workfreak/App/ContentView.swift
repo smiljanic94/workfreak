@@ -81,6 +81,9 @@ struct ContentView: View {
         safeBottom > 0 ? min(max(safeBottom - 12, 8), 30) : 8
     }
 
+    /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
+    private var dimmed: Bool { detail != nil }
+
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
     private func refresh() async {
         guard onboardingDone else { return }
@@ -92,6 +95,8 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             Theme.ink.ignoresSafeArea()
+                .colorMultiply(dimmed ? DetailDim.shade : .white)
+                .animation(DetailDim.fade, value: dimmed)
             GeometryReader { geo in
                 let home = homeInset ?? geo.safeAreaInsets.bottom
                 let barBottom = barBottomPadding(safeBottom: home)
@@ -128,8 +133,12 @@ struct ContentView: View {
                                 }
                             }
 
-                            TopFade()
-                            PageHeader(page: page) { showAccount = true }
+                            TopFade(ground: dimmed ? DetailDim.ground : Theme.ground)
+                                .animation(DetailDim.fade, value: dimmed)
+                            // Naslov potamni sa stranicom; dodir na njega tada zatvara karticu.
+                            PageHeader(page: page, dimmed: dimmed) { showAccount = true }
+                                .allowsHitTesting(!dimmed)
+                                .accessibilityHidden(dimmed)
 
                             // Hvataljka na donjoj ivici: pokazuje da se podignuta stranica vuče nadole.
                             // Sadržaj pod njom izbledi, da crtica ne stoji preko teksta.
@@ -189,11 +198,20 @@ struct ContentView: View {
                             runQuick(action)
                         }
                             .padding(.bottom, barBottom)
+                            .colorMultiply(dimmed ? DetailDim.shade : .white)
+                            .animation(DetailDim.fade, value: dimmed)
                             .allowsHitTesting(!assistantOpen)
                             .accessibilityHidden(assistantOpen)
                     }
                     // Stranice se ne pomeraju zbog tastature: kuca se samo u razgovoru i u listovima.
                     .ignoresSafeArea(.all, edges: .bottom)
+
+                    // Vrh ekrana iza sata i baterije: isto zatamnjenje kao na stranici ispod.
+                    Color.clear
+                        .frame(height: 0)
+                        .background(DetailDim.color.opacity(dimmed ? 1 : 0), ignoresSafeAreaEdges: .top)
+                        .animation(DetailDim.fade, value: dimmed)
+                        .allowsHitTesting(false)
 
                     // Sadržaj pogurane stranice ne sme da uđe pod sat i bateriju.
                     Group {
@@ -222,8 +240,7 @@ struct ContentView: View {
             }
 
             if !splashHidden {
-                SplashView()
-                    .transition(.opacity)
+                SplashView(named: !onboardingDone, leaving: splashDone && onboardingDone)
                     .zIndex(10)
             }
         }
@@ -236,10 +253,11 @@ struct ContentView: View {
             await refresh()
         }
         .task {
-            try? await Task.sleep(for: .milliseconds(1400))
+            try? await Task.sleep(for: SplashView.hold)
             if onboardingDone {
-                splashDone = true
-                withAnimation(.easeInOut(duration: 0.35)) { splashHidden = true }
+                withAnimation(.easeOut(duration: SplashView.exit)) { splashDone = true }
+                try? await Task.sleep(for: .seconds(SplashView.exit))
+                splashHidden = true
             } else {
                 // Prvo pokretanje se podigne preko znaka, pa se znak skloni ispod njega.
                 splashDone = true
@@ -336,6 +354,7 @@ struct PageHeader: View {
     static let height: CGFloat = 56
 
     let page: Page
+    var dimmed = false
     var onAvatar: () -> Void
 
     var body: some View {
@@ -354,6 +373,7 @@ struct PageHeader: View {
             .padding(.horizontal, 16)
             .frame(height: 44)
             .floatingGlass(in: Capsule())
+            .overlay { shade(Capsule()) }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
 
@@ -368,6 +388,7 @@ struct PageHeader: View {
             }
             .buttonStyle(.plain)
             .floatingGlass(in: Circle(), tint: Theme.lilac, interactive: true)
+            .overlay { shade(Circle()) }
             .accessibilityLabel(L("Nalog"))
         }
         .animation(.snappy(duration: 0.25), value: page)
@@ -375,16 +396,27 @@ struct PageHeader: View {
         .padding(.top, 4)
         .frame(height: Self.height, alignment: .top)
     }
+
+    /// Staklo se zatamni istim slojem kao stranica; množenje boja mu ostavlja tamnu ivicu.
+    private func shade(_ shape: some Shape) -> some View {
+        shape
+            .fill(DetailDim.color)
+            .opacity(dimmed ? 1 : 0)
+            .animation(DetailDim.fade, value: dimmed)
+            .allowsHitTesting(false)
+    }
 }
 
 /// Sadržaj se pri vrhu stapa sa podlogom, da ne ulazi oštro pod sat i bateriju.
 struct TopFade: View {
+    var ground = Theme.ground
+
     var body: some View {
         LinearGradient(
             stops: [
-                .init(color: Theme.ground, location: 0),
-                .init(color: Theme.ground.opacity(0.85), location: 0.3),
-                .init(color: Theme.ground.opacity(0), location: 1),
+                .init(color: ground, location: 0),
+                .init(color: ground.opacity(0.85), location: 0.3),
+                .init(color: ground.opacity(0), location: 1),
             ],
             startPoint: .top,
             endPoint: .bottom

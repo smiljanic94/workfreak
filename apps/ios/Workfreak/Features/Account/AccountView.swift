@@ -80,6 +80,7 @@ struct AccountView: View {
                     onErase()
                     try? context.delete(model: Meal.self)
                     try? context.delete(model: ExerciseLog.self)
+                    LiftBook.shared.invalidate()
                     try? context.save()
                     removedNote = nil
                     AssistantMemory.shared.removeAll()

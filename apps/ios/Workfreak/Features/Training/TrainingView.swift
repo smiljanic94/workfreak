@@ -8,7 +8,8 @@ struct TrainingView: View {
     var quick: QuickRequest?
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
+    /// Samo današnji zapisi; ranije kilaže čuva `LiftBook`.
+    @Query(filter: ExerciseLog.today, sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
 
     @State private var open: Int? = 0
@@ -48,7 +49,7 @@ struct TrainingView: View {
 
     /// Poslednji raniji dan u kom je vežba rađena.
     private func lastSession(_ item: Exercise) -> LiftSession? {
-        Lifts.sessions(item.key, logs: logs, before: today).last
+        LiftBook.shared.sessions(item.key, before: today, in: context).last
     }
 
     /// Šta će upisati sledeća serija: ono što je namešteno, inače kao malopre, inače kao prošli put.
@@ -99,9 +100,8 @@ struct TrainingView: View {
 
     /// Kad je ovaj tip poslednji put rađen pre današnjeg dana.
     private var lastDoneLine: String {
-        let earlier = logs.first { $0.type == type.key && $0.day < today && $0.setsDone > 0 }
-        guard let earlier else { return L("Ovaj trening još nije zabeležen.") }
-        let days = Calendar.current.dateComponents([.day], from: earlier.day, to: today).day ?? 0
+        guard let earlier = LiftBook.shared.lastDay(of: type.key, before: today, in: context) else { return L("Ovaj trening još nije zabeležen.") }
+        let days = Calendar.current.dateComponents([.day], from: earlier, to: today).day ?? 0
         return days == 1 ? L("Poslednji put: juče.") : L("Poslednji put: pre \(days) dana.")
     }
 
@@ -330,8 +330,9 @@ struct TrainingView: View {
     }
 
     private func sets(_ slot: Int, item: Exercise, done count: Int) -> some View {
-        let history = Lifts.sessions(item.key, logs: logs)
-        let last = history.last { $0.day < today }
+        let past = LiftBook.shared.sessions(item.key, before: today, in: context)
+        let history = past + Lifts.sessions(item.key, logs: logs).filter { $0.day >= today }
+        let last = past.last
         let entries = log(slot)?.entries ?? []
         let chosen = picked.flatMap { $0 < count ? $0 : nil }
         let value = chosen.flatMap { $0 < entries.count ? entries[$0] : nil } ?? next(slot)

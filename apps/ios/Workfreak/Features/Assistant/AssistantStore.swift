@@ -1153,8 +1153,7 @@ enum AssistantActions {
             let old = entry.setsDone
             let oldDetail = entry.detail
             let count = min(item.setCount, max(0, ClaudeClient.int(input["serije"])))
-            let past = (try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []
-            let last = Lifts.sessions(item.key, logs: past, before: entry.day).last
+            let last = LiftBook.shared.sessions(item.key, before: entry.day, in: context).last
             let known = entry.entries.compactMap { $0 }.last
             let saidKg = (input["kg"] as? NSNumber).map { min(500, max(0, $0.doubleValue)) }
             let saidReps = (input["ponavljanja"] as? NSNumber).map { min(300, max(1, $0.intValue)) }
@@ -1406,7 +1405,7 @@ enum AssistantActions {
 
     /// Današnji obroci istim redom kao u podacima koje Claude dobija.
     static func todayMeals(context: ModelContext) -> [Meal] {
-        ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).eatenToday
+        ((try? context.fetch(FetchDescriptor(predicate: Meal.recent))) ?? []).eatenToday
     }
 
     /// Obrok pod rednim brojem iz podataka. Nema ga ako je u međuvremenu obrisan.
@@ -1422,7 +1421,7 @@ enum AssistantActions {
         let slot = ClaudeClient.int(number) - 1
         guard let type = TrainingPlan.types.first(where: { $0.key == typeKey }), type.list.indices.contains(slot) else { return nil }
         let day = Calendar.current.startOfDay(for: Date.now)
-        let all = (try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []
+        let all = (try? context.fetch(FetchDescriptor(predicate: ExerciseLog.today))) ?? []
         if let found = all.first(where: { $0.day == day && $0.type == typeKey && $0.slot == slot }) {
             return found
         }
@@ -1434,7 +1433,7 @@ enum AssistantActions {
 
 /// Stanje aplikacije koje asistent dobija. Bez imena, lokacije i naziva sastanaka.
 enum AssistantContext {
-    static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], busy: String?, minimal: String? = nil) -> String {
+    static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], context: ModelContext, busy: String?, minimal: String? = nil) -> String {
         var lines: [String] = []
         let now = Date.now
         lines.append(DayKind.line(at: now))
@@ -1475,7 +1474,7 @@ enum AssistantContext {
             let current = TrainingPlan.exercise(log?.exercise ?? baseKey)
             let base = TrainingPlan.exercise(baseKey)
             let swaps = (base.alternatives + [base.key]).filter { $0 != current.key }
-            let last = Lifts.sessions(current.key, logs: logs, before: dayStart).last
+            let last = LiftBook.shared.sessions(current.key, before: dayStart, in: context).last
             let now = log?.entries.compactMap { $0 } ?? []
             let kg = now.last?.kg ?? Lifts.startKg(current, last: last)
             var lift = current.loadLabel(kg) + (last == nil && now.isEmpty ? " (iz plana, još nije rađeno)" : "")

@@ -23,6 +23,18 @@ final class ExerciseLog {
     /// Broj serija je uvek `setsDone`: višak u ovom zapisu se ne čita, a manjak znači da se kilaža ne zna.
     var detail: String = ""
 
+    /// Zapisi poslednjih pet nedelja. Starije kilaže čita `LiftBook`, po vežbi.
+    static var recent: Predicate<ExerciseLog> {
+        let from = Date.fiveWeeksAgo
+        return #Predicate { $0.day >= from }
+    }
+
+    /// Zapisi od danas. Posle ponoći upit može da vrati i jučerašnje, pa ko čita proverava i sam dan.
+    static var today: Predicate<ExerciseLog> {
+        let from = Calendar.current.startOfDay(for: .now)
+        return #Predicate { $0.day >= from }
+    }
+
     init(day: Date, type: String, slot: Int, exercise: String, setsDone: Int) {
         self.day = day
         self.type = type

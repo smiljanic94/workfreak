@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+    /// Da li je stranica na kojoj je prikaz trenutno na ekranu. Van ekrana figure stoje, da ne troše bateriju.
+    @Entry var pageVisible = true
+}
+
 /// Animirani crtež vežbe: figura prelazi iz početne u završnu pozu i nazad.
 /// Ako je uključeno „Reduce Motion" ili animated = false, stoji u završnoj pozi.
 struct FigureView: View {
@@ -7,6 +12,7 @@ struct FigureView: View {
     var animated = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.pageVisible) private var visible
 
     private static let board = CGSize(width: 200, height: 170)
     private static let period: Double = 2.8
@@ -14,7 +20,7 @@ struct FigureView: View {
     var body: some View {
         if let shapes = FigureData.shapes[key] {
             let moving = animated && !reduceMotion
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving)) { timeline in
+            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving || !visible)) { timeline in
                 Canvas { context, size in
                     let progress = moving ? Self.progress(at: timeline.date) : 1
                     Self.draw(shapes, progress: progress, in: &context, size: size)
