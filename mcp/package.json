@@ -1,0 +1,14 @@
+{
+  "name": "workfreak-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lokalni MCP za Workfreak: podatke sa telefona otključava samo na računaru korisnika.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

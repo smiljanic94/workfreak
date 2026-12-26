@@ -11,7 +11,14 @@ if (missing.length > 0) {
 
 const pool = createPool(config.databaseUrl, config.databaseSsl);
 await migrate(pool);
-const server = createApp({ config, store: createStore(pool, config) });
+const store = createStore(pool, config);
+const server = createApp({ config, store });
+
+// Sandučići kojima se telefon više ne javlja brišu se pri pokretanju i na svaki sat.
+const purge = () => store.purgeMailboxes().catch((error) => console.error(`čišćenje: ${error?.name ?? 'Error'}`));
+await purge();
+setInterval(purge, 60 * 60 * 1000).unref();
+
 server.listen(config.port, '0.0.0.0', () => {
   console.log(`workfreak-server sluša na portu ${config.port}`);
 });

@@ -1,6 +1,7 @@
 import pg from 'pg';
 
 // Baza čuva ko je član, koliko je potrošio i ko se sa sajta prijavio za poziv. Sadržaj poruka se nigde ne upisuje.
+// Sandučići drže samo zaključane podatke za računar korisnika. Namerno nemaju vezu sa članom: vidi docs/mailbox.md.
 const schema = `
 create table if not exists members (
   id bigserial primary key,
@@ -33,7 +34,27 @@ create table if not exists waitlist (
   email text not null unique,
   created_at timestamptz not null default now()
 );
+create table if not exists mailboxes (
+  token_hash text primary key,
+  snapshot bytea,
+  revision bigint not null default 0,
+  seen_at timestamptz not null default now()
+);
+create table if not exists mailbox_changes (
+  seq bigserial primary key,
+  mailbox text not null references mailboxes(token_hash) on delete cascade,
+  id text not null,
+  data bytea not null,
+  unique (mailbox, id)
+);
 `;
+
+/** Sandučić kome se telefon ne javi ovoliko dana više ne važi i briše se. */
+export const MAILBOX_DAYS = 14;
+/** Najviše izmena koje čekaju da ih telefon preuzme. */
+export const MAILBOX_CHANGES = 200;
+/** Najviše sandučića ukupno, da ne popune bazu od koje zavisi i asistent. */
+export const MAILBOX_TOTAL = 500;
 
 /** `disable`: bez SSL-a, `require`: SSL bez provere sertifikata, `verify`: SSL sa proverom. Prazno: po adresi baze. */
 export function sslOptions(databaseUrl, mode = '') {
@@ -58,6 +79,8 @@ export async function migrate(pool) {
 
 export function createStore(pool, { dayTimeZone }) {
   const today = `(now() at time zone $1)::date`;
+  // Istekao sandučić ne važi ni pre nego što ga čišćenje obriše.
+  const openMailbox = `token_hash = $1 and seen_at > now() - interval '${MAILBOX_DAYS} days'`;
 
   return {
     async createInvite({ name, codeHash, dailyLimit, days }) {
@@ -183,6 +206,80 @@ export function createStore(pool, { dayTimeZone }) {
     async leaveWaitlist(id) {
       const result = await pool.query(`delete from waitlist where id = $1 returning id`, [id]);
       return result.rowCount > 0;
+    },
+
+    // Ponovljen zahtev istog telefona uspeva. Vraća `false` kad je dostignut ukupan broj.
+    async createMailbox(tokenHash) {
+      const result = await pool.query(
+        `insert into mailboxes (token_hash)
+         select $1 where (select count(*) from mailboxes) < $2 or exists (select 1 from mailboxes where token_hash = $1)
+         on conflict (token_hash) do update set seen_at = now()
+         returning 1`,
+        [tokenHash, MAILBOX_TOTAL],
+      );
+      return result.rowCount > 0;
+    },
+
+    async hasMailbox(tokenHash) {
+      const result = await pool.query(`select 1 from mailboxes where ${openMailbox}`, [tokenHash]);
+      return result.rowCount > 0;
+    },
+
+    // Jedan upit, da presek stanja i izmene koje čekaju uvek budu iz istog trenutka.
+    async readMailbox(tokenHash) {
+      const result = await pool.query(
+        `select snapshot, coalesce((
+           select json_agg(json_build_object('id', c.id, 'data', translate(encode(c.data, 'base64'), E'\\n', '')) order by c.seq)
+           from mailbox_changes c where c.mailbox = mailboxes.token_hash
+         ), '[]') as changes
+         from mailboxes where ${openMailbox}`,
+        [tokenHash],
+      );
+      return result.rows[0] ?? null;
+    },
+
+    // Izmene se brišu tek zajedno sa presekom koji ih već sadrži, pa računar ni u jednom trenutku ne vidi stanje bez njih.
+    // Zakasneli stariji presek ne sme da pregazi noviji: vraća `false` i ništa ne menja.
+    async saveSnapshot({ tokenHash, revision, data, applied }) {
+      const result = await pool.query(
+        `with saved as (
+           update mailboxes set snapshot = $2, revision = $3, seen_at = now()
+           where ${openMailbox} and revision <= $3 returning token_hash
+         ), removed as (
+           delete from mailbox_changes c using saved where c.mailbox = saved.token_hash and c.id = any($4::text[])
+         )
+         select 1 from saved`,
+        [tokenHash, data, revision, applied],
+      );
+      return result.rowCount > 0;
+    },
+
+    /** Izmena sa istom oznakom upisuje se jednom. Vraća `false` kad je sandučić pun. */
+    async addChange({ tokenHash, changeId, data }) {
+      const result = await pool.query(
+        `with box as (
+           select token_hash from mailboxes where ${openMailbox}
+         ), state as (
+           select count(*) as waiting, coalesce(bool_or(c.id = $2), false) as known
+           from mailbox_changes c join box on c.mailbox = box.token_hash
+         ), added as (
+           insert into mailbox_changes (mailbox, id, data)
+           select box.token_hash, $2, $3 from box, state where state.waiting < $4 and not state.known
+           on conflict (mailbox, id) do nothing
+         )
+         select 1 from state where state.waiting < $4 or state.known`,
+        [tokenHash, changeId, data, MAILBOX_CHANGES],
+      );
+      return result.rowCount > 0;
+    },
+
+    async deleteMailbox(tokenHash) {
+      const result = await pool.query(`delete from mailboxes where ${openMailbox} returning 1`, [tokenHash]);
+      return result.rowCount > 0;
+    },
+
+    async purgeMailboxes() {
+      await pool.query(`delete from mailboxes where seen_at <= now() - interval '${MAILBOX_DAYS} days'`);
     },
 
     async setActive(memberId, active) {

@@ -6,6 +6,7 @@ Sits between the iPhone app and the Anthropic API, so people can use the assista
 - Each person redeems a one-time invite code, and their phone gets its own token. The database stores codes and tokens as SHA-256 hashes.
 - Each person has a daily message limit, 150 by default, and you can switch one person off without affecting the others.
 - The database holds names, message counts, token counts and the emails left on the website. The server never stores or logs message content or photos.
+- It can also hold [encrypted mailboxes](../docs/mailbox.md) that it can't open and that aren't linked to a person in the database.
 
 ## Run and test
 
@@ -47,6 +48,7 @@ The code is shown once, in the reply to `pozovi`.
 | `POST /v1/redeem` | new person | swaps a code for a token, ten wrong tries an hour per address |
 | `POST /v1/waitlist` | anyone | saves an email from the website, ten tries an hour per address |
 | `POST /v1/messages` | person with a token | forwards the request to Claude and counts usage |
+| `/v1/mailbox` | phone and computer | passes encrypted data between them, see [docs/mailbox.md](../docs/mailbox.md) |
 | `POST /admin/invites` | admin | creates an invite code |
 | `GET /admin/members` | admin | lists people, usage and unused codes |
 | `GET /admin/waitlist` | admin | lists the emails left on the website |
