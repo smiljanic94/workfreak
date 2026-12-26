@@ -2,8 +2,21 @@
 
 import { useEffect, useRef } from "react";
 
-import { langInfo, langPath, langs, type Lang } from "../i18n/langs";
+import {
+  langCookie,
+  langCookieOptions,
+  langInfo,
+  langPath,
+  langs,
+  type Lang,
+} from "../i18n/langs";
 import { Icon } from "./Icon";
+
+/** Pamti izbor, da početna sledeći put otvori taj jezik, a ne jezik pregledača. */
+function remember(lang: Lang) {
+  const { path, maxAge, sameSite } = langCookieOptions;
+  document.cookie = `${langCookie}=${lang}; path=${path}; max-age=${maxAge}; samesite=${sameSite}`;
+}
 
 /** Birač jezika. Jezici su obični linkovi, pa rade i dok se skripta ne učita. */
 export function LanguagePicker({ lang, label }: { lang: Lang; label: string }) {
@@ -42,7 +55,9 @@ export function LanguagePicker({ lang, label }: { lang: Lang; label: string }) {
           <li key={l}>
             {/* Svaki jezik je zaseban dokument sa svojim lang atributom, zato običan link. */}
             <a
-              href={langPath(l)}
+              // „/sr“ zapamti srpski i vodi na „/“, i kad skripta još nije učitana.
+              href={l === "sr" ? "/sr" : langPath(l)}
+              onClick={() => remember(l)}
               hrefLang={langInfo[l].tag}
               lang={langInfo[l].tag}
               aria-current={l === lang ? "page" : undefined}
