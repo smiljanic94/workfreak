@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 
-import { dec, fmt } from "./format";
+import type { Dict } from "../i18n";
+import { fill, type Lang } from "../i18n/langs";
+import { numbers } from "./format";
 import { Icon } from "./Icon";
 
 const ingredients = [
   {
-    name: "Ćuretina na žaru",
+    key: "turkey",
     grams: 180,
     kcal: 250,
     protein: 46,
@@ -15,7 +17,7 @@ const ingredients = [
     fat: 7,
   },
   {
-    name: "Pečeni krompir",
+    key: "potato",
     grams: 220,
     kcal: 250,
     protein: 5,
@@ -23,24 +25,25 @@ const ingredients = [
     fat: 6,
   },
   {
-    name: "Salata sa uljem",
+    key: "salad",
     grams: 150,
     kcal: 110,
     protein: 1,
     carbs: 4,
     fat: 10,
   },
-];
+] as const;
 
 // Gram proteina i ugljenih hidrata nosi 4 kcal, a gram masti 9.
 const macros = [
-  { key: "protein", label: "Proteini", kcal: 4, color: "#86ab62" },
-  { key: "carbs", label: "Ugljeni hidrati", kcal: 4, color: "#e2b548" },
-  { key: "fat", label: "Masti", kcal: 9, color: "#ad8fca" },
+  { key: "protein", kcal: 4, color: "#86ab62" },
+  { key: "carbs", kcal: 4, color: "#e2b548" },
+  { key: "fat", kcal: 9, color: "#ad8fca" },
 ] as const;
 
 /** Pregled procene sa slike: porcija ide u četvrtinama, a sastojak može da se izbaci. */
-export function MealDemo() {
+export function MealDemo({ lang, t }: { lang: Lang; t: Dict["meal"]["demo"] }) {
+  const { fmt, short } = numbers(lang);
   const [quarters, setQuarters] = useState(4);
   const [removed, setRemoved] = useState<number[]>([]);
   const factor = quarters / 4;
@@ -57,31 +60,27 @@ export function MealDemo() {
   const share = energy.map((e) => (total ? (e / total) * 100 : 0));
 
   return (
-    <div
-      className="card meal"
-      role="group"
-      aria-label="Primer procene obroka sa slike"
-    >
+    <div className="card meal" role="group" aria-label={t.label}>
       <div className="meal-head">
         <span>
-          <small>Procena sa slike</small>
-          <strong>Ćuretina, krompir i salata</strong>
+          <small>{t.estimate}</small>
+          <strong>{t.name}</strong>
         </span>
         <div className="stepper">
           <button
             type="button"
             className="round"
-            aria-label="Manja porcija"
+            aria-label={t.smaller}
             disabled={quarters <= 1}
             onClick={() => setQuarters(quarters - 1)}
           >
             <Icon name="minus" size={18} stroke={2.2} />
           </button>
-          <strong>{dec(factor, 2).replace(/,?0+$/, "")} ×</strong>
+          <strong>{short(factor)} ×</strong>
           <button
             type="button"
             className="round"
-            aria-label="Veća porcija"
+            aria-label={t.larger}
             disabled={quarters >= 8}
             onClick={() => setQuarters(quarters + 1)}
           >
@@ -122,7 +121,7 @@ export function MealDemo() {
             <div key={m.key}>
               <dt>
                 <i style={{ background: m.color }} />
-                {m.label}
+                {t[m.key]}
               </dt>
               <dd>{Math.round(sum(m.key))} g</dd>
             </div>
@@ -134,18 +133,16 @@ export function MealDemo() {
         {ingredients.map((item, i) => {
           const off = removed.includes(i);
           return (
-            <li key={item.name} data-off={off}>
+            <li key={item.key} data-off={off}>
               <span>
-                <strong>{item.name}</strong>
+                <strong>{t[item.key]}</strong>
                 <small>{Math.round(item.grams * factor)} g</small>
               </span>
               <span className="kcal">{fmt(item.kcal * factor)} kcal</span>
               <button
                 type="button"
                 className="round"
-                aria-label={
-                  off ? `Vrati: ${item.name}` : `Nije na tanjiru: ${item.name}`
-                }
+                aria-label={fill(off ? t.restore : t.remove, t[item.key])}
                 onClick={() => toggle(i)}
               >
                 <Icon name={off ? "plus" : "close"} size={16} stroke={2.2} />

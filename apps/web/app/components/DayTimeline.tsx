@@ -1,5 +1,7 @@
 import type { CSSProperties } from "react";
 
+import type { Dict } from "../i18n";
+
 const start = 8 * 60;
 const end = 23 * 60;
 const minutes = (time: string) => {
@@ -8,11 +10,11 @@ const minutes = (time: string) => {
 };
 
 const events = [
-  { from: "08:30", to: "10:00", title: "Sastanak tima" },
-  { from: "12:00", to: "13:30", title: "Poziv sa klijentom" },
-  { from: "16:00", to: "17:30", title: "Planiranje nedelje" },
-  { from: "20:30", to: "22:30", title: "Večera u gradu" },
-];
+  { from: "08:30", to: "10:00", title: "team" },
+  { from: "12:00", to: "13:30", title: "client" },
+  { from: "16:00", to: "17:30", title: "planning" },
+  { from: "20:30", to: "22:30", title: "dinner" },
+] as const;
 
 // Kao u aplikaciji, kraće od 45 minuta se ne računa kao slobodno.
 const free = [
@@ -28,15 +30,15 @@ const place = (from: string, to: string) =>
   }) as CSSProperties;
 
 /** Isti dan dvaput: šta vidi korisnik i šta od kalendara dobija asistent. */
-export function DayTimeline() {
+export function DayTimeline({ t }: { t: Dict["schedule"]["demo"] }) {
   return (
     <div className="timeline">
       <div className="lane">
-        <h3>Ti vidiš</h3>
+        <h3>{t.you}</h3>
         <ul className="track">
           {events.map((e) => (
             <li key={e.from} className="event" style={place(e.from, e.to)}>
-              <strong>{e.title}</strong>
+              <strong>{t[e.title]}</strong>
               <span>
                 {e.from}–{e.to}
               </span>
@@ -44,14 +46,14 @@ export function DayTimeline() {
           ))}
           {free.map((f) => (
             <li key={f.from} className="free" style={place(f.from, f.to)}>
-              <strong>Slobodno</strong>
+              <strong>{t.free}</strong>
               <span>{f.title}</span>
             </li>
           ))}
         </ul>
       </div>
       <div className="lane">
-        <h3>Asistent vidi</h3>
+        <h3>{t.assistant}</h3>
         <ul className="track slim">
           {events.map((e) => (
             <li key={e.from} className="busy" style={place(e.from, e.to)}>

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { appStoreUrl } from "./app/components/links";
+import { isLang } from "./app/i18n/langs";
 
 const PREFERRED_HOSTNAME = "www.workfreak.me";
 
@@ -30,9 +31,17 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(appStoreUrl, 302);
   }
 
-  if (request.nextUrl.pathname !== "/") {
+  // Srpski je na „/“, a ostali jezici na „/en“, „/de“, „/es“ i „/fr“. Sve ostalo otvara početnu na tom jeziku.
+  const [, first, ...rest] = request.nextUrl.pathname.split("/");
+  if (first === "sr") {
     const url = request.nextUrl.clone();
     url.pathname = "/";
+    return NextResponse.redirect(url, 308);
+  }
+  const lang = isLang(first) ? first : "sr";
+  if (lang === "sr" || rest.length > 0) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/${lang}`;
     url.search = "";
     return NextResponse.rewrite(url);
   }
