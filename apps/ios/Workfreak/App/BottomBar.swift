@@ -7,6 +7,8 @@ enum QuickAction: String, Identifiable {
     case mealGallery
     case mealManual
     case trainingSet
+    /// Samo sa vidžeta: otvara prvu vežbu koja nije gotova i ništa ne upisuje.
+    case trainingNext
 
     var id: String { rawValue }
 
@@ -14,7 +16,7 @@ enum QuickAction: String, Identifiable {
         switch self {
         case .weight: return .today
         case .mealCamera, .mealGallery, .mealManual: return .meal
-        case .trainingSet: return .training
+        case .trainingSet, .trainingNext: return .training
         }
     }
 
@@ -25,6 +27,7 @@ enum QuickAction: String, Identifiable {
         case .mealGallery: return "photo"
         case .mealManual: return "pencil"
         case .trainingSet: return "checkmark"
+        case .trainingNext: return "dumbbell"
         }
     }
 
@@ -35,6 +38,7 @@ enum QuickAction: String, Identifiable {
         case .mealGallery: return L("Galerija")
         case .mealManual: return L("Ručno")
         case .trainingSet: return L("Serija")
+        case .trainingNext: return L("Trening")
         }
     }
 }

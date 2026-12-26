@@ -16,6 +16,13 @@ struct WorkfreakApp: App {
         DevAccess.connect()
         WatchLink.shared.start(container: container)
         NotificationReceiver.shared.start()
+        // Odgovor na naviku sa vidžeta: iOS za njega aplikaciju pokrene u pozadini.
+        HabitAnswer.received = { answer in
+            HabitStore.shared.sync()
+            if answer.value != nil {
+                await Reminders.drop(habit: answer.habit, on: Date(timeIntervalSince1970: answer.day))
+            }
+        }
     }
 
     var body: some Scene {

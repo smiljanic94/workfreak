@@ -30,6 +30,8 @@ struct DeletedMeal {
 struct MealView: View {
     /// Brza radnja sa donje trake: slikaj, galerija ili ručni unos.
     var quick: QuickRequest?
+    /// Menja se kad vidžet odvede na drugo mesto: kamera i galerija se tada zatvaraju.
+    var left = 0
 
     @Environment(\.modelContext) private var context
     /// Poslednjih 80 obroka: dovoljno za današnji dan i za predloge za ponavljanje.
@@ -106,6 +108,10 @@ struct MealView: View {
             }
         }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
+        .onChange(of: left) { _, _ in
+            showCamera = false
+            showPicker = false
+        }
         .onChange(of: quick) { _, request in
             guard let request else { return }
             Task {

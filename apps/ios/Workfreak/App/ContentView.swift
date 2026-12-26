@@ -48,6 +48,10 @@ struct ContentView: View {
     @State private var showAccount = false
     /// Brza radnja sa donje trake koju stranica treba da otvori.
     @State private var quick: QuickRequest?
+    /// Mesto na koje vodi dodir na vidžet. Čeka da se uvodni ekran skloni.
+    @State private var link: AppLink?
+    /// Raste kad vidžet odvede sa obroka, da se otvorena kamera skloni.
+    @State private var leftMeal = 0
     /// Koliko je pogurana stranica povučena nadole prstom dok je asistent otvoren.
     @State private var closePull: CGFloat = 0
     /// Prst je na poguranoj stranici. Sam se vraća na `false` i kad telefon prekine potez.
@@ -131,7 +135,7 @@ struct ContentView: View {
                                 switch item {
                                 case .today: TodayView(health: health, calendar: calendar, detail: $detail)
                                 case .schedule: ScheduleView(calendar: calendar)
-                                case .meal: MealView(quick: quick)
+                                case .meal: MealView(quick: quick, left: leftMeal)
                                 case .training: TrainingView(quick: quick)
                                 }
                             }
@@ -268,9 +272,26 @@ struct ContentView: View {
                 splashHidden = true
             }
         }
+        .onOpenURL { url in
+            // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.
+            guard onboardingDone, let target = AppLink(url) else { return }
+            if splashHidden {
+                follow(target)
+            } else {
+                // Stranica se namesti ispod znaka, pa se aplikacija otvori pravo na njoj.
+                link = target
+                if let place = target.page { page = place }
+            }
+        }
+        .onChange(of: splashHidden) { _, hidden in
+            guard hidden, let target = link else { return }
+            link = nil
+            follow(target)
+        }
         .onChange(of: page) { _, _ in
             detail = nil
-            Haptics.select()
+            // Stranica nameštena ispod uvodnog ekrana nije dodir.
+            if splashHidden { Haptics.select() }
         }
         .onChange(of: assistantOpen) { _, _ in Haptics.press() }
         .onChange(of: closing) { _, touching in
@@ -340,6 +361,32 @@ struct ContentView: View {
             }
     }
 
+    /// Dodir na vidžet: skloni ono što je bilo otvoreno, pa ide na traženo mesto.
+    private func follow(_ target: AppLink) {
+        let covered = showAccount || showWeight
+        showAccount = false
+        showWeight = false
+        detail = nil
+        if target != .camera { leftMeal += 1 }
+        Task {
+            // List mora prvo da se spusti, inače kamera ne može da se otvori.
+            if covered { try? await Task.sleep(for: .milliseconds(600)) }
+            switch target {
+            case .assistant:
+                guard !assistantOpen else { return }
+                assistantStart = .idle
+                assistantOpen = true
+            case .camera, .training, .today:
+                assistantOpen = false
+                switch target {
+                case .camera: runQuick(.mealCamera)
+                case .training: runQuick(.trainingNext)
+                default: withAnimation(.snappy(duration: 0.3)) { page = .today }
+                }
+            }
+        }
+    }
+
     /// Brza radnja sa donje trake: prelazi na njenu stranicu i odmah otvara unos.
     private func runQuick(_ action: QuickAction) {
         detail = nil
@@ -348,6 +395,18 @@ struct ContentView: View {
             showWeight = true
         } else {
             quick = QuickRequest(action: action)
+        }
+    }
+}
+
+extension AppLink {
+    /// Stranica na koju veza vodi; asistent se otvara preko one koja je već tu.
+    var page: Page? {
+        switch self {
+        case .camera: return .meal
+        case .training: return .training
+        case .today: return .today
+        case .assistant: return nil
         }
     }
 }

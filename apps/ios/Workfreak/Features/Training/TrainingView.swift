@@ -106,9 +106,28 @@ struct TrainingView: View {
     }
 
     var body: some View {
+        ScrollViewReader { scroll in
+            page
+                .onChange(of: quick) { _, request in
+                    switch request?.action {
+                    case .trainingSet: quickSet()
+                    case .trainingNext:
+                        guard let slot = unfinished else { return }
+                        show(slot)
+                        withAnimation(.snappy(duration: 0.3)) {
+                            // Uz prvu vežbu ostaje vidljiv i izbor treninga.
+                            if slot == 0 { scroll.scrollTo("vrh", anchor: .top) } else { scroll.scrollTo(slot, anchor: .top) }
+                        }
+                    default: break
+                    }
+                }
+        }
+    }
+
+    private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                picker
+                picker.id("vrh")
                 VStack(spacing: 0) {
                     ForEach(Array(type.list.indices), id: \.self) { slot in
                         if slot > 0 {
@@ -129,28 +148,31 @@ struct TrainingView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .sensoryFeedback(.impact, trigger: totalDone)
-        .onChange(of: quick) { _, request in
-            if request?.action == .trainingSet {
-                quickSet()
-            }
-        }
     }
 
-    /// Upisuje sledeću seriju: na otvorenoj vežbi ako nije gotova, inače na prvoj nezavršenoj.
-    private func quickSet() {
-        let unfinished = { (slot: Int) in done(slot) < exercise(slot).setCount }
+    /// Vežba na kojoj se nastavlja: otvorena ako nije gotova, inače prva nezavršena.
+    private var unfinished: Int? {
         let slots = Array(type.list.indices)
-        let current = open.flatMap { slots.contains($0) && unfinished($0) ? $0 : nil }
-        guard let slot = current ?? slots.first(where: unfinished) else {
-            Haptics.warning()
-            return
-        }
+        let open = { (slot: Int) in done(slot) < exercise(slot).setCount }
+        return self.open.flatMap { slots.contains($0) && open($0) ? $0 : nil } ?? slots.first(where: open)
+    }
+
+    private func show(_ slot: Int) {
         withAnimation(.snappy(duration: 0.25)) {
             if open != slot { graph = false }
             open = slot
             swapping = false
             picked = nil
         }
+    }
+
+    /// Upisuje sledeću seriju: na otvorenoj vežbi ako nije gotova, inače na prvoj nezavršenoj.
+    private func quickSet() {
+        guard let slot = unfinished else {
+            Haptics.warning()
+            return
+        }
+        show(slot)
         let count = done(slot)
         mark(slot, index: count, done: count)
     }

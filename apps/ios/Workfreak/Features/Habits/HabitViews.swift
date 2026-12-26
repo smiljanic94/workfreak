@@ -19,15 +19,17 @@ extension HabitMark {
 }
 
 extension Habit {
-    var tint: Color {
+    var tintName: HabitTint {
         switch kind {
-        case .alcohol: return Theme.butter
-        case .sweets, .snacks, .fastFood: return Theme.peach
-        case .smoking, .bed: return Theme.lilac
-        case .soda: return Theme.sage
-        case .custom: return Theme.sky
+        case .alcohol: return .butter
+        case .sweets, .snacks, .fastFood: return .peach
+        case .smoking, .bed: return .lilac
+        case .soda: return .sage
+        case .custom: return .sky
         }
     }
+
+    var tint: Color { tintName.color }
 }
 
 /// Lice pločice na početnoj: ikona, broj, naziv i sedam dana. Isto lice stoji i u uglu otvorene kartice.

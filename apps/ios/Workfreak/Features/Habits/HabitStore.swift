@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 /// Navika koju korisnik menja. Niko ne dobija nijednu unapred: svako bira svoje.
 struct Habit: Codable, Identifiable, Equatable {
@@ -72,16 +73,6 @@ struct Habit: Codable, Identifiable, Equatable {
     }
 }
 
-/// Kako je dan prošao u odnosu na dogovor.
-enum HabitMark {
-    /// Po dogovoru: nije se desilo, ili se desilo u okviru granice.
-    case ok
-    /// Preko granice.
-    case miss
-    /// Još se ne zna: dan je u toku, u budućnosti, pre početka ili bez podatka.
-    case none
-}
-
 /// Navike i ono što je o njima upisano. Upisuje se samo kad se desi: dan bez upisa je dan po dogovoru.
 @Observable
 final class HabitStore {
@@ -102,7 +93,10 @@ final class HabitStore {
     @ObservationIgnored private var streaks: [UUID: (day: Date, count: Int)] = [:]
     /// Kada je korisnik zaspao, po večeri kojoj leganje pripada; stiže iz Apple Health-a.
     var bedtimes: [Date: Date] = [:] {
-        didSet { streaks = [:] }
+        didSet {
+            streaks = [:]
+            publish()
+        }
     }
 
     private init() {
@@ -153,6 +147,7 @@ final class HabitStore {
     }
 
     func removeAll() {
+        _ = HabitAnswer.take()
         book = Book()
         bedtimes = [:]
         save()
@@ -174,6 +169,8 @@ final class HabitStore {
     }
 
     func setAnswer(_ id: UUID, _ value: Bool?, on day: Date = .now) {
+        // Ono što je na vidžetu upisano ranije ne sme da pregazi ovaj odgovor.
+        takeWaiting()
         // Odgovor sa starog obaveštenja može da stigne i kad navike više nema.
         guard book.habits.contains(where: { $0.id == id }) else { return }
         book.answers[id.uuidString, default: [:]][Self.key(day)] = value
@@ -181,9 +178,68 @@ final class HabitStore {
     }
 
     private func save() {
+        takeWaiting()
         if let data = try? JSONEncoder().encode(book) {
             UserDefaults.standard.set(data, forKey: Self.key)
         }
+        publish()
+    }
+
+    // MARK: Vidžet
+
+    /// Prenosi odgovore sa vidžeta u knjigu. Vraća da li je bilo šta za prenos.
+    @discardableResult
+    private func takeWaiting() -> Bool {
+        let waiting = HabitAnswer.take().filter { answer in book.habits.contains { $0.id.uuidString == answer.habit } }
+        guard !waiting.isEmpty else { return false }
+        var next = book
+        for answer in waiting {
+            next.answers[answer.habit, default: [:]][Self.key(Date(timeIntervalSince1970: answer.day))] = answer.value
+        }
+        book = next
+        return true
+    }
+
+    /// Usklađuje se sa vidžetom: preuzme odgovore koji čekaju i ostavi mu sveže stanje.
+    func sync() {
+        if takeWaiting() { save() } else { publish() }
+    }
+
+    /// Ostavlja vidžetu tekuću nedelju, i osveži ga samo ako se nešto zaista promenilo.
+    private func publish() {
+        let old = GlanceStore.read(HabitGlance.self, HabitGlance.key)
+        let now = Date.now
+        let days = thisWeek()
+        let rows = book.habits.map { habit -> HabitGlance.Row in
+            HabitGlance.Row(
+                id: habit.id.uuidString,
+                name: habit.name,
+                symbol: habit.symbol,
+                tint: habit.tintName,
+                limit: habit.limit,
+                start: habit.start.timeIntervalSince1970,
+                happened: habit.isAuto ? [] : days.indices.filter { answer(habit.id, on: days[$0]) == true },
+                answer: habit.isAuto ? nil : answer(habit.id),
+                auto: habit.isAuto ? sleep(habit, days: days, old: old?.at(now)) : nil
+            )
+        }
+        let glance = HabitGlance(
+            week: Self.weekStart(now).timeIntervalSince1970,
+            day: Calendar.current.startOfDay(for: now).timeIntervalSince1970,
+            rows: rows
+        )
+        guard glance != old else { return }
+        GlanceStore.save(glance, HabitGlance.key)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.habits)
+    }
+
+    /// Oznake leganja i sinoćno vreme. Dok Apple Health nije pročitan, važi ono što vidžet već pokazuje.
+    private func sleep(_ habit: Habit, days: [Date], old: HabitGlance?) -> HabitGlance.Auto {
+        guard !bedtimes.isEmpty else {
+            return old?.rows.first { $0.id == habit.id.uuidString }?.auto ?? HabitGlance.noSleep
+        }
+        let last = bedtimes[previous(Calendar.current.startOfDay(for: .now))]
+        return HabitGlance.Auto(marks: days.map { mark(habit, on: $0) }, text: last.map(Fmt.time) ?? "–")
     }
 
     // MARK: Računica

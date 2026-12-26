@@ -26,6 +26,8 @@ enum DataErase {
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()
+        // Navike i trening vidžeti dobiju prazne čim se promene, a termini tek posle novog čitanja kalendara.
+        GlanceStore.save(SlotGlance?.none, SlotGlance.key)
         Reminders.disable()
         // Isporučeno obaveštenje nosi naziv navike.
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

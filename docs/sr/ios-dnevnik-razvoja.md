@@ -435,6 +435,18 @@ Provereno u simulatoru na usporenoj verziji (ulaz, krug, izlaz) i pokretanjem pr
 
 Provereno u simulatoru na karticama težine, unosa, navike i predloga, zatvaranje dodirom sa strane i prelazak na drugu stranicu. Nije gledano na telefonu.
 
+## Korak 34: vidžeti Navike, Trening i Dan (26. decembar 2026)
+
+- **Navike** (mali): sedam dana i današnji odgovor. Dodir na dugme ide redom: prazno, „nije“, „jeste“, prazno. Narandžasto je samo preko granice. Leganje pokazuje sinoćno vreme, jer se prati samo.
+- **Trening** (mali): urađene serije, deo po vežbi i sledeća vežba sa kilažom koju nudi i aplikacija. Dodir otvara baš tu vežbu i ništa ne upisuje.
+- **Dan** (srednji): šta je ostalo za unos, sledeći slobodan termin i prečice za kameru, trening i asistenta. Asistent se otvara bez uključenog mikrofona.
+- Aplikacija ostavlja sažetke u zajedničkoj grupi (`Common/Glances.swift`), a vidžet sam prelazi u nov dan i na sledeći termin. Od kalendara idu samo vremena, bez naziva. Osvežava se samo vidžet kome su se podaci promenili.
+- Odgovor sa vidžeta (`HabitTapIntent`) iOS izvrši u aplikaciji, u pozadini, pa se odmah skine i večerašnji podsetnik za tu naviku. Ako je aplikacija ugašena, prvo se pokrene, pa dugme za to vreme treperi.
+- Prečice idu preko `workfreak://` (`AppLink`). Pri hladnom startu se stranica namesti ispod uvodnog ekrana, da se ne vidi prelistavanje. Otvoren Nalog ili kamera se prvo sklone.
+- Kad je početni ekran obojen ili providan, iOS sve boje svede na jednu: podloge su tada providne, a dan preko granice je prsten.
+
+Provereno u simulatoru, na pravom početnom ekranu: izgled sva tri, upis i sa ugašenom aplikacijom, upis serije, sve prečice, nemački i obojen prikaz. Računica (nov dan, nova nedelja, granica, termini): 30 provera u privremenoj verziji, uklonjena. Nije provereno: telefon, Mac, slobodan termin iz pravog kalendara, Leganje sa pravim snom i skidanje pravog podsetnika.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch je na čekanju (korak 16).

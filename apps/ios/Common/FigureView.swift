@@ -10,6 +10,8 @@ extension EnvironmentValues {
 struct FigureView: View {
     let key: String
     var animated = true
+    /// Samo nepomičan crtež, za vidžet: on se crta unapred i ne ume da se kreće.
+    var still = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.pageVisible) private var visible
@@ -18,7 +20,13 @@ struct FigureView: View {
     private static let period: Double = 2.8
 
     var body: some View {
-        if let shapes = FigureData.shapes[key] {
+        if still, let shapes = FigureData.shapes[key] {
+            Canvas { context, size in
+                Self.draw(shapes, progress: 0.85, in: &context, size: size)
+            }
+            .aspectRatio(Self.board.width / Self.board.height, contentMode: .fit)
+            .accessibilityHidden(true)
+        } else if let shapes = FigureData.shapes[key] {
             let moving = animated && !reduceMotion
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !moving || !visible)) { timeline in
                 Canvas { context, size in

@@ -38,6 +38,19 @@ enum Reminders {
         await plan(mealsToday: lastMeals, weekReady: lastWeekReady)
     }
 
+    /// Na naviku je za taj dan odgovoreno na vidžetu: skini samo njen podsetnik. Ostatak rasporeda se ne dira,
+    /// jer se u pozadini ne zna da li je danas upisan obrok; ceo raspored se pravi iznova kad se aplikacija otvori.
+    static func drop(habit: String, on day: Date) async {
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.pendingNotificationRequests().filter { request in
+            guard request.identifier.hasPrefix(prefix), request.content.userInfo["habit"] as? String == habit,
+                  let date = request.content.userInfo["day"] as? Double
+            else { return false }
+            return Calendar.current.isDate(Date(timeIntervalSince1970: date), inSameDayAs: day)
+        }.map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
     private static var lastMeals = 0
     private static var lastWeekReady = false
 
