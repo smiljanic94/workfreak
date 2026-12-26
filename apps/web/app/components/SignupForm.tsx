@@ -6,7 +6,7 @@ import { serverUrl } from "./serverUrl";
 
 const failed = "Prijava nije poslata. Proveri vezu i pokušaj ponovo.";
 
-/** Prijava za poziv u testiranje. Email ide pravo na server, bez posrednika. */
+/** Dok aplikacije nema na App Store-u, umesto preuzimanja se ostavlja email za obaveštenje. Email ide pravo na server, bez posrednika. */
 export function SignupForm({ id }: { id: string }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
@@ -39,7 +39,7 @@ export function SignupForm({ id }: { id: string }) {
   if (state === "done") {
     return (
       <p className="signup-done" role="status">
-        Upisano. Kad bude mesta u testiranju, poziv stiže na tvoj email.
+        Upisano. Javljamo ti čim aplikacija bude na App Store-u.
       </p>
     );
   }
@@ -47,7 +47,7 @@ export function SignupForm({ id }: { id: string }) {
   // `post` čuva email van adrese stranice ako neko pošalje formular pre nego što se skripta učita.
   return (
     <form className="signup" method="post" onSubmit={submit}>
-      <label htmlFor={id}>Ostavi email za poziv u testiranje</label>
+      <label htmlFor={id}>Uskoro na App Store-u. Ostavi email i javljamo ti.</label>
       <div className="signup-row">
         <input
           id={id}
@@ -61,12 +61,12 @@ export function SignupForm({ id }: { id: string }) {
           aria-describedby={`${id}-note`}
         />
         <button type="submit" className="button" disabled={state === "sending"}>
-          {state === "sending" ? "Šaljem…" : "Prijavi me"}
+          {state === "sending" ? "Šaljem…" : "Javi mi"}
         </button>
       </div>
       <p id={`${id}-note`} className="note" role={error ? "alert" : undefined}>
         {error ||
-          "Aplikacija je za iPhone i još nije na App Store-u. Email koristimo samo za poziv i brišemo ga na zahtev."}
+          "Aplikacija je besplatna i samo za iPhone. Email koristimo samo za ovo obaveštenje i brišemo ga na zahtev."}
       </p>
     </form>
   );

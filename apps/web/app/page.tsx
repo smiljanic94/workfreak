@@ -15,7 +15,7 @@ import { TrainingDemo } from "./components/TrainingDemo";
 const facts: { icon: IconName; title: string; text: string }[] = [
   { icon: "phone", title: "Za iPhone", text: "iOS 17 i noviji" },
   { icon: "heart", title: "Apple Health", text: "samo čita, ništa ne upisuje" },
-  { icon: "lock", title: "Bez naloga", text: "ulaziš pozivnim kodom" },
+  { icon: "lock", title: "Bez naloga", text: "samo asistent traži pozivni kod" },
   { icon: "code", title: "Otvoren kod", text: "besplatno za sve" },
 ];
 
@@ -100,8 +100,7 @@ export default function Home() {
                       Pogledaj kako radi
                     </a>
                     <p className="note">
-                      Još nije na App Store-u. U testiranje se ulazi pozivnim
-                      kodom.
+                      Aplikacija je besplatna i uskoro stiže na App Store.
                     </p>
                   </>
                 )}
@@ -249,9 +248,9 @@ export default function Home() {
         </section>
 
         {serverUrl && !appStoreUrl && (
-          <section id="prijava" className="under wrap">
+          <section id="preuzmi" className="under wrap">
             <div className="signup-panel">
-              <h2>Uđi u testiranje.</h2>
+              <h2>Preuzmi aplikaciju.</h2>
               <SignupForm id="email-kraj" />
             </div>
           </section>
