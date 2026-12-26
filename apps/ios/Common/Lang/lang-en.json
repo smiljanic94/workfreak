@@ -1,4 +1,5 @@
 {
+ "Još nema podataka.": "No data yet.",
  " · odrađeno": " · done",
  " · {1} od {2}": " · {1} of {2}",
  ", poslednjih sedam dana: ": ", last seven days: ",
@@ -39,7 +40,7 @@
  "Claude nije dao potpun odgovor. Pokušaj ponovo.": "Claude did not give a complete answer. Try again.",
  "Claude trenutno nije dostupan. Pokušaj ponovo.": "Claude is not available right now. Try again.",
  "Claudeu ide": "Goes to Claude",
- "Claudeu idu poruke, beleške, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "Claude gets your messages, notes, the plate photo without location and the day's numbers. It does not get your name, email or meeting titles. The key and token stay in this phone's Keychain. Model: {1}.",
+ "Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "Claude gets your messages, notes, habits, the plate photo without location and the day's numbers. It does not get your name, email or meeting titles. The key and token stay in this phone's Keychain. Model: {1}.",
  "Claudeu ne ide": "Does not go to Claude",
  "Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka.": "To see meetings and free slots, allow calendar access. The app only reads it, and the assistant only gets when you are busy, without meeting titles.",
  "Da vidiš sastanke i slobodne termine. Asistent dobija samo kad si zauzet, bez naziva.": "So you can see meetings and free slots. The assistant only gets when you are busy, without titles.",
@@ -365,7 +366,7 @@
  "Tempo je čvrst, ali održiv.": "The pace is firm but sustainable.",
  "Težina": "Weight",
  "Težina sada": "Weight now",
- "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora.": "Weight, calories, sleep, steps and heart rate as numbers. Meals and workouts. Free and busy slots. The plate photo without location. Chat messages and notes.",
+ "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš.": "Weight, calories, sleep, steps and heart rate as numbers. Meals and workouts. Free and busy slots. The plate photo without location. Chat messages and notes. Habits you track.",
  "To je to za ovu nedelju": "That's it for this week",
  "Token nije mogao da se sačuva na telefonu.": "The token could not be saved on the phone.",
  "Ton: realan i čvrst": "Tone: realistic and firm",

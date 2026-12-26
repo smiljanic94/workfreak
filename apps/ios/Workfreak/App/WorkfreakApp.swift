@@ -8,7 +8,7 @@ struct WorkfreakApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: Meal.self, ExerciseLog.self)
+            container = try Database.open()
         } catch {
             fatalError("Baza obroka i treninga nije mogla da se otvori: \(error)")
         }

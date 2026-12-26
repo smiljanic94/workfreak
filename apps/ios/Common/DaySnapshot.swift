@@ -35,6 +35,9 @@ struct DaySnapshot: Codable, Equatable {
         return next
     }
 
+    /// Cilj još nije poznat: aplikacija ništa nije upisala, pa vidžet crta crtice umesto izmišljenih brojeva.
+    var isEmpty: Bool { goal <= 0 }
+
     var left: Int { goal - eaten }
     var proteinLeft: Int { max(0, proteinGoal - protein) }
     var fraction: Double { goal > 0 ? min(1, max(0, Double(eaten) / Double(goal))) : 0 }

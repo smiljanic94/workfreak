@@ -1,4 +1,5 @@
 {
+ "Još nema podataka.": "Noch keine Daten.",
  " · odrađeno": " · erledigt",
  " · {1} od {2}": " · {1} von {2}",
  ", poslednjih sedam dana: ": ", letzte sieben Tage: ",
@@ -39,7 +40,7 @@
  "Claude nije dao potpun odgovor. Pokušaj ponovo.": "Claude hat keine vollständige Antwort gegeben. Versuch es noch einmal.",
  "Claude trenutno nije dostupan. Pokušaj ponovo.": "Claude ist gerade nicht verfügbar. Versuch es noch einmal.",
  "Claudeu ide": "Geht an Claude",
- "Claudeu idu poruke, beleške, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "Claude bekommt deine Nachrichten, Notizen, das Tellerfoto ohne Standort und die Zahlen des Tages. Name, E-Mail und Terminnamen gehen nicht mit. Schlüssel und Token liegen im Schlüsselbund dieses iPhones. Modell: {1}.",
+ "Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "Claude bekommt deine Nachrichten, Notizen, Gewohnheiten, das Tellerfoto ohne Standort und die Zahlen des Tages. Name, E-Mail und Terminnamen gehen nicht mit. Schlüssel und Token liegen im Schlüsselbund dieses iPhones. Modell: {1}.",
  "Claudeu ne ide": "Geht nicht an Claude",
  "Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka.": "Um Termine und freie Zeiten zu sehen, erlaube den Kalenderzugriff. Die App liest ihn nur, und der Assistent erfährt nur, wann du belegt bist, ohne Terminnamen.",
  "Da vidiš sastanke i slobodne termine. Asistent dobija samo kad si zauzet, bez naziva.": "Damit du Termine und freie Zeiten siehst. Der Assistent erfährt nur, wann du belegt bist, ohne Titel.",
@@ -365,7 +366,7 @@
  "Tempo je čvrst, ali održiv.": "Das Tempo ist straff, aber durchzuhalten.",
  "Težina": "Gewicht",
  "Težina sada": "Gewicht jetzt",
- "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora.": "Gewicht, Kalorien, Schlaf, Schritte und Puls als Zahlen. Mahlzeiten und Trainings. Freie und belegte Zeiten. Das Tellerfoto ohne Standort. Nachrichten und Notizen aus dem Chat.",
+ "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš.": "Gewicht, Kalorien, Schlaf, Schritte und Puls als Zahlen. Mahlzeiten und Trainings. Freie und belegte Zeiten. Das Tellerfoto ohne Standort. Nachrichten und Notizen aus dem Chat. Gewohnheiten, die du verfolgst.",
  "To je to za ovu nedelju": "Das war's für diese Woche",
  "Token nije mogao da se sačuva na telefonu.": "Das Token konnte nicht auf dem iPhone gespeichert werden.",
  "Ton: realan i čvrst": "Ton: realistisch und bestimmt",

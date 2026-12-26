@@ -16,18 +16,24 @@ struct TrainingSnapshot: Codable, Equatable {
     /// Na satu: `stamp` poslednjeg stanja preuzetog od telefona, ili 0 ako takvog nema (nov dan, tip izabran na satu).
     /// Telefon po tome zna da li sat menja baš ono što mu je poslednje poslato.
     var seen: Double = 0
+    /// Kada su na telefonu obrisani svi podaci. Ništa starije od toga sat više ne sme da vrati.
+    var erased: Double?
 
     static var today: Double {
         Calendar.current.startOfDay(for: Date.now).timeIntervalSince1970
     }
 
     /// Nov dan ili nov tip: vežbe iz plana, nijedna serija.
+    /// `stamp` je 0 dok korisnik nešto ne uradi, da prazno stanje nikad ne pobedi ono sa telefona.
     static func fresh(type: String) -> TrainingSnapshot {
         let list = (TrainingPlan.types.first { $0.key == type } ?? TrainingPlan.types[0]).list
-        return TrainingSnapshot(day: today, type: type, exercises: list, done: Array(repeating: 0, count: list.count), stamp: Date.now.timeIntervalSince1970)
+        return TrainingSnapshot(day: today, type: type, exercises: list, done: Array(repeating: 0, count: list.count), stamp: 0)
     }
 
     var isToday: Bool { abs(day - Self.today) < 1 }
+
+    /// Na satu: ima izmena posle poslednjeg stanja preuzetog od telefona.
+    var changedOnWatch: Bool { stamp != seen }
 
     /// Isto stanje, bez obzira na to kada je nastalo.
     func sameContent(as other: TrainingSnapshot?) -> Bool {
@@ -38,16 +44,19 @@ struct TrainingSnapshot: Codable, Equatable {
     // MARK: Zapis za WatchConnectivity
 
     var dictionary: [String: Any] {
-        ["day": day, "type": type, "exercises": exercises, "done": done, "stamp": stamp, "seen": seen]
+        var values: [String: Any] = ["day": day, "type": type, "exercises": exercises, "done": done, "stamp": stamp, "seen": seen]
+        values["erased"] = erased
+        return values
     }
 
-    init(day: Double, type: String, exercises: [String], done: [Int], stamp: Double, seen: Double = 0) {
+    init(day: Double, type: String, exercises: [String], done: [Int], stamp: Double, seen: Double = 0, erased: Double? = nil) {
         self.day = day
         self.type = type
         self.exercises = exercises
         self.done = done
         self.stamp = stamp
         self.seen = seen
+        self.erased = erased
     }
 
     init?(dictionary: [String: Any]) {
@@ -58,6 +67,6 @@ struct TrainingSnapshot: Codable, Equatable {
               let stamp = dictionary["stamp"] as? Double,
               exercises.count == done.count
         else { return nil }
-        self.init(day: day, type: type, exercises: exercises, done: done, stamp: stamp, seen: dictionary["seen"] as? Double ?? 0)
+        self.init(day: day, type: type, exercises: exercises, done: done, stamp: stamp, seen: dictionary["seen"] as? Double ?? 0, erased: dictionary["erased"] as? Double)
     }
 }

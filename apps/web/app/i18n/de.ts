@@ -334,7 +334,7 @@ export const de: Dict = {
       items: [
         "Deine Nachrichten, Mahlzeiten und Trainings",
         "Gewicht, Kalorien, Schlaf, Schritte und Puls als Zahlen",
-        "Notizen, die du über dich speicherst",
+        "Notizen über dich und Gewohnheiten, die du verfolgst",
         "Belegte und freie Stunden, Tellerfoto ohne Standort",
       ],
     },

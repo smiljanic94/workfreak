@@ -426,7 +426,7 @@ struct OnboardingView: View {
             settingsCard {
                 VStack(alignment: .leading, spacing: 4) {
                     settingsLabel(L("Claudeu ide"))
-                    Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora."))
+                    Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš."))
                         .font(.system(size: 14))
                         .fixedSize(horizontal: false, vertical: true)
                 }

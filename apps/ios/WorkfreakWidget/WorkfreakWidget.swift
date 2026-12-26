@@ -19,7 +19,7 @@ struct IntakeEntry: TimelineEntry {
 }
 
 struct IntakeProvider: TimelineProvider {
-    /// Primer za galeriju vidžeta i dok aplikacija još ništa nije upisala.
+    /// Primer za galeriju vidžeta.
     private static let sample = DaySnapshot(day: 0, eaten: 1030, goal: 2300, protein: 96, proteinGoal: 200, language: "sr")
 
     func placeholder(in context: Context) -> IntakeEntry {
@@ -42,7 +42,7 @@ struct IntakeProvider: TimelineProvider {
     }
 
     private func current(_ date: Date) -> DaySnapshot {
-        (DaySnapshot.read() ?? DaySnapshot(day: 0, eaten: 0, goal: 2300, protein: 0, proteinGoal: 200, language: "")).at(date)
+        (DaySnapshot.read() ?? DaySnapshot(day: 0, eaten: 0, goal: 0, protein: 0, proteinGoal: 0, language: "")).at(date)
     }
 }
 
@@ -63,9 +63,12 @@ struct IntakeWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     /// Preko cilja piše sa plusom, da se ne pročita kao ostatak.
-    private var left: String { day.left >= 0 ? Fmt.number(day.left) : "+" + Fmt.number(-day.left) }
+    private var left: String { day.isEmpty ? "–" : day.left >= 0 ? Fmt.number(day.left) : "+" + Fmt.number(-day.left) }
+
+    private var protein: String { day.isEmpty ? "– g" : "\(day.proteinLeft) g" }
 
     private var spoken: String {
+        guard !day.isEmpty else { return L("Još nema podataka.") }
         let kcal = day.left >= 0 ? L("ostaje \(left) kcal") : L("preko cilja \(Fmt.number(-day.left)) kcal")
         return kcal + ", " + L("proteina još \(day.proteinLeft) g")
     }
@@ -102,14 +105,14 @@ struct IntakeWidgetView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "drop")
                         .font(.system(size: 12, weight: .bold))
-                    Text("\(day.proteinLeft) g")
+                    Text(protein)
                         .font(.system(size: 14, weight: .bold))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .containerBackground(.clear, for: .widget)
         case .accessoryInline:
-            Label("\(left) kcal · \(day.proteinLeft) g", systemImage: "flame")
+            Label("\(left) kcal · \(protein)", systemImage: "flame")
                 .containerBackground(.clear, for: .widget)
         default:
             small
@@ -140,7 +143,7 @@ struct IntakeWidgetView: View {
             HStack(spacing: 5) {
                 Image(systemName: "drop")
                     .font(.system(size: 13, weight: .bold))
-                Text("\(day.proteinLeft) g")
+                Text(protein)
                     .font(.system(size: 15, weight: .heavy))
             }
         }

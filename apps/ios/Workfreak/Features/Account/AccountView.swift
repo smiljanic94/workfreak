@@ -86,6 +86,7 @@ struct AccountView: View {
                     HabitStore.shared.removeAll()
                     MinimalDay.declared = false
                     SuggestionStore.clearCache()
+                    WatchLink.shared.erase()
                 }
                 Button(L("Otkaži"), role: .cancel) {}
             } message: {

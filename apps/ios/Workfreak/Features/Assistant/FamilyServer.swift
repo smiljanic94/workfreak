@@ -198,7 +198,7 @@ struct AssistantConnectionPanel: View {
                 .accessibilityElement(children: .contain)
 
                 if showInfo {
-                    Text(L("Claudeu idu poruke, beleške, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(ClaudeClient.model)."))
+                    Text(L("Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(ClaudeClient.model)."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)

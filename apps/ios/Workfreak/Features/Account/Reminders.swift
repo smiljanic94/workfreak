@@ -245,20 +245,33 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
         ])
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+    /// Bez `async`: ta verzija sistemu javi da je gotova van glavne niti, a on to traži na glavnoj.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
         let info = response.notification.request.content.userInfo
         guard ["habit.no", "habit.yes"].contains(response.actionIdentifier),
               let id = (info["habit"] as? String).flatMap(UUID.init(uuidString:)),
               let day = info["day"] as? Double
-        else { return }
+        else {
+            DispatchQueue.main.async(execute: completionHandler)
+            return
+        }
         let happened = response.actionIdentifier == "habit.yes"
-        await MainActor.run {
+        DispatchQueue.main.async {
             HabitStore.shared.setAnswer(id, happened, on: Date(timeIntervalSince1970: day))
+            completionHandler()
         }
     }
 
-    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
     }
 }
 

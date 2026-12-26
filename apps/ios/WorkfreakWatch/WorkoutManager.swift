@@ -26,6 +26,8 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
+    /// Koji je trening po redu, da se prepozna onaj koji je završen dok je još počinjao.
+    private var run = 0
     private var accumulated: TimeInterval = 0
     private var resumedAt: Date?
     private var restTask: Task<Void, Never>?
@@ -42,15 +44,19 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     func start() async {
         guard !active else { return }
         active = true
+        run += 1
         paused = false
         heartRate = nil
         energy = 0
         accumulated = 0
         resumedAt = .now
-        withoutHealth = !(await startSession())
+        withoutHealth = false
+        let current = run
+        let started = await startSession(current)
+        if current == run { withoutHealth = !started }
     }
 
-    private func startSession() async -> Bool {
+    private func startSession(_ current: Int) async -> Bool {
         guard HKHealthStore.isHealthDataAvailable() else { return false }
         let share: Set<HKSampleType> = [HKObjectType.workoutType()]
         let read: Set<HKObjectType> = [
@@ -60,6 +66,7 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         do {
             try await store.requestAuthorization(toShare: share, read: read)
             guard store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized else { return false }
+            guard active, current == run else { return false }
             let configuration = HKWorkoutConfiguration()
             configuration.activityType = .traditionalStrengthTraining
             configuration.locationType = .indoor
@@ -70,7 +77,18 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
             builder.delegate = self
             let begin = Date.now
             session.startActivity(with: begin)
-            try await builder.beginCollection(at: begin)
+            do {
+                try await builder.beginCollection(at: begin)
+            } catch {
+                session.end()
+                throw error
+            }
+            // Završen je dok je sesija kretala: bez ovoga bi ostala da radi, a niko je više ne bi zaustavio.
+            guard active, current == run else {
+                session.end()
+                builder.discardWorkout()
+                return false
+            }
             self.session = session
             self.builder = builder
             return true

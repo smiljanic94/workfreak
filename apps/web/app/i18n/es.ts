@@ -325,7 +325,7 @@ export const es: Dict = {
       items: [
         "Tus mensajes, comidas y entrenos",
         "Peso, calorías, sueño, pasos y pulso como números",
-        "Las notas que guardas sobre ti",
+        "Las notas sobre ti y los hábitos que sigues",
         "Horas ocupadas y libres, foto del plato sin ubicación",
       ],
     },

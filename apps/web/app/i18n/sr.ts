@@ -321,7 +321,7 @@ export const sr = {
       items: [
         "Tvoje poruke, obroci i treninzi",
         "Težina, kalorije, san, koraci i puls kao brojevi",
-        "Beleške koje sačuvaš o sebi",
+        "Beleške o tebi i navike koje pratiš",
         "Zauzeti i slobodni sati, slika tanjira bez lokacije",
       ],
     },

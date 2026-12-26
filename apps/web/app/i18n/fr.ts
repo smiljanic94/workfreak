@@ -335,7 +335,7 @@ export const fr: Dict = {
       items: [
         "Tes messages, repas et séances",
         "Poids, calories, sommeil, pas et pouls sous forme de chiffres",
-        "Les notes que tu enregistres sur toi",
+        "Les notes sur toi et les habitudes que tu suis",
         "Heures occupées et libres, photo de l'assiette sans position",
       ],
     },

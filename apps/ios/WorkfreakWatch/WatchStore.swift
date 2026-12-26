@@ -9,28 +9,27 @@ import WatchConnectivity
 final class WatchStore: NSObject, WCSessionDelegate {
     private static let storageKey = "training.snapshot"
     private static let shelfKey = "training.shelved"
+    private static let outboxKey = "training.outbox"
 
     private(set) var snapshot: TrainingSnapshot
     /// Današnja stanja ostalih tipova, da se serije ne izgube kad se tip promeni pa vrati.
     private var shelved: [String: TrainingSnapshot] = [:]
+    /// Stanja prošlih dana koja telefon možda nije dobio. Šalju se redom, pa ih novi dan ne prepiše.
+    private var outbox: [TrainingSnapshot] = []
     /// Ima izmena koje još nisu predate za slanje telefonu.
     private var unsent = false
     /// Vežba koju je korisnik sam izabrao u spisku; inače se radi prva nezavršena.
     var picked: Int?
 
     override init() {
-        let defaults = UserDefaults.standard
-        if let data = defaults.data(forKey: Self.storageKey),
-           let saved = try? JSONDecoder().decode(TrainingSnapshot.self, from: data) {
-            snapshot = saved.isToday ? saved : .fresh(type: saved.type)
-        } else {
-            snapshot = .fresh(type: TrainingPlan.types[0].key)
+        func saved<Value: Decodable>(_ key: String) -> Value? {
+            UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
         }
-        if let data = defaults.data(forKey: Self.shelfKey),
-           let saved = try? JSONDecoder().decode([String: TrainingSnapshot].self, from: data) {
-            shelved = saved.filter { $0.value.isToday }
-        }
+        snapshot = saved(Self.storageKey) ?? .fresh(type: TrainingPlan.types[0].key)
+        shelved = saved(Self.shelfKey) ?? [:]
+        outbox = saved(Self.outboxKey) ?? []
         super.init()
+        rollOverIfNeeded()
         if WCSession.isSupported() {
             WCSession.default.delegate = self
             WCSession.default.activate()
@@ -98,14 +97,19 @@ final class WatchStore: NSObject, WCSessionDelegate {
         changed()
     }
 
-    /// Nov dan počinje od nule, sa istim tipom.
+    /// Nov dan počinje od nule, sa istim tipom. Ono što je juče urađeno na satu ide telefonu.
     func rollOverIfNeeded() {
-        if !snapshot.isToday {
-            snapshot = .fresh(type: snapshot.type)
-            shelved = [:]
-            picked = nil
-            save()
-        }
+        guard !snapshot.isToday else { return }
+        archivePast()
+        snapshot = .fresh(type: snapshot.type)
+        picked = nil
+        save()
+        sendPast()
+    }
+
+    private func archivePast() {
+        outbox += ([snapshot] + shelved.values).filter { !$0.isToday && $0.changedOnWatch }
+        shelved = shelved.filter { $0.value.isToday }
     }
 
     private func changed() {
@@ -121,6 +125,9 @@ final class WatchStore: NSObject, WCSessionDelegate {
         if let data = try? JSONEncoder().encode(shelved) {
             UserDefaults.standard.set(data, forKey: Self.shelfKey)
         }
+        if let data = try? JSONEncoder().encode(outbox) {
+            UserDefaults.standard.set(data, forKey: Self.outboxKey)
+        }
     }
 
     // MARK: Veza sa telefonom
@@ -134,12 +141,28 @@ final class WatchStore: NSObject, WCSessionDelegate {
         }
     }
 
+    /// Za razliku od konteksta, ovo se ne prepisuje: svako stanje stigne telefonu i kad se javi tek sutra.
+    private func sendPast() {
+        guard !outbox.isEmpty, WCSession.isSupported(), WCSession.default.activationState == .activated else { return }
+        outbox.forEach { WCSession.default.transferUserInfo($0.dictionary) }
+        outbox = []
+        save()
+    }
+
     /// Prima stanje sa telefona ako je današnje i novije od onoga na satu.
     private func receive(_ incoming: TrainingSnapshot) {
+        if let erased = incoming.erased {
+            shelved = shelved.filter { $0.value.stamp > erased }
+            outbox.removeAll { $0.stamp <= erased }
+            save()
+        }
         guard incoming.isToday else { return }
         guard !snapshot.isToday || incoming.stamp > snapshot.stamp else { return }
-        guard !incoming.sameContent(as: snapshot) else { return }
-        if incoming.type != snapshot.type {
+        // I kad je sadržaj isti, `seen` mora da se osveži: po njemu telefon prihvata i vraćenu seriju.
+        if !snapshot.isToday {
+            archivePast()
+            picked = nil
+        } else if incoming.type != snapshot.type {
             shelved[snapshot.type] = snapshot
             picked = nil
         }
@@ -149,6 +172,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         snapshot.seen = incoming.stamp
         unsent = false
         save()
+        sendPast()
     }
 
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -158,6 +182,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             if let waiting { self.receive(waiting) }
             // Izmene nastale pre nego što je veza proradila.
             if self.unsent { self.send() }
+            self.sendPast()
         }
     }
 

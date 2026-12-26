@@ -323,7 +323,7 @@ export const en: Dict = {
       items: [
         "Your messages, meals and workouts",
         "Weight, calories, sleep, steps and heart rate as numbers",
-        "Notes you save about yourself",
+        "Notes about you and habits you track",
         "Busy and free hours, plate photo without location",
       ],
     },

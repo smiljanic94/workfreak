@@ -15,7 +15,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private enum Key {
         static let last = "watch.last"
         static let sent = "watch.sent"
-        static let received = "watch.received"
+        static let received = "watch.receivedByDay"
+        static let erased = "watch.erased"
     }
 
     private let defaults = UserDefaults.standard
@@ -31,11 +32,20 @@ final class WatchLink: NSObject, WCSessionDelegate {
         set { defaults.set(newValue, forKey: Key.sent) }
     }
 
-    /// `stamp` poslednjeg stanja primljenog sa sata; isto stanje stiže ponovo pri svakom pokretanju, a primenjuje se jednom.
-    private var receivedStamp: Double {
-        get { defaults.double(forKey: Key.received) }
+    /// `stamp` poslednjeg stanja primljenog sa sata, po danu i tipu; isto stanje stiže ponovo pri svakom pokretanju, a primenjuje se jednom.
+    private var receivedStamps: [String: Double] {
+        get { defaults.dictionary(forKey: Key.received) as? [String: Double] ?? [:] }
         set { defaults.set(newValue, forKey: Key.received) }
     }
+
+    /// Kada su obrisani svi podaci, ili 0.
+    private var erasedStamp: Double {
+        get { defaults.double(forKey: Key.erased) }
+        set { defaults.set(newValue, forKey: Key.erased) }
+    }
+
+    /// Koliko dana unazad se primaju serije sa sata.
+    private static let keptDays: Double = 14
 
     /// Kada je poslednji put pokušano uspostavljanje veze.
     private var lastAttempt = Date.distantPast
@@ -69,6 +79,12 @@ final class WatchLink: NSObject, WCSessionDelegate {
         transmit()
     }
 
+    /// Svi podaci su obrisani: ni sat više ne sme da vrati stare serije.
+    func erase() {
+        erasedStamp = Date.now.timeIntervalSince1970
+        push(force: true)
+    }
+
     /// Kontekst nosi samo poslednje stanje, pa ga sat dobije i kad se javi kasnije.
     private func transmit() {
         guard unsent, let last, WCSession.isSupported() else { return }
@@ -91,33 +107,38 @@ final class WatchLink: NSObject, WCSessionDelegate {
         guard let container else { return nil }
         let key = defaults.string(forKey: "training.type") ?? "donji"
         let type = TrainingPlan.types.first { $0.key == key } ?? TrainingPlan.types[0]
-        let logs = todayLogs(type.key, in: container.mainContext)
+        let logs = self.logs(type.key, on: Calendar.current.startOfDay(for: Date.now), in: container.mainContext)
         let exercises = type.list.indices.map { slot in
             logs.first { $0.slot == slot }?.exercise ?? type.list[slot]
         }
         let done = type.list.indices.map { slot in
             min(logs.first { $0.slot == slot }?.setsDone ?? 0, TrainingPlan.exercise(exercises[slot]).setCount)
         }
-        return TrainingSnapshot(day: TrainingSnapshot.today, type: type.key, exercises: exercises, done: done, stamp: Date.now.timeIntervalSince1970)
+        return TrainingSnapshot(day: TrainingSnapshot.today, type: type.key, exercises: exercises, done: done, stamp: Date.now.timeIntervalSince1970, erased: erasedStamp > 0 ? erasedStamp : nil)
     }
 
-    private func todayLogs(_ type: String, in context: ModelContext) -> [ExerciseLog] {
-        let day = Calendar.current.startOfDay(for: Date.now)
+    private func logs(_ type: String, on day: Date, in context: ModelContext) -> [ExerciseLog] {
         let descriptor = FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.day == day && $0.type == type })
         return (try? context.fetch(descriptor)) ?? []
     }
 
-    /// Upisuje stanje sa sata u današnje zapise vežbi.
+    /// Upisuje stanje sa sata u zapise vežbi za dan kome pripada. Trening od sinoć stiže i kad se telefon otvori tek ujutru.
     private func receive(_ incoming: TrainingSnapshot) {
-        guard incoming.isToday, incoming.stamp > receivedStamp, let container else { return }
+        let today = TrainingSnapshot.today
+        let oldest = today - Self.keptDays * 86400
+        let key = "\(Int(incoming.day))/\(incoming.type)"
+        guard let container, incoming.isToday || (incoming.day < today && incoming.day > oldest),
+              incoming.stamp > erasedStamp, incoming.stamp > receivedStamps[key] ?? 0
+        else { return }
         guard let plan = TrainingPlan.types.first(where: { $0.key == incoming.type }),
               plan.list.count == incoming.exercises.count
         else { return }
-        receivedStamp = incoming.stamp
+        receivedStamps = receivedStamps.filter { (Double($0.key.split(separator: "/")[0]) ?? 0) > oldest }
+        receivedStamps[key] = incoming.stamp
 
         let context = container.mainContext
-        let day = Calendar.current.startOfDay(for: Date.now)
-        let existing = todayLogs(plan.key, in: context)
+        let day = Date(timeIntervalSince1970: incoming.day)
+        let existing = logs(plan.key, on: day, in: context)
         // Sat je menjao baš ono što mu je telefon poslednje poslao: važi sve sa sata, i vraćena serija.
         let direct = incoming.seen > 0 && incoming.seen >= sentStamp
         for slot in incoming.exercises.indices {
@@ -141,6 +162,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
             }
         }
         try? context.save()
+        guard incoming.isToday else { return }
         // Stranica Trening prati isti tip koji je izabran na satu.
         defaults.set(plan.key, forKey: "training.type")
 
@@ -182,6 +204,14 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         guard let incoming = TrainingSnapshot(dictionary: applicationContext) else { return }
+        Task { @MainActor in
+            self.receive(incoming)
+        }
+    }
+
+    /// Stanja prošlih dana, koja sat šalje redom.
+    nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let incoming = TrainingSnapshot(dictionary: userInfo) else { return }
         Task { @MainActor in
             self.receive(incoming)
         }

@@ -1,4 +1,5 @@
 {
+ "Još nema podataka.": "Aún no hay datos.",
  " · odrađeno": " · hecho",
  " · {1} od {2}": " · {1} de {2}",
  ", poslednjih sedam dana: ": ", últimos siete días: ",
@@ -39,7 +40,7 @@
  "Claude nije dao potpun odgovor. Pokušaj ponovo.": "Claude no dio una respuesta completa. Inténtalo de nuevo.",
  "Claude trenutno nije dostupan. Pokušaj ponovo.": "Claude no está disponible ahora. Inténtalo de nuevo.",
  "Claudeu ide": "Va a Claude",
- "Claudeu idu poruke, beleške, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "A Claude van tus mensajes, notas, la foto del plato sin ubicación y los números del día. No van tu nombre, correo ni títulos de reuniones. La clave y el token están en el llavero de este teléfono. Modelo: {1}.",
+ "Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: {1}.": "A Claude van tus mensajes, notas, hábitos, la foto del plato sin ubicación y los números del día. No van tu nombre, correo ni títulos de reuniones. La clave y el token están en el llavero de este teléfono. Modelo: {1}.",
  "Claudeu ne ide": "No va a Claude",
  "Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka.": "Para ver reuniones y huecos libres, permite leer el calendario. La app solo lo lee, y el asistente solo recibe cuándo estás ocupado, sin títulos de reuniones.",
  "Da vidiš sastanke i slobodne termine. Asistent dobija samo kad si zauzet, bez naziva.": "Para que veas reuniones y huecos libres. El asistente solo recibe cuándo estás ocupado, sin títulos.",
@@ -365,7 +366,7 @@
  "Tempo je čvrst, ali održiv.": "El ritmo es firme pero sostenible.",
  "Težina": "Peso",
  "Težina sada": "Peso actual",
- "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora.": "Peso, calorías, sueño, pasos y pulso como números. Comidas y entrenos. Huecos libres y ocupados. La foto del plato sin ubicación. Mensajes y notas del chat.",
+ "Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš.": "Peso, calorías, sueño, pasos y pulso como números. Comidas y entrenos. Huecos libres y ocupados. La foto del plato sin ubicación. Mensajes y notas del chat. Los hábitos que sigues.",
  "To je to za ovu nedelju": "Eso es todo por esta semana",
  "Token nije mogao da se sačuva na telefonu.": "No se pudo guardar el token en el teléfono.",
  "Ton: realan i čvrst": "Tono: realista y firme",
