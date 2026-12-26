@@ -501,3 +501,11 @@ Nije provereno: telefon, pravi podaci iz Health-a, pravi podsetnici, odgovori Cl
 - iCloud sinhronizacija.
 
 Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispunjenu nedelju, broj treninga na vidžetu ne pada pri pokretanju, a jučerašnja šetnja se čita ponovo, jer sa sata može da stigne kasnije.
+
+## Korak 37: popravke posle pregleda tempa i navika (27. decembar 2026)
+
+- **Ispravka težine nije napredak.** Težina do koje se od početka plana nije moglo stići (više od 3 kg i još 1,75 kg nedeljno) počinje nov plan i vraća cilj ispod nje. Početnu težinu prvog dana ispravljaju i brzi unos sa početne i Apple Health.
+- Dok prst vuče lenjir ništa se ne računa, tek kad stane. Prolazak preko malih brojeva više ne spušta cilj.
+- **Svoja navika** može da pređe sa „Smanji“ na „Održi“ i obrnuto. Asistent smer uzima i iz „najmanje“ i „najviše“, a kad se ne zna, pita. Izmena postojeće navike radi i kad su sva tri mesta zauzeta.
+- Ko za danas kaže da neće, taj dan se više ne računa kao preostao, pa početna ne traži tu naviku do sutra.
+- Vidžet Dan dobija nov kraj slobodnog termina čim se promeni vreme leganja.

@@ -198,17 +198,31 @@ final class HabitStore {
 
     func find(_ id: UUID) -> Habit? { book.habits.first { $0.id == id } }
 
+    private static func clean(_ title: String) -> String {
+        String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
+    }
+
+    /// Ista vrsta ne stoji dvaput; svoje navike razlikuje naziv.
+    func find(_ kind: Habit.Kind, title: String) -> Habit? {
+        book.habits.first { $0.kind == kind && (kind != .custom || $0.title.lowercased() == Self.clean(title).lowercased()) }
+    }
+
     // MARK: Izmene
 
     @discardableResult
-    func add(_ kind: Habit.Kind, title: String = "", limit: Int? = nil, side: Habit.Side = .reduce) -> Habit? {
-        guard !isFull else { return nil }
-        let clean = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(24))
-        // Ista vrsta ne stoji dvaput; svoje navike razlikuje naziv.
-        if let same = book.habits.first(where: { $0.kind == kind && (kind != .custom || $0.title.lowercased() == clean.lowercased()) }) {
+    func add(_ kind: Habit.Kind, title: String = "", limit: Int? = nil, side: Habit.Side? = nil) -> Habit? {
+        if var same = find(kind, title: title) {
+            // Svoja navika može da pređe na drugu stranu. Dogovor je tada nov, pa se ranije nedelje po njemu ne ocenjuju.
+            if kind == .custom, let side, side != same.side {
+                same.up = side == .keep ? true : nil
+                same.limit = min(same.limits.upperBound, max(same.limits.lowerBound, limit ?? (side == .keep ? 3 : 0)))
+                same.start = Calendar.current.startOfDay(for: .now)
+                update(same)
+            }
             return same
         }
-        guard kind != .custom || !clean.isEmpty else { return nil }
+        let clean = Self.clean(title)
+        guard !isFull, kind != .custom || !clean.isEmpty else { return nil }
         var habit = Habit(kind: kind, title: clean, limit: 0)
         if kind == .custom, side == .keep { habit.up = true }
         let range = habit.limits
@@ -427,6 +441,11 @@ final class HabitStore {
         case lost
     }
 
+    /// Taj dan se još računa: nije urađeno, a korisnik nije ni rekao da neće.
+    private func isPending(_ habit: Habit, on date: Date) -> Bool {
+        !happened(habit, on: date) && (habit.isAuto || answer(habit.id, on: date) == nil)
+    }
+
     /// Navika dodata u toku ove nedelje: dani pre nje se ne računaju kao propušteni.
     func isNew(_ habit: Habit) -> Bool {
         habit.start > Self.weekStart(.now)
@@ -435,9 +454,10 @@ final class HabitStore {
     func weekState(_ habit: Habit, at date: Date = .now) -> WeekState {
         let need = habit.limit - used(habit, through: date)
         guard need > 0 else { return .met }
-        let left = 7 - Self.isoWeekday(date) + (happened(habit, on: date) ? 0 : 1)
+        let today = isPending(habit, on: date)
+        let left = 7 - Self.isoWeekday(date) + (today ? 1 : 0)
         if need > left { return .lost }
-        return need == left && !happened(habit, on: date) ? .tight(need: need) : .open(need: need, days: left)
+        return need == left && today ? .tight(need: need) : .open(need: need, days: left)
     }
 
     /// Ispunjene nedelje od poslednje četiri. Tekuća se računa tek kad je ispunjena, a prva samo ako je navika tada već postojala.
@@ -474,7 +494,7 @@ final class HabitStore {
     /// Traži se samo na osnovu pouzdanih podataka.
     func due(_ date: Date = .now) -> Habit? {
         let minute = Calendar.current.component(.hour, from: date) * 60 + Calendar.current.component(.minute, from: date)
-        let mine = book.habits.filter { $0.isKeep && isCertain($0) && !happened($0, on: date) }
+        let mine = book.habits.filter { $0.isKeep && isCertain($0) && isPending($0, on: date) }
         let chosen = mine.first { habit in
             habit.riskDays.contains(Self.isoWeekday(date)) && weekState(habit, at: date) != .met && minute >= habit.riskMinute - 90 && minute <= habit.riskMinute + 180
         }
@@ -569,11 +589,12 @@ final class HabitStore {
                 text += ", ove nedelje \(used(habit))×"
                 switch weekState(habit) {
                 case .met: text += ", dogovor za ovu nedelju je ispunjen"
-                case .open(let need, let days): text += ", fali još \(need)×, a dana sa današnjim ima \(days)"
+                case .open(let need, let days):
+                    text += ", fali još \(need)×, a dana \(isPending(habit, on: .now) ? "sa današnjim" : "posle današnjeg") ima \(days)"
                 case .tight(let need): text += ", fali još \(need)× i ostalo je taman toliko dana, pa treba danas"
                 case .lost: text += isNew(habit) ? ", dogovor je postavljen ove nedelje, pa se broji od ponedeljka" : ", ove nedelje više ne može da se stigne"
                 }
-                text += happened(habit, on: .now) ? ", danas urađeno" : ", danas još nije"
+                text += happened(habit, on: .now) ? ", danas urađeno" : isPending(habit, on: .now) ? ", danas još nije" : ", danas neće, pa je ne traži do sutra"
                 text += ", ispunjenih nedelja zaredom \(streak(habit))"
                 if !isCertain(habit) { text += "; treninzi sa sata nisu vidljivi, pa ne tvrdi da nije trenirao" }
             } else if habit.isAuto {

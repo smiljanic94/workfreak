@@ -150,6 +150,7 @@ struct TodayView: View {
         .task(id: suggestionKey) { await loadSuggestion() }
         // Trening upisan u aplikaciji računa se kao i onaj sa sata.
         .onChange(of: Set(logs.filter { $0.setsDone > 0 }.map(\.day)), initial: true) { _, days in HabitStore.shared.adopt(logged: days) }
+        .onChange(of: Evening.slotsEnd) { _, _ in calendar.eveningChanged() }
         // Šetnja je tek izabrana kao navika: broj ne čeka sledeći dolazak u aplikaciju.
         .onChange(of: HabitStore.shared.habits.contains { $0.kind == .walk }) { _, on in
             if on { Task { await health.loadWalks() } }
