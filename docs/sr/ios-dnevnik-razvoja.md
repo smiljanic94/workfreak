@@ -435,6 +435,61 @@ Provereno u simulatoru na usporenoj verziji (ulaz, krug, izlaz) i pokretanjem pr
 
 Provereno u simulatoru na karticama težine, unosa, navike i predloga, zatvaranje dodirom sa strane i prelazak na drugu stranicu. Nije gledano na telefonu.
 
+## Korak 34: vidžeti Navike, Trening i Dan (26. decembar 2026)
+
+- **Navike** (mali): sedam dana i današnji odgovor. Dodir na dugme ide redom: prazno, „nije“, „jeste“, prazno. Narandžasto je samo preko granice. Leganje pokazuje sinoćno vreme, jer se prati samo.
+- **Trening** (mali): urađene serije, deo po vežbi i sledeća vežba sa kilažom koju nudi i aplikacija. Dodir otvara baš tu vežbu i ništa ne upisuje.
+- **Dan** (srednji): šta je ostalo za unos, sledeći slobodan termin i prečice za kameru, trening i asistenta. Asistent se otvara bez uključenog mikrofona.
+- Aplikacija ostavlja sažetke u zajedničkoj grupi (`Common/Glances.swift`), a vidžet sam prelazi u nov dan i na sledeći termin. Od kalendara idu samo vremena, bez naziva. Osvežava se samo vidžet kome su se podaci promenili.
+- Odgovor sa vidžeta (`HabitTapIntent`) iOS izvrši u aplikaciji, u pozadini, pa se odmah skine i večerašnji podsetnik za tu naviku. Ako je aplikacija ugašena, prvo se pokrene, pa dugme za to vreme treperi.
+- Prečice idu preko `workfreak://` (`AppLink`). Pri hladnom startu se stranica namesti ispod uvodnog ekrana, da se ne vidi prelistavanje. Otvoren Nalog ili kamera se prvo sklone.
+- Kad je početni ekran obojen ili providan, iOS sve boje svede na jednu: podloge su tada providne, a dan preko granice je prsten.
+
+Posle pregleda je popravljeno:
+
+- Dodir na vidžet dok se podaci brišu ne zatvara Nalog, pa se greška sa servera vidi, a posle brisanja se otvara prvo pokretanje.
+- Odgovor na naviku nosi dan koji je vidžet pokazivao. Dodir pred ponoć ostaje u svom danu, a obrisan odgovor vraća večerašnji podsetnik.
+- Posle ponoći vidžet Trening pokazuje vežbe iz plana, ne jučerašnje zamene. Dodir otvara vežbu koju vidžet pokazuje.
+- Prečica sklanja otvoren list navika. Započet unos obroka ostaje otvoren.
+
+Provereno u simulatoru, na pravom početnom ekranu: izgled sva tri, upis i sa ugašenom aplikacijom, upis serije, sve prečice, nemački i obojen prikaz. Računica (nov dan, nova nedelja, granica, termini): 30 provera u privremenoj verziji, uklonjena. Nije provereno: telefon, Mac, slobodan termin iz pravog kalendara, Leganje sa pravim snom i skidanje pravog podsetnika.
+
+## Korak 35: predlozi prate cilj i navike (26. decembar 2026)
+
+- **Početak plana se pamti** (`PlanProgress`): dan i težina, odvojeno od težine u profilu koja se menja sa svakim merenjem. Nov cilj ili rok počinju nov plan, nova težina ne. Ko je plan postavio ranije, kreće od dana prvog otvaranja ove verzije.
+- **Tempo računa telefon**, a asistent dobija gotovu ocenu: nedelja plana, po planu, zaostaje ili ispred. Prvih deset dana i bez merenja u poslednjih deset dana tempo se ne ocenjuje. Razlika do 1 kg se ne računa.
+- **Predlog se pravi iznova** čim se promeni cilj, rok, dogovor o navici ili broj prilika ove nedelje. Odgovor „nije“ ga ne menja. Zahtev kreće tek 1,2 s posle poslednje promene, da podešavanje ne troši poziv na svaki dodir.
+- **Navike važe za svaki predlog**, ne samo za teško veče: ono što korisnik smanjuje se ne predlaže ni uz obrok.
+- **Leganje ima jedno vreme** (`Evening`): ko ga je izabrao kao naviku, ekrani mu se gase pola sata ranije, u predlogu, podsetniku, Rasporedu i uputstvu. Ostalima ostaje 23:00.
+- **Opšta pravila bez Claudea** na drugom mestu nude potrošenu granicu, zaostatak ili merenje koje fali.
+
+Provereno u simulatoru: računica tempa u privremenoj verziji (uklonjena), upis alkohola do granice menja pravila i podatke za asistenta, leganje u 22:30 menja predlog i Raspored na 22:00. Nije provereno: pravi Claudeovi predlozi (pristanak je u simulatoru isključen), večernji podsetnik na novo vreme, telefon.
+
+Plan za dalje (navike koje se održavaju, vođenje kroz nedelju, obrasci) je u projektu ZDRAVLJE, a table su na platnu u redu „Navike koje smanjuješ i navike koje održavaš“.
+
+Posle pregleda je popravljeno:
+
+- Ko istog dana pomeri cilj ili rok pa ih vrati, nastavlja stari plan. Ispravka težine na dan početka menja i početnu težinu.
+- Kad plan traje, težina blizu cilja više ne spušta cilj, pa cilj može da bude dostignut.
+- Tempo se računa za dan merenja, a ne za današnji.
+- Predlog se obnavlja i posle listanja saveta. Slobodni termini se završavaju kad i ekrani.
+
+## Korak 36: navike „Smanji“ i „Održi“
+
+Druga faza plana za asistenta oko ciljeva i navika. Do sada je aplikacija znala samo za ono što korisnik smanjuje.
+
+- **Dve strane.** „Smanji“ ima najviše N puta nedeljno (0–6), „Održi“ najmanje N puta (1–7). Nove vrste: trening, šetnja, istezanje, voda, povrće, priprema i svoja. Leganje je prešlo na stranu „Održi“, a računa se kao i pre. I dalje najviše tri navike ukupno.
+- **Trening i šetnja se broje sami.** Trening iz Apple Health-a i iz upisanih serija, šetnja od 20 minuta neprekidnog hoda (četiri uzastopna polja od pet minuta sa bar 200 koraka, ukupno bar 1.500). Nemaju podsetnik, jer se u pozadini ne zna da li je već urađeno.
+- **Nedelja je mera, a ne dan.** Dan bez upisa nije promašaj. Stanja: ispunjeno, ima vremena, taman toliko dana koliko fali, ne može više da se stigne. Navika dodata u toku nedelje ne važi za propuštenu.
+- **Prikaz.** Smanji: sedam tačaka. Održi: onoliko polja koliko je dogovoreno, pune se. Ispunjena nedelja dobija kvačicu na ikonici. Isto na vidžetu.
+- **Asistent.** Navika se traži tek kad je njen red: ostalo je taman toliko dana koliko fali, ili je korisnik sam izabrao vreme. Kad je dogovor ispunjen, ćuti. Alati dodaju i upisuju obe vrste.
+- **Podsetnici.** Samo za ručne navike i izabrane dane. Kad je nedelja ispunjena, preostali se skidaju. Dugme na obaveštenju: „Urađeno“.
+- „Opšte pravilo“ više ne stoji ispred onoga što je izvedeno iz korisnikovih dogovora i merenja.
+
+Provereno u simulatoru: 42 od 42 provere računice (stari zapis navika se čita, nedelje, nizovi, šetnje, podsetnici, vidžet), zatim izbor, zamena, kartice, predlog i dodir na vidžetu. Probni kod je uklonjen.
+
+Nije provereno: telefon, pravi podaci iz Health-a, pravi podsetnici, odgovori Claudea, izgled na ostala četiri jezika.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch je na čekanju (korak 16).
@@ -444,3 +499,5 @@ Provereno u simulatoru na karticama težine, unosa, navike i predloga, zatvaranj
 - Upis treninga u Apple Health sa telefona.
 - Font sa platna; prekidači „Glas" i „Pauze od sedenja" iz dizajna Naloga.
 - iCloud sinhronizacija.
+
+Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispunjenu nedelju, broj treninga na vidžetu ne pada pri pokretanju, a jučerašnja šetnja se čita ponovo, jer sa sata može da stigne kasnije.

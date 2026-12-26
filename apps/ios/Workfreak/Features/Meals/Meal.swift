@@ -55,6 +55,7 @@ enum Plan {
     /// Preračunava plan iz sačuvane težine, cilja i roka.
     static func refresh() {
         save(start: startWeight, target: targetWeight, weeks: weeks)
+        PlanProgress.markStart()
     }
 
     static func save(start: Double, target: Double, weeks: Int) {

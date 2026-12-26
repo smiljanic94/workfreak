@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
+import WidgetKit
 
 /// Brisanje svega što aplikacija zna o korisniku, osim onoga u Apple Health-u.
 enum DataErase {
@@ -26,6 +27,9 @@ enum DataErase {
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()
+        // Navike i trening vidžeti dobiju prazne čim se promene, a termini tek posle novog čitanja kalendara.
+        GlanceStore.save(SlotGlance?.none, SlotGlance.key)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.day)
         Reminders.disable()
         // Isporučeno obaveštenje nosi naziv navike.
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -57,6 +61,7 @@ struct DataExport: Transferable {
         struct Profile: Encodable {
             var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, weeks: Int
             var kcalGoal: Int, proteinGoal: Int
+            var planStart: Date?, planStartKg: Double?
         }
 
         struct MealRow: Encodable {
@@ -97,7 +102,9 @@ struct DataExport: Transferable {
                 sex: defaults.string(forKey: "profile.sex") ?? "",
                 weeks: Plan.weeks,
                 kcalGoal: Plan.kcalGoal,
-                proteinGoal: Plan.proteinGoal
+                proteinGoal: Plan.proteinGoal,
+                planStart: PlanProgress.began,
+                planStartKg: PlanProgress.beganKg
             ),
             meals: context.fetch(FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.date)])).map {
                 .init(date: $0.date, name: $0.name, kcal: $0.kcal, protein: $0.protein, carbs: $0.carbs, fat: $0.fat, fromPhoto: $0.fromPhoto)

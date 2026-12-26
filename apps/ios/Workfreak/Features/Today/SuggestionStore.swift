@@ -3,18 +3,20 @@ import Observation
 
 /// Trenutak dana za koji asistent daje predlog na početnoj.
 enum Moment: String {
-    case morning, meal, habit, minimal, evening
+    case morning, meal, habit, keep, minimal, evening
 
     /// Trenutak bira telefon, po satu i onome što je danas uneto.
     static func current(mealsToday: Int, minimal: Bool = false, at date: Date = .now) -> Moment {
         let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
         let minutes = (parts.hour ?? 12) * 60 + (parts.minute ?? 0)
         // Posle 21:30 i u toku noći važi večernji predlog.
-        if minutes >= 21 * 60 + 30 || minutes < 5 * 60 { return .evening }
+        if minutes >= Evening.begins || minutes < 5 * 60 { return .evening }
         // Veče koje je korisnik sam označio kao teško za neku svoju naviku.
         if HabitStore.shared.atRisk(date) != nil { return .habit }
         // Loš dan: do ranog popodneva, a ako ga je korisnik sam proglasio, do večeri.
         if minimal, minutes < 14 * 60 || MinimalDay.declared { return .minimal }
+        // Navika koja se održava, a danas je njen red. Na loš dan se ne traži ništa preko najmanjeg.
+        if !minimal, HabitStore.shared.due(date) != nil { return .keep }
         if minutes < 11 * 60, mealsToday == 0 { return .morning }
         return .meal
     }
@@ -24,6 +26,7 @@ enum Moment: String {
         case .morning: return L("Plan za danas")
         case .meal: return L("Predlog za sledeći obrok")
         case .habit: return HabitStore.shared.atRisk()?.name ?? L("Navika")
+        case .keep: return HabitStore.shared.due()?.name ?? L("Navika")
         case .minimal: return L("Minimalni dan")
         case .evening: return L("Pred spavanje")
         }
@@ -33,17 +36,21 @@ enum Moment: String {
     var brief: String {
         switch self {
         case .morning:
-            return "Jutro je. Daj plan dana u jednoj stavci: kada trening staje prema zauzetim terminima i šta je danas jedini posao."
+            return "Jutro je. Daj plan dana u jednoj stavci: kada trening staje prema zauzetim terminima i šta je danas jedini posao. Posao izaberi po cilju i navikama iz podataka."
         case .meal:
-            return "Predloži sledeći obrok: konkretno jelo od običnih namirnica, sa kalorijama i proteinima koji staju u ostatak dana."
+            return "Predloži sledeći obrok: konkretno jelo od običnih namirnica, sa kalorijama i proteinima koji staju u ostatak dana i u skladu su sa navikama iz podataka."
         case .habit:
             let habit = HabitStore.shared.atRisk()
             return "Veče je koje je korisnik označio kao teško za naviku „\(habit?.name ?? "")“, a dogovor je: \(habit?.rule ?? ""). "
                 + "Daj jedno konkretno pravilo ili zamenu za večeras, u okviru tog dogovora."
+        case .keep:
+            let habit = HabitStore.shared.due()
+            return "Danas je red na naviku koju korisnik održava: „\(habit?.name ?? "")“, dogovor je \(habit?.rule ?? ""). "
+                + "Predloži konkretan termin danas, u slobodnom terminu iz podataka, i najmanji oblik koji se računa. U polju za brojeve stoji koliko je urađeno i koliko dana ima."
         case .minimal:
             return "Danas je minimalni dan. Daj samo najmanje što drži nedelju na mestu: protein, kratku šetnju i leganje na vreme. Ne traži trening ni ceo plan."
         case .evening:
-            return "Veče je. Daj predlog za leganje i sutrašnje ustajanje prema planu i zauzetim terminima."
+            return "Veče je. Daj predlog za leganje i sutrašnje ustajanje prema planu i zauzetim terminima. Ako u podacima ima dogovor o leganju, važi taj."
         }
     }
 }
@@ -68,6 +75,8 @@ final class SuggestionStore {
     private var history: [Suggestion] = []
     private var index = 0
     private var loadedKey = ""
+    /// Trenutak čiji se saveti trenutno vide.
+    private var shownKey = ""
     /// Broj poslednjeg zahteva. Noviji zahtev poništava stariji, pa zakasneli odgovor ništa ne menja.
     private var request = 0
 
@@ -91,8 +100,9 @@ final class SuggestionStore {
         let mine = request
         isLoading = false
         // Ponovni pokušaj za isti trenutak ne vraća već viđene savete na početak.
-        let retry = current != nil && history.count > 1
+        let retry = current != nil && history.count > 1 && key == shownKey
         loadedKey = key
+        shownKey = key
         let defaults = UserDefaults.standard
         if defaults.string(forKey: Self.cacheKey) == key,
            let data = defaults.data(forKey: Self.cacheValue),
@@ -109,6 +119,8 @@ final class SuggestionStore {
         defer {
             if mine == request { isLoading = false }
         }
+        // Dok korisnik još podešava navike ili cilj, ne šalje se zahtev za svaki dodir.
+        try? await Task.sleep(for: .milliseconds(1200))
         // Čeka brojeve iz Apple Health-a, najviše oko šest sekundi.
         for _ in 0..<20 {
             try? await Task.sleep(for: .milliseconds(300))
@@ -194,30 +206,11 @@ final class SuggestionStore {
             "tema": ["type": "string", "enum": ["trenutak", "navika"], "description": "navika: predlog je sledeći termin za propuštenu naviku iz beleški. Inače trenutak."],
         ]
         let schema: [String: Any] = ["type": "object", "properties": properties, "required": ["name", "meta", "why", "tema"], "additionalProperties": false]
-        let system = """
-        Pišeš jedan predlog za početni ekran aplikacije Workfreak. Korisnik skida kilažu sa \(Fmt.number(Plan.startWeight, digits: 1)) na \(Fmt.number(Plan.targetWeight, digits: 1)) kg za \(Plan.weeks) nedelja.
-
-        Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, \
-        ekrani se gase u 23:00, ustajanje između 08:00 i 09:30, radnim danom trening pre posla.
-
-        \(DayKind.rule)
-
-        \(HabitStore.rule)
-
-        \(AssistantMemory.rule) Na početnoj propuštena navika ima prednost nad temom trenutka: tada je ceo predlog sledeći termin za nju, \
-        u polju za brojeve stoji sat, a tema je „navika“. Ako nema propuštene navike, tema je „trenutak“.
-
-        Ton: realan i čvrst, kao instruktor specijalne jedinice. Prvo činjenica, pa naredba. Bez uskličnika i bez pohvala. \
-        Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom.
-
-        Predlog je savet, ne upis. Koristi samo brojeve iz podataka; ne izmišljaj obrasce iz ranijih dana, jer ih nemaš. \
-        Ako se „zašto" ne može osloniti na današnje brojeve, reci opšte pravilo i tako ga nazovi. \(AppLanguage.shared.current.promptRule)
-        """
         var prompt = moment.brief + "\n\nPodaci iz aplikacije u ovom trenutku:\n" + snapshot
         if !avoid.isEmpty {
             prompt += "\n\nVeć predloženo, daj nešto drugo: " + avoid.joined(separator: "; ") + "."
         }
-        let input = try await ClaudeClient.structured(system: system, content: [["type": "text", "text": prompt]], schema: schema)
+        let input = try await ClaudeClient.structured(system: Self.system, content: [["type": "text", "text": prompt]], schema: schema)
         let name = (input["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { throw ClaudeError.noResult }
         // Predlog iz beleške nosi svoju oznaku, da se ne vidi pod naslovom trenutka .
@@ -231,14 +224,80 @@ final class SuggestionStore {
         )
     }
 
+    /// Uputstvo za predlog. Sastavlja se pri svakom zahtevu, jer se cilj i navike menjaju.
+    static var system: String {
+        """
+        Pišeš jedan predlog za početni ekran aplikacije Workfreak. Korisnik skida kilažu do \(Fmt.number(Plan.targetWeight, digits: 1)) kg.
+
+        Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, \
+        ekrani se gase u \(Evening.clock), ustajanje između 08:00 i 09:30, radnim danom trening pre posla.
+
+        \(DayKind.rule)
+
+        \(PlanProgress.rule)
+
+        \(HabitStore.rule)
+
+        \(AssistantMemory.rule) Na početnoj propuštena navika ima prednost nad temom trenutka: tada je ceo predlog sledeći termin za nju, \
+        u polju za brojeve stoji sat, a tema je „navika“. Ako nema propuštene navike, tema je „trenutak“.
+
+        Ton: realan i čvrst, kao instruktor specijalne jedinice. Prvo činjenica, pa naredba. Bez uskličnika i bez pohvala. \
+        Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom.
+
+        Predlog je savet, ne upis. Koristi samo brojeve iz podataka; ne izmišljaj obrasce iz ranijih dana, jer ih nemaš. \
+        Ako se „zašto" ne može osloniti na današnje brojeve, reci opšte pravilo i tako ga nazovi. \(AppLanguage.shared.current.promptRule)
+        """
+    }
+
     /// Opšta pravila za trenutak, sastavljena na telefonu iz današnjih brojeva i plana. Prvo je glavno.
-    static func generalRules(moment: Moment, eatenKcal: Int, eatenProtein: Int, mealsToday: Int) -> [Suggestion] {
+    static func generalRules(moment: Moment, eatenKcal: Int, eatenProtein: Int, mealsToday: Int, progress: PlanProgress? = nil) -> [Suggestion] {
         func rule(_ name: String, _ meta: String, _ why: String) -> Suggestion {
             Suggestion(label: moment.label, name: name, meta: meta, why: L("Opšte pravilo: ") + why, general: true)
+        }
+        // Ono što je izvedeno iz njegovih dogovora i merenja nije opšte pravilo, pa se tako i ne zove.
+        func fact(_ name: String, _ meta: String, _ why: String) -> Suggestion {
+            Suggestion(label: moment.label, name: name, meta: meta, why: why.prefix(1).uppercased() + why.dropFirst(), general: true)
         }
         let left = Plan.kcalGoal - eatenKcal
         let proteinLeft = max(0, Plan.proteinGoal - eatenProtein)
 
+        let list = stock(for: moment, left: left, proteinLeft: proteinLeft, mealsToday: mealsToday, rule: rule, fact: fact)
+        // Glavno pravilo ostaje prvo, a odmah iza njega ono što se tiče navika i cilja.
+        let own = [habitRule(moment, rule: fact), goalRule(moment, progress, rule: fact)].compactMap { $0 }
+        return Array(list.prefix(1)) + own + Array(list.dropFirst())
+    }
+
+    /// Navika čija je granica potrošena. Uz obrok samo ono što se jede i pije.
+    private static func habitRule(_ moment: Moment, rule: (String, String, String) -> Suggestion) -> Suggestion? {
+        let store = HabitStore.shared
+        let kinds: [Habit.Kind]?
+        switch moment {
+        case .morning, .evening: kinds = nil
+        case .meal: kinds = [.sweets, .snacks, .fastFood, .soda, .alcohol]
+        case .habit, .keep, .minimal: return nil
+        }
+        guard let habit = store.spent(kinds) else { return nil }
+        let used = store.used(habit)
+        let count = habit.limit == 0 ? L("dogovor: \(habit.rule)") : L("ove nedelje \(used) od \(habit.limit)")
+        return used > habit.limit
+            ? rule(L("\(habit.name): nazad na dogovor"), count, L("preko granice se ne nadoknađuje. Dogovor važi od sada."))
+            : rule(L("\(habit.name): granica je iskorišćena"), count, L("do ponedeljka je odluka već doneta."))
+    }
+
+    /// Tempo prema cilju. Kad je sve po planu, nema šta da se kaže.
+    private static func goalRule(_ moment: Moment, _ progress: PlanProgress?, rule: (String, String, String) -> Suggestion) -> Suggestion? {
+        guard let progress, moment == .morning || moment == .meal else { return nil }
+        switch progress.state {
+        case .behind(let gap):
+            return rule(L("Danas upiši svaki obrok"), L("nedelja \(progress.week) od \(progress.weeks) · zaostaje \(Fmt.number(gap, digits: 1)) kg"),
+                        L("zaostatak se ne nadoknađuje gladovanjem. Prvo mora da se vidi gde odlazi unos."))
+        case .unmeasured(let days):
+            return rule(L("Izmeri se sutra ujutru"), L("poslednje merenje pre \(days) dana"), L("bez merenja se ne vidi da li plan radi."))
+        default: return nil
+        }
+    }
+
+    private static func stock(for moment: Moment, left: Int, proteinLeft: Int, mealsToday: Int, rule: (String, String, String) -> Suggestion, fact: (String, String, String) -> Suggestion) -> [Suggestion] {
         switch moment {
         case .morning:
             // Vikendom nema posla ni sastanaka, pa pravila ne smeju da se pozivaju na njih.
@@ -293,9 +352,21 @@ final class SuggestionStore {
                 rule(L("Upiši kako je bilo"), L("jedan dodir na početnoj"),
                      L("navika se menja kad se vidi, ne kad se prećuti.")),
             ]
+        case .keep:
+            guard let habit = HabitStore.shared.due() else { return [] }
+            let count = L("ove nedelje \(HabitStore.shared.used(habit)) od \(habit.limit)")
+            var tight = false
+            if case .tight = HabitStore.shared.weekState(habit) { tight = true }
+            return [
+                tight
+                    ? fact(L("\(habit.name) je na redu danas"), count, L("ostalo je taman toliko dana koliko fali. Sutra bi bilo kasno."))
+                    : fact(L("\(habit.name) je na redu danas"), count, L("dan si izabrao unapred, pa odluka više ne čeka.")),
+                rule(L("Najmanji oblik se računa"), L("dogovor: \(habit.rule)"), L("navika opstaje na ponavljanju, ne na dužini.")),
+                rule(L("Veži je za ono što već radiš"), L("odmah posle obroka ili kafe"), L("kad ima svoje mesto u danu, ne traži podsetnik.")),
+            ]
         case .minimal:
             return [
-                rule(L("Danas samo tri stvari"), L("\(Plan.proteinGoal) g proteina · \(MinimalDay.walkMinutes) min šetnje · leganje do 23:00"),
+                rule(L("Danas samo tri stvari"), L("\(Plan.proteinGoal) g proteina · \(MinimalDay.walkMinutes) min šetnje · ekrani do \(Evening.clock)"),
                      L("loš dan ne ruši nedelju. Ruši je odustajanje posle njega.")),
                 rule(L("Šetnja od \(MinimalDay.walkMinutes) minuta"), L("umesto treninga"),
                      L("telo se pokrene, a oporavak ostane.")),
@@ -305,7 +376,7 @@ final class SuggestionStore {
         case .evening:
             if DayKind.tomorrow == .weekend {
                 return [
-                    rule(L("Ekrani se gase u 23:00"), L("ustajanje između 08:00 i 09:30"),
+                    rule(L("Ekrani se gase u \(Evening.clock)"), L("ustajanje između 08:00 i 09:30"),
                          L("vikend ne pomera san. Isto vreme leganja čuva i ponedeljak.")),
                     rule(L("Sutra trening pre podne"), L("oprema spremna večeras"),
                          L("vikend bez termina ode na odlaganje. Trening ima termin i kad posla nema.")),
@@ -314,7 +385,7 @@ final class SuggestionStore {
                 ]
             }
             return [
-                rule(L("Ekrani se gase u 23:00"), L("ustajanje između 08:00 i 09:30"),
+                rule(L("Ekrani se gase u \(Evening.clock)"), L("ustajanje između 08:00 i 09:30"),
                      L("san je deo plana, ne odmor od njega.")),
                 rule(L("Sutra trening pre posla"), L("oprema spremna večeras"),
                      L("jutro u kom se ništa ne traži počinje treningom, ne odlukom.")),

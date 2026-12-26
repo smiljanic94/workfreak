@@ -902,10 +902,10 @@ final class AssistantStore {
 
     private static func system(snapshot: String) -> String {
         """
-        Ti si asistent u aplikaciji Workfreak. Korisnik skida kilažu sa \(Fmt.number(Plan.startWeight, digits: 1)) na \(Fmt.number(Plan.targetWeight, digits: 1)) kg za \(Plan.weeks) nedelja i hoće da istraje.
+        Ti si asistent u aplikaciji Workfreak. Korisnik skida kilažu do \(Fmt.number(Plan.targetWeight, digits: 1)) kg i hoće da istraje.
 
         Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, 7000 koraka u prve dve nedelje pa 10000, \
-        četiri treninga snage i jedan kondicioni nedeljno, ekrani se gase u 23:00, \
+        četiri treninga snage i jedan kondicioni nedeljno, ekrani se gase u \(Evening.clock), \
         bez sprinta i skokova dok težina ne padne ispod \(Fmt.number(Plan.targetWeight, digits: 1)) kg.
 
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
@@ -913,7 +913,9 @@ final class AssistantStore {
 
         \(DayKind.rule)
 
-        \(HabitStore.rule) Kad kaže da hoće nešto da smanji ili prekine, dodaj to alatom dodaj_naviku. Kad kaže da se nešto od toga desilo ili nije, upiši alatom upisi_naviku.
+        \(PlanProgress.rule)
+
+        \(HabitStore.rule) Kad kaže da hoće nešto da smanji ili prekine, ili da nešto radi redovno, dodaj to alatom dodaj_naviku. Kad kaže da se nešto od toga desilo ili nije, upiši alatom upisi_naviku.
 
         \(AssistantMemory.rule) U razgovoru to reci najviše jednom, kad korisnik pita kako stoji, šta dalje ili o toj navici.
 
@@ -921,7 +923,7 @@ final class AssistantStore {
         Uz svaki predlog reci u jednoj rečenici zašto pomaže da istraje. Koristi brojeve iz podataka ispod; ne izmišljaj podatke koje nemaš.
 
         Celom aplikacijom upravljaš alatima: upisuješ, menjaš i brišeš obroke, biraš trening, upisuješ serije, menjaš vežbe, \
-        menjaš težinu, cilj i rok, vodiš navike koje menja, proglašavaš minimalni dan, uključuješ podsetnike i otvaraš stranice. Kad korisnik traži promenu, uradi je alatom odmah, bez pitanja za potvrdu ako je jasno šta hoće: \
+        menjaš težinu, cilj i rok, vodiš navike koje smanjuje ili održava, proglašavaš minimalni dan, uključuješ podsetnike i otvaraš stranice. Kad korisnik traži promenu, uradi je alatom odmah, bez pitanja za potvrdu ako je jasno šta hoće: \
         obrok i serije dobijaju karticu u razgovoru na kojoj korisnik sam ispravlja količinu ili briše, a ostale radnje se poništavaju. \
         Obroke i vežbe biraj po rednom broju iz podataka ispod. Posle radnje potvrdi u nekoliko reči šta se promenilo.
 
@@ -1039,14 +1041,16 @@ enum AssistantActions {
             "ciljna_tezina_kg": number("Ciljna težina"),
             "rok_nedelja": whole("Rok u nedeljama"),
         ], required: []),
-        tool("dodaj_naviku", "Dodaje naviku koju korisnik hoće da smanji ili prekine. Najviše tri odjednom.", [
+        tool("dodaj_naviku", "Dodaje naviku koju korisnik hoće da smanji ili prekine, ili da je održava (trening, setnja, leganje, istezanje, voda, povrce, priprema obroka). Najviše tri odjednom.", [
             "vrsta": text("Vrsta navike", options: habitKinds.map(\.0)),
             "naziv": text("Kratak naziv kad je konkretniji od vrste, na primer Pivo; obavezan za vrstu svoja"),
-            "najvise_nedeljno": whole("Koliko puta nedeljno sme da se desi, od 0 do 6. Izostavi ako korisnik nije rekao."),
+            "smer": text("Samo za vrstu svoja: da li naviku smanjuje ili održava", options: ["smanji", "odrzi"]),
+            "najvise_nedeljno": whole("Za naviku koju smanjuje: koliko puta nedeljno sme da se desi, od 0 do 6. Izostavi ako korisnik nije rekao."),
+            "najmanje_nedeljno": whole("Za naviku koju održava: koliko puta nedeljno treba da se uradi, od 1 do 7. Izostavi ako korisnik nije rekao."),
             "leganje_do": text("Samo za leganje, u obliku 23:30"),
-            "teski_dani": ["type": "array", "items": ["type": "integer"], "description": "Dani kad je najteže, 1 je ponedeljak; tada stiže podsetnik. Samo ako ih je korisnik naveo."],
+            "teski_dani": ["type": "array", "items": ["type": "integer"], "description": "Dani za podsetnik, 1 je ponedeljak: kad je najteže, ili kad želi da uradi naviku koju održava. Samo ako ih je korisnik naveo. Trening, šetnja i leganje nemaju podsetnik."],
         ], required: ["vrsta"]),
-        tool("upisi_naviku", "Upisuje da se navika desila ili nije.", [
+        tool("upisi_naviku", "Upisuje da se navika desila ili nije; kod navike koju održava, da je urađena ili nije.", [
             "broj": whole("Redni broj navike iz podataka, od 1"),
             "desilo_se": flag("Tačno ako se desilo, netačno ako nije"),
             "dan": text("Na koji dan se odnosi", options: ["danas", "juce"]),
@@ -1211,7 +1215,7 @@ enum AssistantActions {
 
         case "postavi_profil":
             // Pamti se tačno ono što je bilo sačuvano. Vrednost koju korisnik nikad nije uneo posle poništavanja opet nije sačuvana.
-            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein"]
+            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein"] + PlanProgress.keys
             let old = keys.map { defaults.object(forKey: $0) }
             if let value = input["tezina_kg"] as? NSNumber {
                 defaults.set(min(220, max(40, value.doubleValue)), forKey: "profile.weight")
@@ -1220,7 +1224,8 @@ enum AssistantActions {
             if let value = input["visina_cm"] as? NSNumber { defaults.set(min(210, max(140, value.intValue)), forKey: "profile.height") }
             if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(max(40, value.doubleValue), forKey: "profile.target") }
             if let value = input["rok_nedelja"] as? NSNumber { defaults.set(min(40, max(4, value.intValue)), forKey: "profile.weeks") }
-            if Plan.targetWeight > Plan.startWeight - 0.5 {
+            // Samo nova težina ne pomera cilj plana koji traje: tada je cilj dostignut.
+            if Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || !PlanProgress.isRunning {
                 defaults.set(max(40, Plan.startWeight - 0.5), forKey: "profile.target")
             }
             Plan.refresh()
@@ -1249,17 +1254,18 @@ enum AssistantActions {
             guard !store.isFull || before.contains(where: { $0.kind == kind && kind != .custom }) else {
                 return ActionOutcome(result: "Već ima tri navike. Pitaj koju da zameniš.")
             }
-            guard var habit = store.add(kind, title: name, limit: (input["najvise_nedeljno"] as? NSNumber)?.intValue) else {
+            let times = (input["najmanje_nedeljno"] ?? input["najvise_nedeljno"]) as? NSNumber
+            guard var habit = store.add(kind, title: name, limit: times?.intValue, side: input["smer"] as? String == "odrzi" ? .keep : .reduce) else {
                 return ActionOutcome(result: "Navika nije dodata.")
             }
             let old = before.first { $0.id == habit.id }
-            if let limit = input["najvise_nedeljno"] as? NSNumber { habit.limit = min(6, max(0, limit.intValue)) }
+            if let times { habit.limit = min(habit.limits.upperBound, max(habit.limits.lowerBound, times.intValue)) }
             if kind == .bed, let parts = (input["leganje_do"] as? String)?.split(separator: ":").compactMap({ Int($0) }), parts.count == 2 {
                 let minute = parts[0] * 60 + parts[1]
                 // Posle ponoći je i dalje isto veče.
                 habit.bedMinute = min(27 * 60, max(20 * 60, minute < 12 * 60 ? minute + 1440 : minute))
             }
-            if let days = input["teski_dani"] as? [NSNumber] {
+            if !habit.isAuto, let days = input["teski_dani"] as? [NSNumber] {
                 habit.riskDays = Array(Set(days.map(\.intValue).filter { (1...7).contains($0) })).sorted()
             }
             store.update(habit)
@@ -1274,13 +1280,13 @@ enum AssistantActions {
             let index = ClaudeClient.int(input["broj"]) - 1
             guard store.habits.indices.contains(index) else { return ActionOutcome(result: "Nema navike sa tim rednim brojem.") }
             let habit = store.habits[index]
-            guard !habit.isAuto else { return ActionOutcome(result: "Leganje se prati samo, iz Apple Health-a.") }
+            guard !habit.isAuto else { return ActionOutcome(result: "\(habit.name) se prati samo, iz Apple Health-a. Trening može i da se upiše kroz serije.") }
             let day = input["dan"] as? String == "juce" ? Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now : .now
             let old = store.answer(habit.id, on: day)
             let happened = input["desilo_se"] as? Bool ?? true
             store.setAnswer(habit.id, happened, on: day)
             let count = habit.limit > 0 ? L("ove nedelje \(store.used(habit)) od \(habit.limit)") : habit.rule
-            return ActionOutcome(card: "\(habit.name): " + (happened ? L("upisano") : L("nije se desilo")) + " · " + count, symbol: happened ? "circle.fill" : "checkmark.circle.fill", result: "Upisano. Ove nedelje \(store.used(habit)), dogovor je \(habit.rule).", undo: {
+            return ActionOutcome(card: "\(habit.name): " + (habit.isKeep ? (happened ? L("urađeno") : L("nije urađeno")) : (happened ? L("upisano") : L("nije se desilo"))) + " · " + count, symbol: happened == habit.isKeep ? "checkmark.circle.fill" : "circle.fill", result: "Upisano. Ove nedelje \(store.used(habit)), dogovor je \(habit.rule).", undo: {
                 store.setAnswer(habit.id, old, on: day)
             })
 
@@ -1397,7 +1403,8 @@ enum AssistantActions {
 
     private static let habitKinds: [(String, Habit.Kind)] = [
         ("alkohol", .alcohol), ("slatkisi", .sweets), ("grickanje", .snacks), ("brza_hrana", .fastFood),
-        ("cigarete", .smoking), ("sokovi", .soda), ("leganje", .bed), ("svoja", .custom),
+        ("cigarete", .smoking), ("sokovi", .soda), ("leganje", .bed),
+        ("trening", .training), ("setnja", .walk), ("istezanje", .stretch), ("voda", .water), ("povrce", .greens), ("priprema", .prep), ("svoja", .custom),
     ]
 
     private static func setReminders(_ on: Bool) {
@@ -1464,8 +1471,12 @@ enum AssistantContext {
         if let burn = health.today(.burn) {
             lines.append("Aktivna potrošnja danas: \(Fmt.number(burn)) kcal.")
         }
-        let weight = WeightSync.current(health: health.weightLatest, measuredAt: health.weightLatestDate)
-        lines.append("Trenutna težina: \(Fmt.number(weight, digits: 1)) kg.")
+        if let progress = PlanProgress.now(health: health.weightLatest, measuredAt: health.weightLatestDate) {
+            lines.append(progress.line)
+        } else {
+            let weight = WeightSync.current(health: health.weightLatest, measuredAt: health.weightLatestDate)
+            lines.append("Trenutna težina: \(Fmt.number(weight, digits: 1)) kg.")
+        }
         if let sleep = health.today(.sleep) {
             lines.append("San prošle noći: \(Fmt.number(sleep, digits: 1)) h.")
         }

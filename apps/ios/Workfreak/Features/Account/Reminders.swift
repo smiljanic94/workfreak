@@ -38,6 +38,37 @@ enum Reminders {
         await plan(mealsToday: lastMeals, weekReady: lastWeekReady)
     }
 
+    /// Na naviku je za taj dan odgovoreno na vidžetu: skini samo njen podsetnik. Ostatak rasporeda se ne dira,
+    /// jer se u pozadini ne zna da li je danas upisan obrok; ceo raspored se pravi iznova kad se aplikacija otvori.
+    static func drop(habit: String, on day: Date) async {
+        let center = UNUserNotificationCenter.current()
+        let store = HabitStore.shared
+        let met = store.habits.contains { $0.id.uuidString == habit && $0.isKeep && store.weekState($0) == .met }
+        let ids = await center.pendingNotificationRequests().filter { request in
+            guard request.identifier.hasPrefix(prefix), request.content.userInfo["habit"] as? String == habit,
+                  let date = request.content.userInfo["day"] as? Double
+            else { return false }
+            let moment = Date(timeIntervalSince1970: date)
+            // Ispunjen dogovor skida i ostale podsetnike za tu nedelju.
+            return Calendar.current.isDate(moment, inSameDayAs: day) || (met && HabitStore.weekStart(moment) == HabitStore.weekStart(day))
+        }.map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+
+    /// Odgovor je na vidžetu obrisan: vrati podsetnike te navike. Ispunjena nedelja ih je možda skinula za više dana,
+    /// pa se prave iznova za sve. Obrok i nedelja se ne diraju.
+    static func restore(habit: String) async {
+        guard isOn else { return }
+        let center = UNUserNotificationCenter.current()
+        let old = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) && $0.content.userInfo["habit"] as? String == habit }
+        center.removePendingNotificationRequests(withIdentifiers: old.map(\.identifier))
+        for item in schedule(now: .now, mealsToday: 1, weekReady: false, habits: HabitStore.shared) where item.habit?.uuidString == habit {
+            // U međuvremenu je možda stigao nov odgovor.
+            guard let id = item.habit, HabitStore.shared.answer(id, on: item.date) == nil else { continue }
+            try? await center.add(item.request)
+        }
+    }
+
     private static var lastMeals = 0
     private static var lastWeekReady = false
 
@@ -69,6 +100,8 @@ enum Reminders {
         let title: String
         let body: String
         var habit: UUID?
+        /// Navika koja se održava: na obaveštenju je samo dugme „Urađeno“.
+        var keep = false
 
         var request: UNNotificationRequest {
             let content = UNMutableNotificationContent()
@@ -76,7 +109,7 @@ enum Reminders {
             content.body = body
             content.sound = .default
             if let habit {
-                content.categoryIdentifier = "habit"
+                content.categoryIdentifier = keep ? "habit.keep" : "habit"
                 content.userInfo = ["habit": habit.uuidString, "day": date.timeIntervalSince1970]
             }
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
@@ -89,11 +122,11 @@ enum Reminders {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         var items: [Item] = []
-        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil) {
+        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil, keep: Bool = false) {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day), date > now
             else { return }
-            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit))
+            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit, keep: keep))
         }
 
         for offset in 0..<3 {
@@ -101,13 +134,19 @@ enum Reminders {
             if offset > 0 || mealsToday == 0 {
                 add("unos", offset, 15 * 60, L("Unos"), L("Danas još ništa nije upisano. Slikaj sledeći tanjir."))
             }
-            add("vece", offset, 22 * 60 + 30, L("Ekrani se gase u 23:00"), L("Zatvori dan i idi na spavanje. Sutra se plan nastavlja."))
+            add("vece", offset, Evening.reminder, L("Ekrani se gase u \(Evening.clock)"), L("Zatvori dan i idi na spavanje. Sutra se plan nastavlja."))
         }
         for habit in habits.habits where !habit.isAuto {
             for offset in 0..<7 {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: today), habit.riskDays.contains(HabitStore.isoWeekday(day)) else { continue }
                 // Na današnji dan je već odgovoreno: nema šta da se pita.
                 if habits.answer(habit.id, on: day) != nil { continue }
+                if habit.isKeep {
+                    // Dogovor za ovu nedelju je već ispunjen: podsetnik kreće tek od sledeće.
+                    if HabitStore.weekStart(day) == HabitStore.weekStart(now), habits.weekState(habit, at: now) == .met { continue }
+                    add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Danas je dan za to."), habit: habit.id, keep: true)
+                    continue
+                }
                 add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Kako stoji večeras?"), habit: habit.id)
             }
         }
@@ -242,6 +281,11 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
                 ],
                 intentIdentifiers: []
             ),
+            UNNotificationCategory(
+                identifier: "habit.keep",
+                actions: [UNNotificationAction(identifier: "habit.yes", title: L("Urađeno"))],
+                intentIdentifiers: []
+            ),
         ])
     }
 
@@ -260,8 +304,11 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         let happened = response.actionIdentifier == "habit.yes"
-        DispatchQueue.main.async {
-            HabitStore.shared.setAnswer(id, happened, on: Date(timeIntervalSince1970: day))
+        Task { @MainActor in
+            let date = Date(timeIntervalSince1970: day)
+            HabitStore.shared.setAnswer(id, happened, on: date)
+            // Aplikacija je možda pokrenuta samo zbog ovoga, pa se raspored neće sam napraviti iznova.
+            await Reminders.drop(habit: id.uuidString, on: date)
             completionHandler()
         }
     }
@@ -296,7 +343,7 @@ struct ReminderSync: View {
 
     private var key: String {
         let store = HabitStore.shared
-        let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.limit)\($0.title)\(String(describing: store.answer($0.id)))" }.joined()
+        let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.bedMinute)\($0.limit)\($0.title)\($0.isKeep ? store.used($0) : 0)\(String(describing: store.answer($0.id)))" }.joined()
         let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
         return "\(day)|\(meals.eatenToday.isEmpty)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }

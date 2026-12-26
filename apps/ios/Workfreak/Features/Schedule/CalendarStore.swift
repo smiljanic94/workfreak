@@ -1,6 +1,7 @@
 import EventKit
 import Foundation
 import Observation
+import WidgetKit
 
 /// Jedan događaj iz kalendara za danas.
 struct DayEvent: Identifiable {
@@ -35,6 +36,7 @@ final class CalendarStore {
     nonisolated init() {}
 
     func load(askIfNeeded: Bool) async {
+        defer { publish() }
         let current = EKEventStore.authorizationStatus(for: .event)
         if current == .notDetermined {
             guard askIfNeeded else {
@@ -68,14 +70,27 @@ final class CalendarStore {
         status = .ready
     }
 
-    /// Slobodni termini od sada do 23:00, duži od 45 minuta.
-    var freeSlots: [FreeSlot] {
+    /// Ostavlja vidžetu današnje slobodne termine: samo vremena, bez naziva. Bez dozvole ne ostavlja ništa.
+    private func publish() {
+        let glance = status == .ready ? SlotGlance(
+            day: Calendar.current.startOfDay(for: .now).timeIntervalSince1970,
+            slots: slots(after: .distantPast).map { .init(start: $0.start.timeIntervalSince1970, end: $0.end.timeIntervalSince1970) }
+        ) : nil
+        guard glance != GlanceStore.read(SlotGlance.self, SlotGlance.key) else { return }
+        GlanceStore.save(glance, SlotGlance.key)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.day)
+    }
+
+    /// Slobodni termini od sada do gašenja ekrana, najkasnije do 23:00, duži od 45 minuta.
+    var freeSlots: [FreeSlot] { slots(after: .now) }
+
+    private func slots(after now: Date) -> [FreeSlot] {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: Date.now)
         guard let open = calendar.date(byAdding: .hour, value: 8, to: dayStart),
-              let close = calendar.date(byAdding: .hour, value: 23, to: dayStart)
+              let close = calendar.date(byAdding: .minute, value: Evening.slotsEnd, to: dayStart)
         else { return [] }
-        var cursor = max(open, Date.now)
+        var cursor = max(open, now)
         var slots: [FreeSlot] = []
         for event in events where !event.allDay && event.end > cursor && event.start < close {
             if event.start.timeIntervalSince(cursor) >= 45 * 60 {
@@ -112,8 +127,8 @@ final class CalendarStore {
             : "Zauzeti termini danas: " + timed.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
         let free = freeSlots
         let open = free.isEmpty
-            ? "Do 23:00 danas više nema slobodnog termina dužeg od 45 minuta."
-            : "Slobodno danas do 23:00: " + free.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
+            ? "Do \(Habit.clock(Evening.slotsEnd)) danas više nema slobodnog termina dužeg od 45 minuta."
+            : "Slobodno danas do \(Habit.clock(Evening.slotsEnd)): " + free.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
         return busy + " " + open + " Sutrašnji raspored nije poznat."
     }
 }

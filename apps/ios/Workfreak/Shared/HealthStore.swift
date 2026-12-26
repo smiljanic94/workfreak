@@ -112,12 +112,14 @@ final class HealthStore {
         let hrv = await quietly { try await self.latest(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli)) }
         let vo2 = await quietly { try await self.latest(.vo2Max, unit: HKUnit(from: "ml/kg*min")) }
 
-        let trained = await quietly { try await self.workoutDaysValue() }
+        // Četiri nedelje za navike; ostatak aplikacije gleda dve.
+        let trained = await quietly { try await self.workoutDaysValue(28) }
         HabitStore.shared.bedtimes = await quietly { try await self.bedtimesValue() } ?? [:]
 
         history = next
         series = next.mapValues { Array($0.suffix(7)) }
-        workoutDays = trained ?? []
+        let twoWeeks = recentDays().first ?? .distantPast
+        workoutDays = (trained ?? []).filter { $0 >= twoWeeks }
         workoutEnergyToday = workout ?? nil
         workoutsToday = workouts ?? []
         workoutsReadable = readable ?? false
@@ -125,7 +127,71 @@ final class HealthStore {
         weightLatestDate = (weight ?? nil)?.date
         hrvLatest = hrv ?? nil
         vo2MaxLatest = vo2 ?? nil
+        HabitStore.shared.adopt(workouts: readable == true ? trained : nil)
+        await loadWalks()
         status = .loaded
+    }
+
+    /// Dani pre jučerašnjeg, pročitani jednom dnevno. Juče se čita svaki put, jer šetnja sa sata može da stigne kasnije.
+    @ObservationIgnored private var pastWalks: (today: Date, days: Set<Date>)?
+
+    /// Šetnje se čitaju samo kad je korisnik šetnju izabrao kao naviku.
+    @MainActor
+    func loadWalks() async {
+        guard HabitStore.shared.habits.contains(where: { $0.kind == .walk }), HKHealthStore.isHealthDataAvailable() else { return }
+        let today = calendar.startOfDay(for: .now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        if let past = pastWalks, past.today == today {
+            let now = await quietly { try await self.walkDaysValue(from: yesterday) }
+            guard let now else { return }
+            HabitStore.shared.adopt(walks: past.days.union(now.days))
+            return
+        }
+        guard let from = calendar.date(byAdding: .day, value: -27, to: today),
+              let found = await quietly({ try await self.walkDaysValue(from: from) }) else { return }
+        // Bez ijednog koraka za četiri nedelje: čitanje verovatno nije dozvoljeno.
+        guard found.seen else { return HabitStore.shared.adopt(walks: nil) }
+        pastWalks = (today, found.days.filter { $0 < yesterday })
+        HabitStore.shared.adopt(walks: found.days)
+    }
+
+    private func walkDaysValue(from: Date) async throws -> (days: Set<Date>, seen: Bool) {
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: .now)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.stepCount), predicate: predicate),
+            options: .cumulativeSum,
+            anchorDate: from,
+            intervalComponents: DateComponents(minute: 5)
+        )
+        let steps = try await descriptor.result(for: store).statistics().compactMap { item in
+            item.sumQuantity().map { (start: item.startDate, steps: $0.doubleValue(for: .count())) }
+        }
+        return (Self.walks(steps).reduce(into: Set<Date>()) { $0.insert(calendar.startOfDay(for: $1)) }, !steps.isEmpty)
+    }
+
+    /// Počeci šetnji od bar 20 minuta, iz koraka po pet minuta. Šetnja je najmanje četiri takva polja zaredom sa po 200 koraka
+    /// i 1.500 ukupno. Toliko ima i spora šetnja, a kretanje po stanu nema.
+    static func walks(_ steps: [(start: Date, steps: Double)]) -> [Date] {
+        var result: [Date] = []
+        var begin: Date?, last = Date.distantPast, count = 0, total = 0.0
+        func close() {
+            if let begin, count >= 4, total >= 1500 { result.append(begin) }
+            begin = nil
+            count = 0
+            total = 0
+        }
+        for item in steps.sorted(by: { $0.start < $1.start }) {
+            guard item.steps >= 200 else { close(); continue }
+            if begin == nil || item.start.timeIntervalSince(last) > 301 {
+                close()
+                begin = item.start
+            }
+            last = item.start
+            count += 1
+            total += item.steps
+        }
+        close()
+        return result
     }
 
     /// Večeri u poslednje četiri nedelje i kada je korisnik tada zaspao. Leganje posle ponoći pripada prethodnoj večeri.
@@ -150,8 +216,8 @@ final class HealthStore {
         return result
     }
 
-    private func workoutDaysValue() async throws -> Set<Date> {
-        guard let from = recentDays().first else { return [] }
+    private func workoutDaysValue(_ count: Int = 14) async throws -> Set<Date> {
+        guard let from = calendar.date(byAdding: .day, value: 1 - count, to: calendar.startOfDay(for: .now)) else { return [] }
         let predicate = HKQuery.predicateForSamples(withStart: from, end: .now, options: .strictStartDate)
         let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
         return Set(try await descriptor.result(for: store).map { calendar.startOfDay(for: $0.startDate) })

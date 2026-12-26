@@ -67,7 +67,8 @@ struct TodayView: View {
     @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
     @Environment(\.scenePhase) private var scenePhase
     /// Izbor navika; `habitFocus` je ona koja se odmah otvara za izmenu.
-    @State private var showHabits = false
+    /// Drži ga ljuska, da dodir na vidžet može da skloni otvoren list.
+    @Binding var showHabits: Bool
     @State private var habitFocus: UUID?
     /// Nedelja čiji je pregled zatvoren.
     @AppStorage("week.review.closed") private var closedReview = 0.0
@@ -147,6 +148,12 @@ struct TodayView: View {
             .preferredColorScheme(.light)
         }
         .task(id: suggestionKey) { await loadSuggestion() }
+        // Trening upisan u aplikaciji računa se kao i onaj sa sata.
+        .onChange(of: Set(logs.filter { $0.setsDone > 0 }.map(\.day)), initial: true) { _, days in HabitStore.shared.adopt(logged: days) }
+        // Šetnja je tek izabrana kao navika: broj ne čeka sledeći dolazak u aplikaciju.
+        .onChange(of: HabitStore.shared.habits.contains { $0.kind == .walk }) { _, on in
+            if on { Task { await health.loadWalks() } }
+        }
         // Povratak u aplikaciju: ako predlog ranije nije stigao, pokušava ponovo.
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -707,7 +714,7 @@ struct TodayView: View {
                         Image(systemName: "plus")
                             .font(.system(size: 15, weight: .bold))
                         if habits.isEmpty {
-                            Text(L("Navika koju menjaš"))
+                            Text(L("Dodaj naviku"))
                                 .font(.system(size: 14, weight: .bold))
                         }
                     }
@@ -755,8 +762,10 @@ struct TodayView: View {
         let day = Calendar.current.startOfDay(for: Date.now).timeIntervalSince1970
         // Nova beleška ili započet trening menjaju ono što asistent ima da kaže, pa traže nov predlog.
         let today = Calendar.current.startOfDay(for: Date.now)
+        // I svaka promena cilja ili dogovora oko navika: predlog mora da važi za ono što korisnik sada hoće.
+        let goal = "\(Plan.targetWeight)/\(Plan.weeks)/\(PlanProgress.began?.timeIntervalSince1970 ?? 0)"
         let trained = !health.workoutsToday.isEmpty || logs.contains { $0.day == today && $0.setsDone > 0 }
-        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\(HabitStore.shared.atRisk()?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)"
+        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(goal)"
     }
 
     private var snapshot: String {
@@ -770,7 +779,8 @@ struct TodayView: View {
             moment: moment,
             eatenKcal: today.totalKcal,
             eatenProtein: today.totalProtein,
-            mealsToday: today.count
+            mealsToday: today.count,
+            progress: PlanProgress.now(health: health.weightLatest, measuredAt: health.weightLatestDate)
         )
     }
 
@@ -817,6 +827,9 @@ struct TodayView: View {
                 DetailStat(label: L("Niz"), value: L("\(HabitStore.shared.streak(habit)) d.")),
                 DetailStat(label: left >= 0 ? L("Ostaje") : L("Preko cilja"), value: leftText),
             ]
+        case .keep:
+            guard let habit = HabitStore.shared.due() else { return [] }
+            return HabitStore.shared.weekStats(habit)
         case .minimal:
             return [
                 DetailStat(label: L("Zašto"), value: minimalReason.map(MinimalDay.text) ?? "–"),

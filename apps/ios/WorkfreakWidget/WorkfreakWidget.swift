@@ -4,12 +4,21 @@ import WidgetKit
 @main
 struct WorkfreakWidgets: WidgetBundle {
     init() {
-        // Jezik je onaj iz aplikacije; dok ga nema, važi jezik telefona.
-        AppLanguage.shared.chosen = DaySnapshot.read().flatMap { AppLang(rawValue: $0.language) }
+        WidgetLanguage.follow()
     }
 
     var body: some Widget {
         IntakeWidget()
+        HabitsWidget()
+        TrainingWidget()
+        DayWidget()
+    }
+}
+
+/// Jezik je onaj iz aplikacije; dok ga nema, važi jezik telefona.
+enum WidgetLanguage {
+    static func follow() {
+        AppLanguage.shared.chosen = DaySnapshot.read().flatMap { AppLang(rawValue: $0.language) }
     }
 }
 
@@ -32,9 +41,9 @@ struct IntakeProvider: TimelineProvider {
 
     /// Aplikacija osvežava vidžet kad se unos promeni; sam od sebe se menja samo u ponoć.
     func getTimeline(in context: Context, completion: @escaping (Timeline<IntakeEntry>) -> Void) {
-        AppLanguage.shared.chosen = DaySnapshot.read().flatMap { AppLang(rawValue: $0.language) }
+        WidgetLanguage.follow()
         let now = Date.now
-        let midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now)) ?? now.addingTimeInterval(86400)
+        let midnight = now.nextMidnight
         completion(Timeline(entries: [
             IntakeEntry(date: now, day: current(now)),
             IntakeEntry(date: midnight, day: current(midnight)),
@@ -49,7 +58,7 @@ struct IntakeProvider: TimelineProvider {
 /// Koliko je kalorija i proteina ostalo za danas: na zaključanom i na početnom ekranu.
 struct IntakeWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "me.workfreak.app.unos", provider: IntakeProvider()) { entry in
+        StaticConfiguration(kind: WidgetKind.intake, provider: IntakeProvider()) { entry in
             IntakeWidgetView(day: entry.day)
         }
         .configurationDisplayName(L("Ostaje za danas"))
@@ -58,25 +67,30 @@ struct IntakeWidget: Widget {
     }
 }
 
+extension DaySnapshot {
+    /// Preko cilja piše sa plusom, da se ne pročita kao ostatak.
+    var leftText: String { isEmpty ? "–" : left >= 0 ? Fmt.number(left) : "+" + Fmt.number(-left) }
+
+    var proteinText: String { isEmpty ? "– g" : "\(proteinLeft) g" }
+
+    var spoken: String {
+        guard !isEmpty else { return L("Još nema podataka.") }
+        let kcal = left >= 0 ? L("ostaje \(leftText) kcal") : L("preko cilja \(Fmt.number(-left)) kcal")
+        return kcal + ", " + L("proteina još \(proteinLeft) g")
+    }
+}
+
 struct IntakeWidgetView: View {
     let day: DaySnapshot
     @Environment(\.widgetFamily) private var family
 
-    /// Preko cilja piše sa plusom, da se ne pročita kao ostatak.
-    private var left: String { day.isEmpty ? "–" : day.left >= 0 ? Fmt.number(day.left) : "+" + Fmt.number(-day.left) }
-
-    private var protein: String { day.isEmpty ? "– g" : "\(day.proteinLeft) g" }
-
-    private var spoken: String {
-        guard !day.isEmpty else { return L("Još nema podataka.") }
-        let kcal = day.left >= 0 ? L("ostaje \(left) kcal") : L("preko cilja \(Fmt.number(-day.left)) kcal")
-        return kcal + ", " + L("proteina još \(day.proteinLeft) g")
-    }
+    private var left: String { day.leftText }
+    private var protein: String { day.proteinText }
 
     var body: some View {
         content
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            .accessibilityLabel(day.spoken)
     }
 
     @ViewBuilder

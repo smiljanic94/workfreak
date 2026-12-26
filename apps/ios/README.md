@@ -23,7 +23,7 @@ Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfi
 - `Workfreak/Shared`: Health, Keychain, swipes and anything else several screens use
 - `Common`: code the iPhone app and the watch app both compile, such as the training plan, exercise figures and colors
 - `WorkfreakWatch`: the Apple Watch app
-- `WorkfreakWidget`: the Home Screen and Lock Screen widget
+- `WorkfreakWidget`: the Home Screen and Lock Screen widgets
 
 Swift files placed in these folders show up in Xcode without editing the project.
 
@@ -35,9 +35,16 @@ The Account screen exports everything to `workfreak.json`, without the API key a
 
 Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on the website.
 
-## Widget
+## Widgets
 
-The widget shows the calories and protein left for today. The app writes daily totals to the App Group `group.me.workfreak.app` and reloads the widget when they change. The first build on a device registers that group with your signing team.
+- Intake: calories and protein left for today, on the Home Screen and the Lock Screen
+- Habits: this week, plus a button for today's answer
+- Training: sets done and the next exercise
+- Day: intake, the next free slot, and shortcuts to the camera, training and the assistant
+
+The app writes small summaries to the App Group `group.me.workfreak.app` (`Common/DaySnapshot.swift`, `Common/Glances.swift`) and reloads only the widget whose data changed. The group also holds habit names, this week's answers and last night's bedtime. Calendar data in it is start and end times, never titles. The first build on a device registers that group with your signing team.
+
+A tap on a habit runs `HabitTapIntent` in the app's process, in the background, so the app can also cancel that evening's reminder. Shortcuts open the app through `workfreak://` links, listed in `AppLink`.
 
 ## Apple Watch
 

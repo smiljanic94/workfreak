@@ -57,9 +57,11 @@ struct WeekReview: Equatable {
 
         // Trening: Health i ono što je upisano u aplikaciji, bez duplog brojanja istog dana.
         let trained = health.workoutDays.union(logs.filter { $0.setsDone > 0 }.map(\.day)).filter(inWeek).count
+        // Ko je trening izabrao kao naviku, ima svoj dogovor; ostali četiri nedeljno.
+        let trainingGoal = HabitStore.shared.habits.first { $0.kind == .training }?.limit ?? 4
         if trained > 0 || health.workoutsReadable {
-            items.append(Item(symbol: "dumbbell", label: L("Trening"), value: L("\(trained) d."), good: trained >= 4))
-            if trained < 4 {
+            items.append(Item(symbol: "dumbbell", label: L("Trening"), value: L("\(trained) d."), good: trained >= trainingGoal))
+            if trained < trainingGoal {
                 gaps.append((trained < 2 ? 2.8 : 1.8, L("Zakaži jedan trening više, odmah za prvi slobodan dan.")))
             }
         }
@@ -78,7 +80,17 @@ struct WeekReview: Equatable {
         }
 
         // Navike: računaju se samo one gde se za nedelju nešto zna.
-        for habit in HabitStore.shared.habits {
+        for habit in HabitStore.shared.habits where habit.kind != .training {
+            if habit.isKeep {
+                let store = HabitStore.shared
+                let used = store.used(habit, through: calendar.date(byAdding: .day, value: 6, to: start) ?? start)
+                // Nedelja u kojoj je navika tek dodata ne računa se protiv korisnika.
+                guard store.isKnown(habit), used >= habit.limit || habit.isAuto || habit.start <= start else { continue }
+                items.append(Item(symbol: habit.symbol, label: habit.name, value: "\(used) / \(habit.limit)", good: used >= habit.limit))
+                let missing = habit.limit - used
+                if missing > 0 { gaps.append((1.4 + Double(missing) * 0.3, L("\(habit.name): izaberi dane unapred, \(habit.rule)."))) }
+                continue
+            }
             let marks = (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }.map { HabitStore.shared.mark(habit, on: $0) }
             let known = marks.filter { $0 != .none }.count
             guard known >= 3 else { continue }
