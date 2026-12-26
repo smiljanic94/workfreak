@@ -210,7 +210,7 @@ struct OnboardingView: View {
             .padding(.vertical, 6)
             .accessibilityHidden(true)
 
-            permission("heart.fill", Theme.peach, "Apple Health", L("Koraci, potrošnja, težina, san i puls stižu sami, bez kucanja. Aplikacija ih samo čita."), onLabel: L("Gotovo"), access: healthAccess) {
+            permission("heart.fill", Theme.peach, "Apple Health", L("Koraci, potrošnja, težina, san i puls stižu sami, bez kucanja. iPhone samo čita, a sat upisuje trening."), onLabel: L("Gotovo"), access: healthAccess) {
                 asking = "health"
                 await health.load()
                 asking = nil

@@ -29,7 +29,7 @@ export const en: Dict = {
   },
   facts: {
     phone: { title: "For iPhone", text: "iOS 17 and later" },
-    health: { title: "Apple Health", text: "reads only, writes nothing" },
+    health: { title: "Apple Health", text: "the phone only reads, the watch saves workouts" },
     account: {
       title: "No account",
       text: "only the assistant needs an invite code",

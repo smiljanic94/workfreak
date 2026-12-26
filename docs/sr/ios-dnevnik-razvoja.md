@@ -10,7 +10,7 @@ Beleške o tome šta je napravljeno i zašto, korak po korak. Pokretanje i pode�
 - **Danas:** gornja kartica, četiri kockice i panel sa detaljima za sedam dana. Svi brojevi stižu iz Apple Health-a.
 - **Raspored, Obrok, Trening:** samo naslov i napomena da stižu. Narandžasto dugme za sada prikazuje poruku.
 
-Šta aplikacija čita iz Apple Health-a: korake, aktivnu potrošnju, treninge, težinu, puls u mirovanju, HRV, kardio kondiciju i san. Ništa ne upisuje i ništa ne šalje van telefona.
+Šta aplikacija čita iz Apple Health-a: korake, aktivnu potrošnju, treninge, težinu, puls u mirovanju, HRV, kardio kondiciju i san. Telefon ništa ne upisuje u Health, a sat upisuje završen trening. Sirovi podaci ostaju na telefonu, a asistent dobija samo izračunate brojeve.
 
 Stanje 25. decembra 2026: projekat se prevodi u Xcode-u 27.3 bez grešaka i radi u simulatoru (iPhone 18 Pro, iOS 27.3). Team za potpisivanje je podešen. Aplikacija je pokrenuta i na telefonu. Brojevi iz Apple Health-a još nisu upoređeni sa aplikacijom Health.
 
