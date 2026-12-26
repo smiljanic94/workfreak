@@ -2,106 +2,104 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { Dict } from "../i18n";
+import { fill, type Lang } from "../i18n/langs";
 import { figures, type FigureName } from "./figures";
 import { Icon } from "./Icon";
 
+type Words = Dict["training"]["demo"];
 type Exercise = {
-  name: string;
+  /** Naziv vežbe u prevodima je pod istim imenom kao figura. */
   figure: FigureName;
   plan: string;
   load: string;
   sets: number;
-  gear: string;
+  gear: "rack" | "barbell" | "hexbar" | "bench" | "dumbbells";
 };
-type Slot = { options: [Exercise, Exercise]; why: string };
+type Slot = {
+  options: [Exercise, Exercise];
+  why: "whySquat" | "whyDeadlift" | "whyLunge";
+};
 
 // Vežbe, zamene i razlozi su iz plana „Donji deo" u aplikaciji.
 const slots: Slot[] = [
   {
     options: [
+      { figure: "squat", plan: "4 × 5", load: "100 kg", sets: 4, gear: "rack" },
       {
-        name: "Čučanj sa šipkom",
-        figure: "squat",
-        plan: "4 × 5",
-        load: "100 kg",
-        sets: 4,
-        gear: "šipka i stalak",
-      },
-      {
-        name: "Prednji čučanj",
         figure: "frontsquat",
         plan: "4 × 8",
         load: "70 kg",
         sets: 4,
-        gear: "šipka i stalak",
+        gear: "rack",
       },
     ],
-    why: "Isti pokret, a manje opterećuje donja leđa pred mrtvo dizanje.",
+    why: "whySquat",
   },
   {
     options: [
       {
-        name: "Rumunsko mrtvo dizanje",
         figure: "rdl",
         plan: "4 × 6–8",
         load: "90 kg",
         sets: 4,
-        gear: "šipka",
+        gear: "barbell",
       },
       {
-        name: "Mrtvo dizanje, trap šipka",
         figure: "trapbar",
         plan: "4 × 5",
         load: "120 kg",
         sets: 4,
-        gear: "trap šipka",
+        gear: "hexbar",
       },
     ],
-    why: "Isti zadnji lanac, a lakši položaj za leđa.",
+    why: "whyDeadlift",
   },
   {
     options: [
       {
-        name: "Bugarski čučanj",
         figure: "bulgarian",
         plan: "3 × 8",
         load: "2 × 16 kg",
         sets: 3,
-        gear: "bučice i klupa",
+        gear: "bench",
       },
       {
-        name: "Hodajući iskoraci",
         figure: "lunge",
         plan: "3 × 12",
         load: "2 × 14 kg",
         sets: 3,
-        gear: "bučice",
+        gear: "dumbbells",
       },
     ],
-    why: "Noga i dalje radi sama, a ne treba ti klupa.",
+    why: "whyLunge",
   },
 ];
 
-export function TrainingDemo() {
+export function TrainingDemo({ lang, t }: { lang: Lang; t: Words }) {
   const [active, setActive] = useState(0);
   const [swapped, setSwapped] = useState([false, false, false]);
   const [done, setDone] = useState([2, 0, 0]);
   const slot = slots[active];
   const isSwapped = swapped[active];
   const exercise = slot.options[isSwapped ? 1 : 0];
+  const swapName = t[slot.options[1].figure];
   const update = <T,>(list: T[], value: T) =>
     list.map((old, i) => (i === active ? value : old));
 
   return (
     <div className="training">
       <div className="stage">
-        <Figure name={exercise.figure} label={exercise.name} />
-        <strong>{exercise.name}</strong>
-        <span>{exercise.gear}</span>
+        <Figure
+          name={exercise.figure}
+          label={fill(t.animation, t[exercise.figure])}
+        />
+        <strong>{t[exercise.figure]}</strong>
+        <span>{t[exercise.gear]}</span>
       </div>
 
       <div className="training-side">
-        <div className="training-tabs" role="group" aria-label="Vežbe">
+        <div className="training-tabs" role="group" aria-label={t.exercises}>
           {slots.map((s, i) => {
             const e = s.options[swapped[i] ? 1 : 0];
             return (
@@ -111,10 +109,8 @@ export function TrainingDemo() {
                 aria-pressed={i === active}
                 onClick={() => setActive(i)}
               >
-                <strong>{e.name}</strong>
-                <span>
-                  {done[i]} od {e.sets}
-                </span>
+                <strong>{t[e.figure]}</strong>
+                <span>{fill(t.progress, done[i], e.sets)}</span>
               </button>
             );
           })}
@@ -125,9 +121,9 @@ export function TrainingDemo() {
             <strong className="big">
               {exercise.plan} · {exercise.load}
             </strong>
-            <span className="muted">plan za danas</span>
+            <span className="muted">{t.plan}</span>
           </div>
-          <div className="sets" role="group" aria-label="Urađene serije">
+          <div className="sets" role="group" aria-label={t.sets}>
             {Array.from({ length: exercise.sets }, (_, i) => {
               const on = i < done[active];
               return (
@@ -135,7 +131,7 @@ export function TrainingDemo() {
                   key={i}
                   type="button"
                   aria-pressed={on}
-                  aria-label={`Serija ${i + 1}`}
+                  aria-label={fill(t.set, i + 1)}
                   onClick={() =>
                     setDone(
                       update(done, on && i === done[active] - 1 ? i : i + 1)
@@ -153,12 +149,17 @@ export function TrainingDemo() {
             onClick={() => setSwapped(update(swapped, !isSwapped))}
           >
             <Icon name="swap" size={20} stroke={2.2} />
-            {isSwapped ? "Vrati vežbu iz plana" : "Sprava je zauzeta"}
+            {isSwapped ? t.restore : t.busy}
           </button>
           <p className="swap-why">
             {isSwapped
-              ? slot.why
-              : `Zamena: ${slot.options[1].name.toLowerCase()}, ${slot.options[1].gear}.`}
+              ? t[slot.why]
+              : fill(
+                  t.swap,
+                  // Nemačke imenice i usred rečenice imaju veliko slovo.
+                  lang === "de" ? swapName : swapName.toLowerCase(),
+                  t[slot.options[1].gear]
+                )}
           </p>
         </div>
       </div>
@@ -188,7 +189,7 @@ function Figure({ name, label }: { name: FigureName; label: string }) {
       className="figure"
       viewBox="30 28 140 138"
       role="img"
-      aria-label={`Animacija: ${label}`}
+      aria-label={label}
       dangerouslySetInnerHTML={{ __html: figures[name] }}
     />
   );

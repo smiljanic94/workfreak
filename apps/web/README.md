@@ -1,8 +1,14 @@
 # Workfreak web
 
-The landing page at workfreak.me. Next.js, one static page in Serbian, with no backend of its own.
+The landing page at workfreak.me. Next.js, one static page in five languages, with no backend of its own.
 
 The email form posts to the server in `server/`. Set `NEXT_PUBLIC_SERVER_URL` to its address, for example in `.env.local`. Without it the page shows no form.
+
+## Languages
+
+Serbian is at `/`, the others at `/en`, `/de`, `/es` and `/fr`, the same languages as the iPhone app. The texts are in `app/i18n`. `sr.ts` is the source: when you change a text there, change it in the other four files too. The build fails if a language misses a text, but it cannot tell that a translation is out of date.
+
+For a new language, add it to `app/i18n/langs.ts`, `app/i18n/index.ts` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.
 
 The demos run in the browser on made-up numbers and never call the assistant. Colors, icons and exercise figures match the iPhone app: colors live in `app/globals.css` and `Theme.swift`, figures in `app/components/figures.ts` and `FigureData.swift`. Advertise only what the iPhone app already does.
 

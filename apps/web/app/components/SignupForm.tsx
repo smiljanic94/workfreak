@@ -2,12 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 
+import type { Dict } from "../i18n";
 import { serverUrl } from "./serverUrl";
 
-const failed = "Prijava nije poslata. Proveri vezu i pokušaj ponovo.";
-
 /** Prijava za rani pristup, dok aplikacije nema na App Store-u. Email ide pravo na server, bez posrednika. */
-export function SignupForm({ id }: { id: string }) {
+export function SignupForm({ id, t }: { id: string; t: Dict["signup"] }) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
@@ -28,10 +27,16 @@ export function SignupForm({ id }: { id: string }) {
         setState("done");
         return;
       }
-      const body = await response.json().catch(() => null);
-      setError(body?.error?.message ?? failed);
+      // Server poruke piše na srpskom, pa se ovde bira tekst po kodu odgovora.
+      setError(
+        response.status === 400
+          ? t.badEmail
+          : response.status === 429
+            ? t.tooMany
+            : t.failed
+      );
     } catch {
-      setError(failed);
+      setError(t.failed);
     }
     setState("idle");
   }
@@ -39,7 +44,7 @@ export function SignupForm({ id }: { id: string }) {
   if (state === "done") {
     return (
       <p className="signup-done" role="status">
-        Upisano. Poziv za rani pristup stiže na tvoj email.
+        {t.done}
       </p>
     );
   }
@@ -47,7 +52,7 @@ export function SignupForm({ id }: { id: string }) {
   // `post` čuva email van adrese stranice ako neko pošalje formular pre nego što se skripta učita.
   return (
     <form className="signup" method="post" onSubmit={submit}>
-      <label htmlFor={id}>Ostavi email za rani pristup</label>
+      <label htmlFor={id}>{t.label}</label>
       <div className="signup-row">
         <input
           id={id}
@@ -56,17 +61,16 @@ export function SignupForm({ id }: { id: string }) {
           required
           maxLength={254}
           autoComplete="email"
-          placeholder="ime@primer.rs"
+          placeholder={t.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-note`}
         />
         <button type="submit" className="button" disabled={state === "sending"}>
-          {state === "sending" ? "Šaljem…" : "Prijavi me"}
+          {state === "sending" ? t.sending : t.submit}
         </button>
       </div>
       <p id={`${id}-note`} className="note" role={error ? "alert" : undefined}>
-        {error ||
-          "Aplikacija je besplatna, za iPhone, i uskoro stiže na App Store. Email koristimo samo za poziv i brišemo ga na zahtev."}
+        {error || t.note}
       </p>
     </form>
   );

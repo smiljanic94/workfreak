@@ -2,182 +2,100 @@
 
 import { useState, type CSSProperties } from "react";
 
-import { dec } from "./format";
+import type { Dict } from "../i18n";
+import { fill, type Lang } from "../i18n/langs";
+import { numbers } from "./format";
 import { Icon, type IconName } from "./Icon";
 import { KcalBar } from "./KcalBar";
 
+type Key = keyof Dict["today"]["details"];
+
+/** Izgled i podaci po danima. Tekst, zbirovi i proseci su u prevodima i slažu se sa ovom nedeljom. */
 type Detail = {
-  title: string;
   icon: IconName;
   tint: string;
-  value: string;
-  chip: string;
   week: number[];
-  show: (v: number) => string;
+  /** Kako se piše broj iznad stubića: ceo, sa decimalom ili u hiljadama. */
+  unit: "whole" | "tenth" | "thousand";
   floor?: number;
-  stats: [string, string][];
-  note: string;
 };
 
-const thousands = (v: number) => dec(v / 1000);
-const days = ["P", "S", "N", "P", "U", "S", "Č"];
-
-// Brojevi su izmišljeni, ali se međusobno slažu: proseci i zbirovi su izračunati iz nedelje.
-const details = {
+const details: Record<Key, Detail> = {
   kcal: {
-    title: "Kalorije",
     icon: "flame",
     tint: "var(--peach)",
-    value: "1.030",
-    chip: "ostaje 1.170",
     week: [2150, 2280, 2090, 2500, 2210, 2180, 1030],
-    show: thousands,
-    stats: [
-      ["Prosek 6 dana", "2.235"],
-      ["Cilj", "2.200"],
-      ["U cilju", "3 od 6"],
-    ],
-    note: "Prosek je 35 kcal iznad cilja. Večera po planu to rešava.",
+    unit: "thousand",
   },
   protein: {
-    title: "Proteini",
     icon: "egg",
     tint: "var(--peach)",
-    value: "84 g",
-    chip: "fali 76 g",
     week: [148, 136, 157, 128, 152, 161, 84],
-    show: String,
-    stats: [
-      ["Prosek 6 dana", "147 g"],
-      ["Cilj", "160 g"],
-      ["Iznad 150 g", "3 od 6"],
-    ],
-    note: "Ručak i večera sa po 38 g zatvaraju dan.",
+    unit: "whole",
   },
   steps: {
-    title: "Koraci",
     icon: "steps",
     tint: "var(--peach)",
-    value: "6.420",
-    chip: "cilj 7.000",
     week: [5200, 7400, 6100, 8300, 4900, 7100, 6420],
-    show: thousands,
-    stats: [
-      ["Prosek", "6.489"],
-      ["Dana sa ciljem", "3 od 7"],
-      ["Fali danas", "580"],
-    ],
-    note: "Šest minuta hoda zatvara dan.",
+    unit: "thousand",
   },
   weight: {
-    title: "Težina",
     icon: "scale",
     tint: "var(--sky)",
-    value: "84,6 kg",
-    chip: "−0,7 kg za 7 dana",
     week: [85.3, 85.2, 85.4, 85.1, 84.9, 84.8, 84.6],
-    show: (v) => dec(v),
+    unit: "tenth",
     floor: 84,
-    stats: [
-      ["Prosek 7 dana", "85,0"],
-      ["Cilj", "80,0"],
-      ["Start", "86,0"],
-    ],
-    note: "Gledaj prosek, ne jedan dan. Prosek pada, pa plan ostaje isti.",
   },
   pulse: {
-    title: "Puls u mirovanju",
     icon: "heart",
     tint: "var(--peach)",
-    value: "62",
-    chip: "prosek 64",
     week: [64, 63, 63, 68, 64, 63, 62],
-    show: String,
+    unit: "whole",
     floor: 54,
-    stats: [
-      ["Prosek 7 dana", "64"],
-      ["Najviše", "68"],
-      ["Najniže", "62"],
-    ],
-    note: "Skok na 68 došao je posle noći od 6,2 sata sna.",
   },
   sleep: {
-    title: "San",
     icon: "moon",
     tint: "var(--sage)",
-    value: "7,6 h",
-    chip: "prosek 7,1 h",
     week: [6.9, 7.4, 6.2, 7.8, 7.1, 6.8, 7.6],
-    show: (v) => dec(v),
+    unit: "tenth",
     floor: 5,
-    stats: [
-      ["Uspavljivanje", "23:40"],
-      ["Buđenje", "07:40"],
-      ["Ispod 6,5 h", "1 noć"],
-    ],
-    note: "Jedna kratka noć ove nedelje. Večeras ekrani u 23:00.",
   },
   walk: {
-    title: "Šetnja pre posla",
     icon: "walk",
     tint: "var(--butter)",
-    value: "2.900",
-    chip: "5 od 7 dana",
     week: [3100, 0, 2600, 2900, 0, 3300, 2900],
-    show: (v) => (v ? thousands(v) : ""),
-    stats: [
-      ["Niz", "2 dana"],
-      ["Prosek", "2.960"],
-      ["Računa se", "pre 10:00"],
-    ],
-    note: "Najsigurniji deo dana: ne zavisi od sastanaka.",
+    unit: "thousand",
   },
-} satisfies Record<string, Detail>;
+};
 
-type Key = keyof typeof details;
-
-const tiles: { key: Key; value: string; bg: string }[] = [
-  { key: "weight", value: "84,6", bg: "var(--sky)" },
-  { key: "pulse", value: "62", bg: "#fff" },
-  { key: "sleep", value: "7,6 h", bg: "var(--sage)" },
-  { key: "walk", value: "da", bg: "var(--butter)" },
+const tiles: { key: Key; bg: string }[] = [
+  { key: "weight", bg: "var(--sky)" },
+  { key: "pulse", bg: "#fff" },
+  { key: "sleep", bg: "var(--sage)" },
+  { key: "walk", bg: "var(--butter)" },
 ];
 
 const meals = [
-  {
-    name: "Ćuretina, krompir i salata",
-    kcal: 610,
-    protein: 52,
-    why: "Fali ti još 76 g proteina. Ovo pokriva dve trećine.",
-  },
-  {
-    name: "Omlet sa sirom i hlebom",
-    kcal: 520,
-    protein: 38,
-    why: "Gotovo za deset minuta, a za veče ostaje 650 kcal.",
-  },
-  {
-    name: "Piletina i pirinač",
-    kcal: 640,
-    protein: 55,
-    why: "Najviše proteina od onoga što inače jedeš.",
-  },
-];
+  { key: "turkey", kcal: 610, protein: 52 },
+  { key: "omelet", kcal: 520, protein: 38 },
+  { key: "chicken", kcal: 640, protein: 55 },
+] as const;
 
-export function TodayPhone() {
+export function TodayPhone({ lang, t }: { lang: Lang; t: Dict["today"] }) {
+  const { fmt, dec } = numbers(lang);
   const [open, setOpen] = useState<Key | null>("weight");
   const [index, setIndex] = useState(0);
-  const detail: Detail | null = open ? details[open] : null;
+  const detail = open ? { ...details[open], ...t.details[open] } : null;
+  const tileValue: Partial<Record<Key, string>> = {
+    weight: dec(84.6),
+    walk: t.yes,
+  };
   const meal = meals[index % meals.length];
   const toggle = (key: Key) => () => setOpen(open === key ? null : key);
 
   return (
     <div className="device">
-      <div
-        className="phone"
-        role="group"
-        aria-label="Ekran Danas iz aplikacije, sa primerom podataka"
-      >
+      <div className="phone" role="group" aria-label={t.label}>
         <div className="phone-page">
           <div className="phone-status" aria-hidden="true">
             <span>9:41</span>
@@ -210,7 +128,7 @@ export function TodayPhone() {
           </div>
           <div className="phone-head">
             <span className="phone-title">
-              <Icon name="home" size={17} stroke={2.2} /> Danas
+              <Icon name="home" size={17} stroke={2.2} /> {t.title}
             </span>
             <span className="avatar" aria-hidden="true">
               MJ
@@ -225,11 +143,15 @@ export function TodayPhone() {
               onClick={toggle("kcal")}
             >
               <Icon name="flame" size={32} />
-              <strong>1.030</strong>
-              <span>/ 2.200</span>
-              <span className="sr-only">kcal, prikaži nedelju</span>
+              <strong>{fmt(1030)}</strong>
+              <span>/ {fmt(2200)}</span>
+              <span className="sr-only">{t.kcalWeek}</span>
             </button>
-            <KcalBar eaten={1030} goal={2200} />
+            <KcalBar
+              eaten={1030}
+              goal={2200}
+              label={fill(t.eaten, fmt(1030), fmt(2200))}
+            />
             <div className="today-pair">
               <button
                 type="button"
@@ -238,7 +160,7 @@ export function TodayPhone() {
               >
                 <Icon name="egg" size={20} />
                 <strong>84</strong> <span>/ 160 g</span>
-                <span className="sr-only">proteina, prikaži nedelju</span>
+                <span className="sr-only">{t.proteinWeek}</span>
               </button>
               <button
                 type="button"
@@ -246,25 +168,27 @@ export function TodayPhone() {
                 onClick={toggle("steps")}
               >
                 <Icon name="steps" size={20} />
-                <strong>6.420</strong> <span>/ 7.000</span>
-                <span className="sr-only">koraka, prikaži nedelju</span>
+                <strong>{fmt(6420)}</strong> <span>/ {fmt(7000)}</span>
+                <span className="sr-only">{t.stepsWeek}</span>
               </button>
             </div>
           </div>
 
           <div className="today-tiles">
-            {tiles.map((t) => (
+            {tiles.map((tile) => (
               <button
-                key={t.key}
+                key={tile.key}
                 type="button"
-                style={{ background: t.bg }}
-                aria-pressed={open === t.key}
-                onClick={toggle(t.key)}
+                style={{ background: tile.bg }}
+                aria-pressed={open === tile.key}
+                onClick={toggle(tile.key)}
               >
-                <Icon name={details[t.key].icon} />
-                <strong>{t.value}</strong>
+                <Icon name={details[tile.key].icon} />
+                <strong>
+                  {tileValue[tile.key] ?? t.details[tile.key].value}
+                </strong>
                 <span className="sr-only">
-                  {details[t.key].title}, prikaži nedelju
+                  {fill(t.showWeek, t.details[tile.key].title)}
                 </span>
               </button>
             ))}
@@ -275,7 +199,7 @@ export function TodayPhone() {
               <section
                 className="detail"
                 key={open}
-                aria-label={`${detail.title}, detalji`}
+                aria-label={fill(t.detail, detail.title)}
               >
                 <div className="detail-head">
                   <span
@@ -288,7 +212,7 @@ export function TodayPhone() {
                   <button
                     type="button"
                     className="round"
-                    aria-label="Zatvori detalje"
+                    aria-label={t.close}
                     onClick={() => setOpen(null)}
                   >
                     <Icon name="close" size={18} stroke={2.4} />
@@ -298,7 +222,7 @@ export function TodayPhone() {
                   <strong>{detail.value}</strong>
                   <span style={{ background: detail.tint }}>{detail.chip}</span>
                 </div>
-                <WeekBars detail={detail} />
+                <WeekBars lang={lang} t={t} detail={detail} />
                 <dl className="detail-stats">
                   {detail.stats.map(([label, value]) => (
                     <div key={label}>
@@ -310,23 +234,23 @@ export function TodayPhone() {
                 <p>{detail.note}</p>
               </section>
             ) : (
-              <section className="suggestion" aria-label="Predlog asistenta">
+              <section className="suggestion" aria-label={t.suggestion}>
                 <div className="suggestion-head">
                   <Icon name="spark" size={17} stroke={2.4} />
-                  <span>Predlog za ručak</span>
+                  <span>{t.lunch}</span>
                   <button
                     type="button"
-                    aria-label="Drugi predlog"
+                    aria-label={t.another}
                     onClick={() => setIndex(index + 1)}
                   >
                     <Icon name="refresh" size={19} stroke={2.2} />
                   </button>
                 </div>
-                <strong>{meal.name}</strong>
+                <strong>{t.meals[meal.key].name}</strong>
                 <span className="suggestion-meta">
-                  {meal.kcal} kcal · {meal.protein} g proteina
+                  {fill(t.meta, meal.kcal, meal.protein)}
                 </span>
-                <p>{meal.why}</p>
+                <p>{t.meals[meal.key].why}</p>
               </section>
             )}
           </div>
@@ -354,18 +278,36 @@ export function TodayPhone() {
   );
 }
 
-function WeekBars({ detail }: { detail: Detail }) {
+function WeekBars({
+  lang,
+  t,
+  detail,
+}: {
+  lang: Lang;
+  t: Dict["today"];
+  detail: Detail;
+}) {
+  const { dec } = numbers(lang);
+  // Dan bez šetnje ostaje bez broja.
+  const show = (v: number) =>
+    detail.unit === "whole"
+      ? String(v)
+      : detail.unit === "tenth"
+        ? dec(v)
+        : v
+          ? dec(v / 1000)
+          : "";
   const floor = detail.floor ?? 0;
   const span = Math.max(...detail.week) - floor;
   const label = detail.week
-    .map((v, i) => `${days[i]} ${detail.show(v) || "0"}`)
+    .map((v, i) => `${t.days[i]} ${show(v) || "0"}`)
     .join(", ");
   return (
-    <div className="week" role="img" aria-label={`Poslednjih 7 dana: ${label}`}>
+    <div className="week" role="img" aria-label={fill(t.lastWeek, label)}>
       {detail.week.map((v, i) => (
         <span key={i} data-today={i === 6}>
           <span className="week-bar">
-            <small>{detail.show(v)}</small>
+            <small>{show(v)}</small>
             <i
               style={
                 {
@@ -375,7 +317,7 @@ function WeekBars({ detail }: { detail: Detail }) {
               }
             />
           </span>
-          <b>{days[i]}</b>
+          <b>{t.days[i]}</b>
         </span>
       ))}
     </div>
