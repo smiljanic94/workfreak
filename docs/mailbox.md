@@ -66,7 +66,7 @@ The snapshot, written by the phone:
 }
 ```
 
-It covers up to 90 days. `training` and `health` can be missing. Every ID is text that the phone chooses and that stays the same between snapshots.
+It covers up to 90 days. `training`, `health`, `notes` and `goals` can be missing. Everything inside a meal or an exercise is required. Every ID is text that the phone chooses and that stays the same between snapshots.
 
 A change, written by the computer, has `made_at`, `agent` with the name of the program that asked, and one of these actions:
 

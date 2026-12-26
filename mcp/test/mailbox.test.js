@@ -114,6 +114,15 @@ test('kad odgovor ne stigne, ponovljena izmena se upisuje jednom', async () => {
   assert.equal((await phone.changes()).length, 1);
 });
 
+test('odgovor koji nije od Workfreak servera nije sandučić', async () => {
+  for (const body of ['<html>Dobro došli</html>', '{}', 'null', '']) {
+    const computer = createMailbox({ secret: newSecret(), server, fetchImpl: async () => new Response(body) });
+    await assert.rejects(computer.exists(), /server address/);
+    await assert.rejects(computer.read(), /server address/);
+    await assert.rejects(computer.add({}), /server address/);
+  }
+});
+
 test('tajna i ključevi ne izlaze sa računara', async () => {
   const secret = newSecret();
   await fakePhone(secret).open();

@@ -23,7 +23,11 @@ export function localTime(now, timeZone) {
 
 /** Dani iz preseka sa već ucrtanim izmenama koje telefon još nije preuzeo. */
 export function currentDays(snapshot, changes) {
-  const days = new Map(structuredClone(snapshot.days ?? []).map((day) => [day.date, { ...day, meals: day.meals ?? [] }]));
+  const days = new Map();
+  for (const day of structuredClone(snapshot.days ?? [])) {
+    const training = day.training ? { ...day.training, exercises: day.training.exercises ?? [] } : undefined;
+    days.set(day.date, { ...day, meals: day.meals ?? [], training });
+  }
   const findMeal = (id) => {
     for (const day of days.values()) {
       const index = day.meals.findIndex((meal) => meal.id === id);
@@ -48,7 +52,7 @@ export function currentDays(snapshot, changes) {
       if (exercise) Object.assign(exercise, { sets_done: change.sets_done, waiting: true });
     }
   }
-  for (const day of days.values()) day.meals.sort((a, b) => a.time.localeCompare(b.time));
+  for (const day of days.values()) day.meals.sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
   return days;
 }
 
@@ -76,8 +80,9 @@ export function describeDay({ snapshot, days, date, now }) {
     meals,
     totals: eaten,
     ...(date === today && goals
-      ? { goals, left: { kcal: goals.kcal - eaten.kcal, protein_g: goals.protein_g - eaten.protein_g } }
+      ? { goals, left: Object.fromEntries(Object.entries(goals).map(([key, goal]) => [key, goal - (eaten[key] ?? 0)])) }
       : {}),
+    ...(day || date === today ? {} : { no_data: 'The phone shared nothing for this day. That does not mean nothing was eaten.' }),
     training: day?.training ?? null,
     ...(day?.health ? { health: day.health } : {}),
     ...(date === today ? { notes: snapshot.notes ?? [] } : {}),
@@ -100,14 +105,15 @@ export function describeHistory({ snapshot, days, count, now }) {
       ...(day.health ?? {}),
     });
   }
-  // Današnji dan još traje i dani bez obroka nisu dani bez hrane, pa ne ulaze u prosek.
-  const full = rows.filter((row) => row.meals > 0 && row.date !== today);
+  // Današnji dan još traje, dan poslednjeg preseka je možda deljen na pola, a dan bez obroka nije dan bez hrane.
+  const sharedOn = localTime(new Date(snapshot.made_at), snapshot.time_zone).date;
+  const full = rows.filter((row) => row.meals > 0 && row.date < sharedOn);
   const average = Object.fromEntries(
     MACROS.map((key) => [key, full.length ? Math.round(full.reduce((sum, row) => sum + row[key], 0) / full.length) : null]),
   );
   return {
     days: rows,
-    average_per_day: { ...average, days_counted: full.length, note: 'Leaves out today and days with no meals logged.' },
+    average_per_day: { ...average, days_counted: full.length, note: 'Leaves out today, days with no meals logged, and any day the phone had not finished when it last shared.' },
     ...(snapshot.goals ? { goals: snapshot.goals } : {}),
     now: `${today} ${time}`,
     ...sharedAt(snapshot, now),

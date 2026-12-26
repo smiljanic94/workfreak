@@ -5,15 +5,15 @@ import * as z from 'zod/v4';
 
 import { currentDays, describeDay, describeHistory, localTime, shiftDate } from './day.js';
 import { PairingLost } from './mailbox.js';
+import { COMMAND } from './pairing.js';
 
 // Tekstove ispod čitaju agenti, a ne korisnik, pa su na engleskom.
 const INSTRUCTIONS = `Workfreak holds one person's meals, training and goals. Their iPhone has the original data and shares a copy.
 Call get_day before giving advice about today. Use the totals and what is left from the results instead of adding numbers yourself.
-Entries you log show up in the app the next time it is opened on the iPhone. The copy can be old: check shared_minutes_ago before relying on training or health numbers.
+Entries you log show up in the app the next time it is opened on the iPhone. The copy can be old: meals, training and health numbers added on the phone after that are missing. Check shared_minutes_ago, and if it is many hours, say so.
 Never suggest making up for a bad day by starving or by extra training.`;
 
-const NOT_PAIRED =
-  'This computer is not paired with a phone, or the phone disconnected it. Ask the user to run "workfreak-mcp pair" in a terminal and scan the QR code in the Workfreak app.';
+const NOT_PAIRED = `This computer is not paired with a phone, or the phone disconnected it. Ask the user to run this in a terminal and scan the QR code in the Workfreak app: ${COMMAND} pair --server https://<server address>`;
 const NOTHING_SHARED = 'The phone is paired but has not shared any data yet. Ask the user to open Workfreak on the iPhone.';
 const REPEAT_MS = 2 * 60_000;
 
@@ -26,6 +26,7 @@ const mealName = z.string().trim().min(1).max(80);
 export function createTools({ connect, now = () => new Date() }) {
   // Izmene ovog programa: po njima se prepoznaje ponovljen poziv i kad je telefon već preuzeo prvi.
   const logged = [];
+  const deleted = new Set();
   let queue = Promise.resolve();
   // Upisi idu jedan po jedan, da dva ista poziva u isto vreme ne naprave dva obroka.
   const inOrder = (work) => {
@@ -53,7 +54,11 @@ export function createTools({ connect, now = () => new Date() }) {
     if (state.snapshot.read_only) {
       throw new Error('This computer may only read. The user can allow changes in the Workfreak app, on the Agents screen.');
     }
-    await state.mailbox.add({ made_at: state.at.toISOString(), ...change });
+    try {
+      await state.mailbox.add({ made_at: state.at.toISOString(), ...change });
+    } catch (error) {
+      throw error instanceof PairingLost ? new Error(NOT_PAIRED) : error;
+    }
     const days = currentDays(state.snapshot, [...state.changes, change]);
     const { meals, totals, left, training } = describeDay({ ...state, days, date: day, now: state.at });
     return { saved: true, date: day, totals, ...(left ? { left } : {}), meals: meals.length, days, training };
@@ -86,7 +91,11 @@ export function createTools({ connect, now = () => new Date() }) {
         if (target > state.date) throw new Error(`${target} is in the future. Today is ${state.date}.`);
         if (target < shiftDate(state.date, -90)) throw new Error('Meals can be logged up to 90 days back.');
 
+        const gone = new Set([...deleted, ...state.changes.filter((item) => item.action === 'delete_meal').map((item) => item.meal_id)]);
+        // Obrisan obrok sme ponovo da se upiše, a isti obrok u drugo navedeno vreme je drugi obrok.
         const same = (item) =>
+          !gone.has(item.meal.id) &&
+          (at === undefined || at === item.meal.time) &&
           item.date === target &&
           item.meal.name.toLowerCase() === meal.name.toLowerCase() &&
           item.meal.kcal === meal.kcal &&
@@ -96,7 +105,7 @@ export function createTools({ connect, now = () => new Date() }) {
           const { totals, left } = describeDay({ ...state, date: target, now: state.at });
           return {
             saved: false,
-            reason: 'The same meal was logged less than two minutes ago, so it was not added twice. Set again to true if it was eaten twice.',
+            reason: 'The same meal was logged less than two minutes ago, so it was not added twice. If the person had a second portion, call again with again set to true.',
             meal_id: earlier.meal.id,
             totals,
             ...(left ? { left } : {}),
@@ -129,6 +138,7 @@ export function createTools({ connect, now = () => new Date() }) {
         const state = await load();
         const { meal, day } = findMeal(state, id);
         const { days: _, training: __, ...result } = await save(state, { action: 'delete_meal', agent, meal_id: id }, day.date);
+        deleted.add(id);
         // Ceo obrok ostaje u odgovoru, da agent može da ga vrati.
         return { ...result, deleted: meal };
       }),
@@ -199,7 +209,7 @@ export function createServer(options) {
         fat_g: amount(500, 'Fat in grams'),
         date: date.optional().describe('YYYY-MM-DD. Leave out for today.'),
         time: time.optional().describe('HH:MM, 24-hour. Leave out for now.'),
-        again: z.boolean().optional().describe('True only if the same meal was really eaten twice within two minutes'),
+        again: z.boolean().optional().describe('Leave out normally. Set to true to log a second, separate portion of a meal you logged moments ago.'),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
     },

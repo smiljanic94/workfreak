@@ -2,9 +2,9 @@ name: MCP
 on:
   push:
     branches: [main]
-    paths: [mcp/**, server/src/server.js, .github/workflows/mcp.yml]
+    paths: [mcp/**, server/src/**, .github/workflows/mcp.yml]
   pull_request:
-    paths: [mcp/**, server/src/server.js, .github/workflows/mcp.yml]
+    paths: [mcp/**, server/src/**, .github/workflows/mcp.yml]
 permissions:
   contents: read
 defaults:

@@ -108,6 +108,42 @@ test('ponovljen i istovremen poziv ne pravi dva obroka', async () => {
   assert.equal((await use('get_day')).meals.length, 4);
 });
 
+test('obrisan obrok može odmah da se vrati, a isti u drugo vreme je drugi obrok', async () => {
+  const { meal_id: id } = await use('log_meal', chicken);
+  await use('delete_meal', { meal_id: id });
+  assert.equal((await use('log_meal', chicken)).saved, true);
+  assert.equal((await use('get_day')).meals.length, 2);
+
+  const coffee = { name: 'Kafa sa mlekom', kcal: 60, protein_g: 3, carbs_g: 5, fat_g: 3 };
+  assert.equal((await use('log_meal', { ...coffee, time: '09:00' })).saved, true);
+  assert.equal((await use('log_meal', { ...coffee, time: '11:30' })).saved, true);
+  assert.equal((await use('log_meal', { ...coffee, time: '11:30' })).saved, false);
+});
+
+test('nepotpuni podaci ne obaraju alate, a dan koji nije podeljen to i kaže', async () => {
+  const snapshot = {
+    made_at: '2026-03-09T09:00:00Z',
+    time_zone: 'Europe/Belgrade',
+    goals: { kcal: 2000 },
+    days: [
+      { date: '2026-03-08', meals: [{ id: 'a', name: 'Supa', kcal: 200 }, { id: 'b', time: '10:00', name: 'Hleb', kcal: 100 }], training: { name: 'Odmor' } },
+      { date: '2026-03-09', meals: [{ id: 'c', time: '09:00', name: 'Jaja', kcal: 300 }] },
+    ],
+  };
+  await client.close();
+  await handler.close();
+  await connectClient(async () => ({ read: async () => ({ snapshot, changes: [] }), add: async () => { throw new PairingLost(); } }));
+  const { average_per_day: average } = await use('get_history');
+  // Deveti mart je podeljen ujutru, pa nije ceo dan.
+  assert.deepEqual([average.kcal, average.days_counted], [300, 1]);
+  const day = await use('get_day');
+  assert.deepEqual(day.left, { kcal: 2000 });
+  assert.equal(day.no_data, undefined);
+  assert.match((await use('get_day', { date: '2025-01-01' })).no_data, /shared nothing/);
+  // Veza prekinuta između čitanja i upisa.
+  assert.match((await use('log_meal', chicken)).error, /not paired/);
+});
+
 test('ponovljen poziv se prepoznaje i kad je telefon već preuzeo prvi', async () => {
   const { snapshot } = await mailbox.read();
   let changes = [];
@@ -167,8 +203,8 @@ test('posle ponoći počinje nov dan i pre nego što telefon podeli podatke', as
 test('bez dozvole, bez veze i bez podataka greška kaže šta dalje', async () => {
   const cases = [
     [async () => createDemoMailbox({ now, readOnly: true }), /may only read/],
-    [async () => null, /workfreak-mcp pair/],
-    [async () => ({ read: async () => { throw new PairingLost(); } }), /workfreak-mcp pair/],
+    [async () => null, /workfreak-mcp\.js" pair --server/],
+    [async () => ({ read: async () => { throw new PairingLost(); } }), /not paired/],
     [async () => ({ read: async () => ({ snapshot: null, changes: [] }) }), /open Workfreak/],
   ];
   for (const [connect, expected] of cases) {

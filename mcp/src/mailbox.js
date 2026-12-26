@@ -29,14 +29,17 @@ export function createMailbox({ secret, server, fetchImpl = fetch }) {
   const base = serverAddress(server);
 
   async function call(method, path, body) {
-    const send = () =>
-      fetchImpl(`${base}/v1/mailbox${path}`, {
+    // Telo se čita u istom pokušaju, pa se i prekid usred odgovora ponavlja.
+    const send = async () => {
+      const response = await fetchImpl(`${base}/v1/mailbox${path}`, {
         method,
         headers: { authorization: `Bearer ${keys.token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
         signal: AbortSignal.timeout(15_000),
         redirect: 'error',
       });
+      return { status: response.status, ok: response.ok, text: await response.text() };
+    };
     let response;
     try {
       response = await send();
@@ -49,8 +52,17 @@ export function createMailbox({ secret, server, fetchImpl = fetch }) {
       }
     }
     if (response.status === 404) throw new PairingLost();
-    const json = await response.json().catch(() => null);
+    let json = null;
+    try {
+      json = JSON.parse(response.text);
+    } catch {
+      // Ispod se javlja razumljiva greška.
+    }
     if (!response.ok) throw new Error(json?.error?.message ?? `Workfreak server answered ${response.status}.`);
+    // Pogrešna adresa često vrati običnu stranicu; to ne sme da izgleda kao sandučić.
+    if (path === '' && method === 'GET' ? !Array.isArray(json?.changes) : json?.ok !== true) {
+      throw new Error(`${base} did not answer like a Workfreak server. Check the server address.`);
+    }
     return json;
   }
 

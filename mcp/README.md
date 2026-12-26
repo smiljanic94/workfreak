@@ -30,7 +30,7 @@ claude mcp add workfreak -- node "$PWD/bin/workfreak-mcp.js"
 | --- | --- |
 | `get_day` | meals, totals, what is left, training, notes and shared health numbers for one day |
 | `get_history` | one row per day for up to 90 days, with averages |
-| `log_meal` | logs a meal, and doesn't add it twice if the agent repeats the call |
+| `log_meal` | logs a meal. If the same agent repeats the call within two minutes, it isn't added twice. Two agents logging the same meal at the same moment can still add it twice |
 | `update_meal`, `delete_meal` | correct or remove a meal |
 | `log_sets` | sets how many sets of an exercise are done today |
 

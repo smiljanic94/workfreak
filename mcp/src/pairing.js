@@ -2,12 +2,16 @@ import { execFile, spawn } from 'node:child_process';
 import { chmod, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { homedir, platform } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 import { SECRET_BYTES } from './crypto.js';
 
 const run = promisify(execFile);
 const ACCOUNT = 'mailbox';
+
+/** Komanda koja zaista radi na ovom računaru, za poruke korisniku i agentu. */
+export const COMMAND = `node "${fileURLToPath(new URL('../bin/workfreak-mcp.js', import.meta.url))}"`;
 
 const encode = ({ secret, server }) =>
   Buffer.from(JSON.stringify({ secret: Buffer.from(secret).toString('base64url'), server })).toString('base64url');

@@ -9,16 +9,19 @@ import qrcode from 'qrcode-terminal';
 import { newSecret } from '../src/crypto.js';
 import { createDemoMailbox } from '../src/demo.js';
 import { createMailbox, PairingLost, serverAddress } from '../src/mailbox.js';
-import { defaultStore, pairingText } from '../src/pairing.js';
+import { COMMAND, defaultStore, pairingText } from '../src/pairing.js';
 import { createServer, createTools } from '../src/tools.js';
 
 const HELP = `Workfreak za agente na ovom računaru.
 
-  workfreak-mcp pair --server https://api.example.com   poveži telefon
-  workfreak-mcp status                                  proveri vezu
-  workfreak-mcp unpair                                  prekini vezu i obriši podatke sa servera
-  workfreak-mcp demo                                    MCP sa izmišljenim podacima, za probu
-  workfreak-mcp                                         MCP za agenta; pokreće ga agent, ne ti`;
+${COMMAND} <komanda>
+
+  pair --server https://api.example.com   poveži telefon
+  status                                  proveri vezu
+  unpair                                  prekini vezu i obriši podatke sa servera
+  demo                                    MCP sa izmišljenim podacima, za probu
+  (bez komande)                           MCP za agenta; pokreće ga agent, ne ti`;
+const PAIR = `${COMMAND} pair --server https://<adresa servera>`;
 
 const store = defaultStore();
 
@@ -31,32 +34,44 @@ function serve(connect) {
 async function pair(server) {
   const previous = await store.load();
   const address = server ?? previous?.server ?? process.env.WORKFREAK_SERVER;
-  if (!address) throw new Error('Navedi adresu servera: workfreak-mcp pair --server https://api.example.com');
+  if (!address) throw new Error(`Navedi adresu servera: ${PAIR}`);
   const pairing = { secret: newSecret(), server: serverAddress(address) };
   const mailbox = createMailbox(pairing);
-  // Nedostupan server se javlja odmah, pre koda.
-  await mailbox.exists();
+  // Nedostupan ili pogrešan server se javlja odmah, pre koda. Za novu tajnu sandučić još ne može da postoji.
+  if (await mailbox.exists()) throw new Error('Server ne odgovara kako treba. Proveri adresu.');
 
   console.log('U aplikaciji Workfreak otvori Nalog → Agenti → Poveži računar i skeniraj kod.');
   console.log('Kod je ključ za tvoje podatke: ne šalji ga i ne slikaj ga.\n');
   qrcode.generate(pairingText(pairing.secret, hostname().replace(/\.local$/, '')), { small: true });
   console.log('\nČekam telefon, najviše pet minuta…');
 
+  // Ako se odustane baš kad je telefon skenirao, sandučić bez ključa ne sme da ostane.
+  const abandon = () => mailbox.remove().catch(() => {});
+  const interrupted = () => abandon().finally(() => process.exit(130));
+  process.once('SIGINT', interrupted);
   for (const until = Date.now() + 5 * 60_000; Date.now() < until; await wait(3000)) {
     // Kratak prekid mreže ne sme da poništi kod koji je već na ekranu.
     if (!(await mailbox.exists().catch(() => false))) continue;
+    process.off('SIGINT', interrupted);
     await store.save(pairing);
     // Stara veza se briše tek kad nova radi.
-    if (previous) await createMailbox(previous).remove().catch(() => {});
+    if (previous) {
+      await createMailbox(previous)
+        .remove()
+        .catch((error) => {
+          if (!(error instanceof PairingLost)) console.error('Stara veza nije obrisana sa servera. Prekini je u aplikaciji na telefonu.');
+        });
+    }
     console.log('Povezano. Agent sada može da čita ono što telefon podeli.');
     return;
   }
+  await abandon();
   throw new Error('Telefon se nije javio. Pokreni komandu ponovo za nov kod.');
 }
 
 async function status() {
   const pairing = await store.load();
-  if (!pairing) return console.log('Računar nije povezan. Pokreni: workfreak-mcp pair');
+  if (!pairing) return console.log(`Računar nije povezan. Pokreni: ${PAIR}`);
   try {
     const { snapshot, changes } = await createMailbox(pairing).read();
     if (!snapshot) return console.log('Povezano, ali telefon još nije podelio podatke. Otvori Workfreak na telefonu.');
@@ -64,7 +79,7 @@ async function status() {
     if (changes.length > 0) console.log(`Izmena koje čekaju telefon: ${changes.length}.`);
   } catch (error) {
     if (!(error instanceof PairingLost)) throw error;
-    console.log('Veza više ne važi. Pokreni: workfreak-mcp pair');
+    console.log(`Veza više ne važi. Pokreni: ${PAIR}`);
   }
 }
 
