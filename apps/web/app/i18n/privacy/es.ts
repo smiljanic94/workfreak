@@ -1,0 +1,76 @@
+import type { Policy } from "./sr";
+
+export const es: Policy = {
+  title: "Política de privacidad",
+  description:
+    "Qué datos usa Workfreak, quién los recibe, cuánto tiempo los guardamos y cómo borrarlos.",
+  updated: "Último cambio: {1}.",
+  lead: "Esto se aplica a la app Workfreak y al sitio workfreak.me. Aquí dice qué datos usamos, quién los recibe y cómo los borras.",
+  missing: "[aquí va el nombre o la empresa]",
+  who: {
+    title: "Quién es responsable",
+    text: [
+      "Responsable de tus datos: {1}. Para preguntas y solicitudes, escribe a support@workfreak.me.",
+    ],
+  },
+  site: {
+    title: "Cuando usas el sitio",
+    text: [
+      "Cuando te apuntas al acceso anticipado, guardamos tu correo y la fecha con tu consentimiento. Solo los usamos para la invitación.",
+      "Cuando eliges un idioma, la cookie «lang» lo recuerda durante un año. El sitio no tiene anuncios ni seguimiento de visitas.",
+      "Las empresas que alojan el sitio y nuestro servidor procesan tu dirección IP para poder responderte. Nuestro servidor la mantiene un tiempo en memoria para limitar los intentos repetidos y no la escribe en la base de datos.",
+    ],
+  },
+  phone: {
+    title: "Qué se guarda en tu iPhone",
+    text: [
+      "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
+      "Si lo permites, la app lee de Apple Health los pasos, el gasto, el peso, el sueño, el pulso, la forma física y los entrenos. La app del reloj escribe allí tu entreno. No vendemos estos datos ni los usamos para anuncios.",
+      "Leemos tu calendario solo con permiso, para encontrar huecos libres. Apple convierte la voz en texto, así que la grabación puede llegar a sus servidores.",
+    ],
+  },
+  assistant: {
+    title: "Qué va al asistente",
+    text: [
+      "El asistente es opcional. Cuando lo conectas, los datos van a Anthropic, la empresa que hace el modelo Claude. Van cuando le escribes y cuando la app pide por su cuenta una sugerencia para ti.",
+      "Van tus mensajes y fotos de comidas, las comidas y los entrenos registrados, los hábitos, las notas, los objetivos, el peso, el sueño, los pasos, el gasto, el pulso en reposo y las horas en que tienes compromisos.",
+      "La app no envía tu nombre, correo, fecha de nacimiento, altura, sexo, ubicación ni los nombres de las reuniones. Si los escribes en un mensaje, van con él.",
+      "Algunos de estos datos son sobre tu salud, así que solo los enviamos con tu consentimiento. Lo retiras al desconectar el asistente en Cuenta.",
+      "Según sus condiciones, Anthropic no entrena modelos con estos datos y normalmente los borra en un plazo de 30 días. Los guarda más tiempo cuando lo exige la ley o la protección contra abusos.",
+    ],
+  },
+  ways: {
+    title: "Tu propia clave o nuestro servidor",
+    text: [
+      "Con tu propia clave de Anthropic, los datos van directamente del iPhone a Anthropic, según las condiciones de tu cuenta con ellos. Nuestro servidor no interviene y la clave se queda en el iPhone.",
+      "Con un código de invitación, los mensajes pasan por nuestro servidor, que los reenvía y no los guarda. La base de datos contiene el nombre de la invitación, el número de mensajes y tokens por día, y huellas del código y del token que no permiten leer el original. Lo necesitamos para que funcione el asistente y para limitar el uso.",
+    ],
+  },
+  keep: {
+    title: "Cuánto tiempo guardamos los datos",
+    text: [
+      "Borramos los correos del sitio a los 12 meses, el uso diario a los 90 días y las invitaciones sin usar a los 30 días.",
+      "Guardamos tu nombre y tu cuenta en nuestro servidor hasta que pidas borrarlos.",
+    ],
+  },
+  partners: {
+    title: "Quién procesa datos por nosotros",
+    text: [
+      "Vercel aloja el sitio, Railway aloja el servidor y la base de datos, y Anthropic da las respuestas del asistente. Por eso los datos pueden procesarse en EE. UU. y en otros países fuera de Serbia y de la UE.",
+    ],
+  },
+  rights: {
+    title: "Tus derechos y el borrado",
+    text: [
+      "Puedes pedir ver, corregir, copiar o borrar tus datos, limitar su uso, oponerte a él y retirar tu consentimiento. Escribe a support@workfreak.me y respondemos en un plazo de 30 días.",
+      "Borramos tu cuenta en nuestro servidor y tu correo del sitio cuando lo pides. Las comidas, los entrenos, los hábitos, las conversaciones y las notas los borras en Cuenta. Antes de borrar la app, desconecta allí también el asistente.",
+      "También puedes reclamar ante la autoridad serbia de protección de datos o ante la de tu país.",
+    ],
+  },
+  age: {
+    title: "Edad y salud",
+    text: [
+      "Workfreak es para personas de 18 años o más. Las sugerencias del asistente son estimaciones y no sustituyen el consejo de un médico o nutricionista.",
+    ],
+  },
+};

@@ -14,8 +14,13 @@ await migrate(pool);
 const store = createStore(pool, config);
 const server = createApp({ config, store });
 
-// Sandučići kojima se telefon više ne javlja brišu se pri pokretanju i na svaki sat.
-const purge = () => store.purgeMailboxes().catch((error) => console.error(`čišćenje: ${error?.name ?? 'Error'}`));
+// Sandučići kojima se telefon više ne javlja i podaci kojima je istekao rok brišu se pri pokretanju i na svaki sat.
+const purge = () =>
+  Promise.all(
+    [store.purgeMailboxes(), store.purgeOld()].map((job) =>
+      job.catch((error) => console.error(`čišćenje: ${error?.name ?? 'Error'}`)),
+    ),
+  );
 await purge();
 setInterval(purge, 60 * 60 * 1000).unref();
 

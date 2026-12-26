@@ -42,7 +42,7 @@ export const de: Dict = {
   },
   download: {
     badge: "Laden im App Store",
-    note: "Die App ist kostenlos. Für den Assistenten brauchst du einen Einladungscode.",
+    note: "Die App ist kostenlos. Für den Assistenten brauchst du einen Einladungscode oder einen eigenen Anthropic-Schlüssel.",
     qr: "QR-Code zum Laden der App",
     scan: "Mit dem Handy scannen",
   },
@@ -319,8 +319,9 @@ export const de: Dict = {
     },
   },
   privacy: {
+    policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",
-    lead: "Nachrichten laufen über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Die Antworten kommen von Claude, einem Modell von Anthropic. Sprache wandelt Apple in Text um.",
+    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Mit deinem eigenen Anthropic-Schlüssel gehen sie direkt vom iPhone ab. Die Antworten kommen von Claude, einem Modell von Anthropic. Sprache wandelt Apple in Text um.",
     stays: {
       title: "Bleibt auf dem iPhone",
       items: [
@@ -332,7 +333,7 @@ export const de: Dict = {
     sent: {
       title: "Geht an den Assistenten",
       items: [
-        "Deine Nachrichten, Mahlzeiten und Trainings",
+        "Deine Nachrichten, Mahlzeiten, Trainings und Gewohnheiten",
         "Gewicht, Kalorien, Schlaf, Schritte und Puls als Zahlen",
         "Notizen, die du über dich speicherst",
         "Belegte und freie Stunden, Tellerfoto ohne Standort",

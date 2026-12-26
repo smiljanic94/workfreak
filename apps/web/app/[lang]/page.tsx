@@ -1,5 +1,3 @@
-import Image from "next/image";
-
 import { ChatDemo } from "../components/ChatDemo";
 import { DayTimeline } from "../components/DayTimeline";
 import { Download } from "../components/Download";
@@ -9,11 +7,12 @@ import { MealDemo } from "../components/MealDemo";
 import { NotesDemo } from "../components/NotesDemo";
 import { serverUrl } from "../components/serverUrl";
 import { SignupForm } from "../components/SignupForm";
+import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
 import { TodayPhone } from "../components/TodayPhone";
 import { TrainingDemo } from "../components/TrainingDemo";
 import { dicts, type Dict } from "../i18n";
-import type { Lang } from "../i18n/langs";
+import { langPath, type Lang } from "../i18n/langs";
 
 const facts: { key: keyof Dict["facts"]; icon: IconName }[] = [
   { key: "phone", icon: "phone" },
@@ -52,6 +51,7 @@ export default async function Home({
   // Middleware i generateStaticParams propuštaju samo podržane jezike.
   const lang = (await params).lang as Lang;
   const t = dicts[lang];
+  const policy = { href: langPath(lang, "privacy"), label: t.privacy.policy };
 
   return (
     <>
@@ -66,7 +66,7 @@ export default async function Home({
                 {appStoreUrl ? (
                   <Download t={t.download} />
                 ) : serverUrl ? (
-                  <SignupForm id="email" t={t.signup} />
+                  <SignupForm id="email" t={t.signup} policy={policy} />
                 ) : (
                   <>
                     <a className="button" href="#obrok">
@@ -202,31 +202,13 @@ export default async function Home({
               <h2>
                 {t.end.text} <a href={sourceUrl}>{t.end.link}</a>.
               </h2>
-              <SignupForm id="email-kraj" t={t.signup} />
+              <SignupForm id="email-kraj" t={t.signup} policy={policy} />
             </div>
           </section>
         )}
       </main>
 
-      <footer className="under">
-        <div className="wrap footer">
-          <span className="brand">
-            <Image
-              src="/workfreak-mark.png"
-              alt=""
-              width={34}
-              height={34}
-              unoptimized
-            />
-            Workfreak
-          </span>
-          <p>{t.footer.note}</p>
-          <p>
-            {t.footer.contact}
-            <a href="mailto:support@workfreak.me">support@workfreak.me</a>
-          </p>
-        </div>
-      </footer>
+      <SiteFooter lang={lang} t={t} />
     </>
   );
 }

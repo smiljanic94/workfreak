@@ -56,6 +56,11 @@ export const MAILBOX_CHANGES = 200;
 /** Najviše sandučića ukupno, da ne popune bazu od koje zavisi i asistent. */
 export const MAILBOX_TOTAL = 500;
 
+/** Rokovi iz politike privatnosti na sajtu (apps/web/app/i18n/privacy). Menjaju se zajedno. */
+export const WAITLIST_MONTHS = 12;
+export const USAGE_DAYS = 90;
+export const UNUSED_INVITE_DAYS = 30;
+
 /** `disable`: bez SSL-a, `require`: SSL bez provere sertifikata, `verify`: SSL sa proverom. Prazno: po adresi baze. */
 export function sslOptions(databaseUrl, mode = '') {
   if (mode === 'disable') return false;
@@ -280,6 +285,36 @@ export function createStore(pool, { dayTimeZone }) {
 
     async purgeMailboxes() {
       await pool.query(`delete from mailboxes where seen_at <= now() - interval '${MAILBOX_DAYS} days'`);
+    },
+
+    // Neiskorišćena pozivnica se briše tek kad i istekne, ako je INVITE_DAYS duži od roka.
+    async purgeOld() {
+      await pool.query(`delete from waitlist where created_at <= now() - interval '${WAITLIST_MONTHS} months'`);
+      await pool.query(`delete from usage where day < ${today} - ${USAGE_DAYS}`, [dayTimeZone]);
+      await pool.query(
+        `delete from invites
+         where used_at is null and expires_at <= now() and created_at <= now() - interval '${UNUSED_INVITE_DAYS} days'`,
+      );
+    },
+
+    // Briše sve što server zna o članu: ime, token, pozivnicu i potrošnju. Sandučići nemaju vezu sa članom,
+    // pa ih telefon briše sam. Član se zaključava prvi, da poruka u toku ne upiše potrošnju usred brisanja.
+    async deleteMember(memberId) {
+      const client = await pool.connect();
+      try {
+        await client.query('begin');
+        const member = await client.query(`select id from members where id = $1 for update`, [memberId]);
+        await client.query(`delete from usage where member_id = $1`, [memberId]);
+        await client.query(`delete from invites where member_id = $1`, [memberId]);
+        await client.query(`delete from members where id = $1`, [memberId]);
+        await client.query('commit');
+        return member.rowCount > 0;
+      } catch (error) {
+        await client.query('rollback');
+        throw error;
+      } finally {
+        client.release();
+      }
     },
 
     async setActive(memberId, active) {

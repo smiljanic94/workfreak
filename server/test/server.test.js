@@ -259,6 +259,59 @@ test('isključen član gubi pristup, a uključen ga vraća', { skip }, async () 
   assert.equal((await call('POST', '/admin/members/99/disable', { token: ADMIN })).status, 404);
 });
 
+const countRows = async (table) => Number((await pool.query(`select count(*) from ${table}`)).rows[0].count);
+
+test('član briše svoj nalog, a tuđi ostaje', { skip }, async () => {
+  const { token } = await memberToken('Mama');
+  const other = await memberToken('Tata');
+  await call('POST', '/v1/messages', { token, body: message() });
+  await call('POST', '/v1/messages', { token: other.token, body: message() });
+
+  assert.equal((await call('DELETE', '/v1/member')).status, 401);
+  assert.equal((await call('DELETE', '/v1/member', { token: 'pogresan' })).status, 401);
+  assert.equal(await countRows('members'), 2);
+
+  const deleted = await call('DELETE', '/v1/member', { token });
+  assert.deepEqual([deleted.status, deleted.json], [200, { deleted: true }]);
+  assert.equal((await call('POST', '/v1/messages', { token, body: message() })).status, 401);
+  assert.equal((await call('POST', '/v1/messages', { token: other.token, body: message() })).status, 200);
+  for (const table of ['members', 'invites', 'usage']) assert.equal(await countRows(table), 1, table);
+  assert.equal((await pool.query('select name from invites')).rows[0].name, 'Tata');
+});
+
+test('isključen član može da obriše nalog, a admin briše člana po broju', { skip }, async () => {
+  const { token } = await memberToken('Mama');
+  await memberToken('Tata');
+  await call('POST', '/admin/members/1/disable', { token: ADMIN });
+  assert.equal((await call('DELETE', '/v1/member', { token })).status, 200);
+
+  assert.equal((await call('DELETE', '/admin/members/2')).status, 401);
+  assert.equal(await countRows('members'), 1);
+  assert.equal((await call('DELETE', '/admin/members/2', { token: ADMIN })).status, 200);
+  assert.equal((await call('DELETE', '/admin/members/2', { token: ADMIN })).status, 404);
+  for (const table of ['members', 'invites', 'usage']) assert.equal(await countRows(table), 0, table);
+});
+
+test('istekli podaci se brišu, a ostali ostaju', { skip }, async () => {
+  await memberToken('Mama');
+  const day = `(now() at time zone 'Europe/Belgrade')::date`;
+  await pool.query(`insert into usage (member_id, day) values (1, ${day} - 91), (1, ${day} - 90), (1, ${day})`);
+  await pool.query(`insert into waitlist (email, created_at) values
+    ('stara@primer.rs', now() - interval '12 months 1 day'), ('nova@primer.rs', now() - interval '11 months')`);
+  await pool.query(`insert into invites (name, code_hash, expires_at, created_at) values
+    ('istekla', 'a', now() - interval '24 days', now() - interval '31 days'),
+    ('skorasnja', 'b', now() - interval '13 days', now() - interval '20 days'),
+    ('jos-vazi', 'c', now() + interval '1 day', now() - interval '31 days')`);
+  await pool.query(`update invites set created_at = now() - interval '1 year' where used_at is not null`);
+
+  await createStore(pool, config).purgeOld();
+
+  assert.deepEqual((await pool.query('select email from waitlist')).rows, [{ email: 'nova@primer.rs' }]);
+  assert.equal(await countRows('usage'), 2);
+  const names = (await pool.query('select name from invites order by id')).rows.map((row) => row.name);
+  assert.deepEqual(names, ['Mama', 'skorasnja', 'jos-vazi']);
+});
+
 test('pozivnice koje čekaju vide se u spisku', { skip }, async () => {
   await call('POST', '/admin/invites', { token: ADMIN, body: { name: 'Sestra' } });
   const list = await call('GET', '/admin/members', { token: ADMIN });

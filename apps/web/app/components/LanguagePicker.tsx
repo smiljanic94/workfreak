@@ -9,6 +9,7 @@ import {
   langPath,
   langs,
   type Lang,
+  type Page,
 } from "../i18n/langs";
 import { Icon } from "./Icon";
 
@@ -19,7 +20,15 @@ function remember(lang: Lang) {
 }
 
 /** Birač jezika. Jezici su obični linkovi, pa rade i dok se skripta ne učita. */
-export function LanguagePicker({ lang, label }: { lang: Lang; label: string }) {
+export function LanguagePicker({
+  lang,
+  page,
+  label,
+}: {
+  lang: Lang;
+  page: Page;
+  label: string;
+}) {
   const ref = useRef<HTMLDetailsElement>(null);
 
   // Spisak se zatvara na dodir sa strane i na Escape, kao svaki meni.
@@ -55,8 +64,10 @@ export function LanguagePicker({ lang, label }: { lang: Lang; label: string }) {
           <li key={l}>
             {/* Svaki jezik je zaseban dokument sa svojim lang atributom, zato običan link. */}
             <a
-              // „/sr“ zapamti srpski i vodi na „/“, i kad skripta još nije učitana.
-              href={l === "sr" ? "/sr" : langPath(l)}
+              // „/sr“ zapamti srpski i vodi na stranu bez jezika, i kad skripta još nije učitana.
+              href={
+                l === "sr" ? (page ? `/sr/${page}` : "/sr") : langPath(l, page)
+              }
               onClick={() => remember(l)}
               hrefLang={langInfo[l].tag}
               lang={langInfo[l].tag}
