@@ -66,11 +66,22 @@ struct ProfileFields: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     // Vaga: broj na njoj je ono što se podešava lenjirom ispod.
                     VStack(spacing: 10) {
+                        // Ekran vage je uvek iste širine: mesto je odmereno po najširem broju,
+                        // a decimala se uvek piše, pa se cifre pri prevlačenju ne pomeraju.
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(Fmt.number(weight, digits: weight == weight.rounded() ? 0 : 1))
+                            Text(Fmt.number(888.8, digits: 1))
                                 .font(.system(size: 40, weight: .heavy))
                                 .monospacedDigit()
-                                .foregroundStyle(Theme.ink)
+                                .lineLimit(1)
+                                .hidden()
+                                .overlay(alignment: .trailing) {
+                                    Text(Fmt.number(weight, digits: 1))
+                                        .font(.system(size: 40, weight: .heavy))
+                                        .monospacedDigit()
+                                        .lineLimit(1)
+                                        .fixedSize()
+                                        .foregroundStyle(Theme.ink)
+                                }
                             Text("kg")
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
@@ -224,7 +235,7 @@ struct GoalFields: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         settingsLabel("Ciljna težina")
                         Spacer(minLength: 8)
-                        Text(Fmt.number(target, digits: target == target.rounded() ? 0 : 1))
+                        Text(Fmt.number(target, digits: 1))
                             .font(.system(size: 30, weight: .heavy))
                             .monospacedDigit()
                         Text("kg")

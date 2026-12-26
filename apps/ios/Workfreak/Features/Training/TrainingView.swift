@@ -4,6 +4,9 @@ import SwiftUI
 /// Stranica Trening: izabereš šta radiš danas, vidiš vežbe sa animacijom,
 /// beležiš serije i menjaš vežbu ako je sprava zauzeta.
 struct TrainingView: View {
+    /// Brza radnja sa donje trake: upiši sledeću seriju.
+    var quick: QuickRequest?
+
     @Environment(\.modelContext) private var context
     @Query(sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
@@ -96,6 +99,28 @@ struct TrainingView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .sensoryFeedback(.impact, trigger: totalDone)
+        .onChange(of: quick) { _, request in
+            if request?.action == .trainingSet {
+                quickSet()
+            }
+        }
+    }
+
+    /// Upisuje sledeću seriju: na otvorenoj vežbi ako nije gotova, inače na prvoj nezavršenoj.
+    private func quickSet() {
+        let unfinished = { (slot: Int) in done(slot) < exercise(slot).setCount }
+        let slots = Array(type.list.indices)
+        let current = open.flatMap { slots.contains($0) && unfinished($0) ? $0 : nil }
+        guard let slot = current ?? slots.first(where: unfinished) else {
+            Haptics.warning()
+            return
+        }
+        withAnimation(.snappy(duration: 0.25)) {
+            open = slot
+            swapping = false
+        }
+        let count = done(slot)
+        mark(slot, index: count, done: count)
     }
 
     // MARK: Izbor treninga

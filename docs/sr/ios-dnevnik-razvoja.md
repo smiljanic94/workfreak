@@ -187,6 +187,74 @@ Provereno u simulatoru: aplikacija se prevodi, uvodni ekran, početna i Nalog u 
 
 Provereno u simulatoru (aplikacija `me.workfreak.app`, sva četiri koraka prvog pokretanja u novom izgledu): gornja kartica se otvara sa brojem na mestu, težina iz unosa na kockici i u detaljima (unos iz prvog pokretanja), kvačica na završenoj vežbi, slika iz galerije → list sa porukom da asistent nije povezan → ručni unos → čuvanje → zbir na Obroku i na početnoj, sledeći savet menja opšta pravila. Nije provereno: dodir pod prstom (simulator ga nema), ispis reč po reč i tačke razmišljanja (simulator nije povezan sa Claudeom), puls znaka u pokretu (uvodni ekran traje prekratko da se uhvati), usklađivanje sa pravim merenjem iz Health-a, kamera.
 
+## Korak 14: donja traka kao komandna tabla (25. decembar 2026)
+
+Nemanjin zahtev: potez nagore otvara razgovor, mikrofon postaje AI dugme sa načinima, a ikonice stranica na držanje nude brz unos.
+
+- **AI dugme** (`App/BottomBar.swift`): ikona je iskra. Dodir razvija načine zdesna ulevo (glas, kucanje, kamera, slika), a dugme postaje X. Držanje odmah uključuje glas.
+- **Potez nagore** bilo gde na traci otvara razgovor bez uključivanja mikrofona (`AssistantStart.idle`). Potez nadole po traci razgovora ga zatvara.
+- **Zatvaranje povlačenjem stranice:** deo stranice koji viri iznad razgovora ide za prstom nadole, a razgovor pri tome bledi. Pušten posle 90 tačaka ili u zamahu zatvara asistenta, inače se vraća gore (`closeDrag` u `ContentView`). Dodir i dalje zatvara.
+- **Pametno dugme u razgovoru:** strelica kad ima šta da se pošalje, „stani" dok mikrofon sluša, inače mikrofon. Dugme trake se pri otvaranju pretopi u isti znak, pa preuzimanje ostaje bez skoka.
+- **Brze radnje:** držanje ikonice stranice razvija iznad nje stub okruglih ikonica, bez teksta (imena čita VoiceOver). Prst klizne do stavke i pusti se, ili se pusti pa se stavka dodirne; dodir van menija ga zatvara. Danas: Težina (`WeightQuickSheet`, važi kao merenje, plan se ne preračunava). Obrok: Slikaj, Galerija, Ručno. Trening: Serija (sledeća serija na otvorenoj ili prvoj nezavršenoj vežbi). Raspored nema brz unos jer se kalendar samo čita, pa nudi samo stranicu.
+- **Jedan potez za sve** (`BarPress`): dodir, držanje od 0,35 s, klizanje posle držanja i potez nagore se prepoznaju u jednom potezu, da se ne otimaju.
+- Stranice dobijaju zahtev kao `QuickRequest` (`MealView(quick:)`, `TrainingView(quick:)`).
+
+Provereno u simulatoru pravim držanjem miša: načini AI dugmeta, meni na Obroku sa klizanjem i puštanjem na „Ručno" (otvara ručni unos), „Serija" na Treningu (upisuje seriju i otvara vežbu), „Težina" na Danas (130,0 → 129,8 na kockici), potez nagore i nadole, držanje AI dugmeta (traži mikrofon). Sa privremenim ključem je u simulatoru prvi put proveren i razgovor: tri tačke dok asistent razmišlja i ispis odgovora reč po reč. Nije provereno: sve ovo pod prstom na telefonu, glas, VoiceOver radnje.
+
+## Korak 15: gornja kartica se razvija, ne zamenjuje (25. decembar 2026)
+
+Nemanja: „otvaranje detaljnijeg prikaza nije uopšte detaljnije, treba da bude proširenje ovih informacija što se vide već".
+
+- Detalji unosa su sada ista gornja kartica (`heroBody(expanded:inCard:)` u `TodayView`), ne druga kartica koja je zameni. Svi redovi koji se vide na početnoj ostaju, a ispod svakog se razvije ono što ga objašnjava (`Unfold`):
+  - ispod unosa: današnji obroci sa vremenom i kalorijama (poslednja četiri, raniji sabrani u jedan red) i stubići unosa za sedam dana;
+  - ispod potrošnje: kretanje, trening i prosek sedam dana;
+  - ispod proteina i koraka: koliko proteina još, ugljeni hidrati, masti, koliko koraka još, prosek i najviše za sedam dana.
+- `IntakeCard` je uklonjen. Lice izvora se za unos više ne crta, pa nema pretapanja: redovi se samo razmaknu.
+- **Isto pravilo za kockice i predlog** (Nemanja: „da prikaže što se vidi sa još detalja"). Kockica (težina, puls, san, šetnja) ostaje gde je bila, sa istom ikonom i brojem, a kartica raste oko nje: dugmad na suprotnoj strani, ispod stubići za sedam dana i polja sa jedinicama (`MetricCard(tile:)`). Predlog se razvija nadole kao ista kartica: ispod saveta su brojevi na koje se oslanja, prethodni savet i zatvaranje (`suggestionContent(expanded:inCard:)`); `SuggestionDetail` je uklonjen. Potrošnja i koraci više nemaju svoje kartice: deo su gornje kartice, pa dodir na njih razvija nju.
+
+## Korak 16: aplikacija za sat, prvi deo (25. decembar 2026)
+
+- **Novi target** `WorkfreakWatch` (watchOS 10+, oznaka `me.workfreak.app.watchkitapp`) u istom projektu. Telefonska aplikacija ga ugrađuje („Embed Watch Content"), pa se na telefon sa uparenim satom instaliraju obe.
+- **Zajednički kod** je u folderu `Common`, koji prevode oba targeta: plan treninga, crteži vežbi, boje i `TrainingSnapshot` (stanje današnjeg treninga koje se razmenjuje). `TrainingPlan`, `FigureData`, `FigureView` i `Theme` su premešteni tamo.
+- **Ekrani po platnu:** pre treninga izbor tipa i dugme za početak; tokom treninga stranice koje se listaju: upravljanje (pauza, kraj), serija (figura, ime, tačke serija, kilaža, ponavljanja, vrati i gotovo), pregled (vreme, puls, kalorije, serije) i spisak vežbi. Posle upisane serije ide pauza sa prstenom koji se prazni; trajanje je po zahtevnosti vežbe (150, 105 ili 75 s), a kraj se oseti na ruci.
+- **Trening** (`WorkoutManager`): sesija snage u zatvorenom, sa pulsom i aktivnim kalorijama, koja se na kraju upisuje u Apple Health. Ovo je jedino mesto gde aplikacija upisuje u Health. Bez dozvole rade štoperica, serije i pauze, a puls i kalorije su crtice.
+- **Veza sa telefonom** (`WatchStore` na satu, `WatchLink` na telefonu): razmenjuje se samo stanje današnjeg treninga (`TrainingSnapshot`), preko konteksta WatchConnectivity-ja. Baza se zato pravi jednom u `WorkfreakApp` i daje se i ekranima i vezi.
+  - Telefon čuva serije za svaki tip, a sat samo ono što prikazuje. Zato sat pobeđuje samo kad menja baš ono što mu je telefon poslednje poslao (polje `seen` nosi `stamp` tog stanja); tada važi sve sa sata, i vraćena serija.
+  - U svakom drugom slučaju (nov dan, tip izabran na satu, sat krenuo od starijeg stanja) telefon spaja: za istu vežbu ostaje veći broj serija, zamena napravljena na telefonu ostaje, a spojeno stanje se vraća satu. Tako se upisana serija ne gubi ni kad se tip na satu promeni pa vrati; sat uz to pamti današnja stanja ostalih tipova.
+  - Telefon javlja satu svaku promenu sa koje god stranice da je nastala (stranica Trening, brza radnja, asistent), preko nevidljivog pratioca `WatchSync` uz `ContentView`. Veza se uspostavlja pri prvoj razmeni i pokušava ponovo dok ne uspe.
+
+Provereno u simulatoru sata (Apple Watch Series 12, 46 mm, i Ultra 4): početak, izbor tipa, serija, pauza sa odbrojavanjem i preskakanjem, pregled, spisak vežbi, pauziranje, nastavak i kraj, kao i čuvanje serija kad se tip na satu promeni pa vrati (3 od 24 ostaje posle prelaska na drugi tip i nazad); upit za Health je odbijen, pa je provereno i ponašanje bez dozvole. Telefonska aplikacija se sa ugrađenim satom prevodi i radi u simulatoru.
+
+Razmena između telefona i sata **nije potvrđena**. U uparenim simulatorima (iPhone 17 i Apple Watch Ultra 4) veza na telefonu nije proradila ni posle nekoliko minuta (`WCSession` je ostao neaktiviran), pa ništa nije prešlo ni u jednom smeru; na neuparenom simulatoru (iPhone 18 Pro) ista veza se aktivira odmah. Pravila spajanja su zato proverena samo čitanjem koda. Prva prava provera je na telefonu i satu.
+
+Nije provereno ni: puls i kalorije iz prave sesije, upis treninga u Health, instalacija na pravi sat.
+
+Nije napravljeno sa platna: izmena ponavljanja i kilaže na satu, glas, zamena vežbe na satu, zone pulsa, podsetnik „Ustani", komplikacije.
+
+## Korak 17: asistent zna da li je radni dan ili vikend (26. decembar 2026)
+
+- `Shared/DayKind.swift`: radni dan ili vikend, po kalendaru telefona (važi i tamo gde vikend nije subota i nedelja). Praznike ne poznaje.
+- Podaci koje asistent dobija počinju redom „Sada je subota 13:09, vikend. Sutra je nedelja, vikend." (`DayKind.line`), i u razgovoru i u predlogu na početnoj.
+- Oba uputstva za Claudea imaju isto pravilo (`DayKind.rule`): radnim danom savet se uklapa oko posla i zauzetih termina; vikendom posla nema, ima vremena za duži trening, šetnju i pripremu hrane, a rizik su pivo, kasno leganje i preskočen obrok; petak uveče je početak vikenda, nedelja uveče priprema za radni dan.
+- Opšta pravila sa telefona (kad Claude ne odgovori) više ne pominju posao i sastanke vikendom: jutarnja zavise od današnjeg dana, večernja od sutrašnjeg.
+
+Provereno u simulatoru u subotu u 13:09: na „Kako stojim danas?" asistent je pomenuo subotu, pivo uveče i to da vikendom ima vremena za trening bez žurbe, bez pomena posla. Nije provereno: radni dan, petak i nedelja uveče, opšta pravila za vikend na ekranu (kod se prevodi, ali se u tom trenutku prikazivao predlog za obrok).
+
+## Korak 18: dozvole i vaga bez skakanja (26. decembar 2026)
+
+Nemanja: „onboarding sa Dozvoli stavkama treba da bude prijateljskiji, bez skakanja u layoutu; vaga skače kad se menja širina elementa koji prikazuje kilažu".
+
+- **Šta je skakalo u dozvolama:** dugme „Dozvoli" (oko 80 tačaka) se posle dozvole menjalo kvačicom od 44 tačke, pa se tekst pored njega prelamao drugačije, kartica menjala visinu i sve ispod nje se pomeralo.
+- **Kartica dozvole** (`permission` u `OnboardingView`): gore ikona, ime i stanje, ispod objašnjenje preko cele širine. Stanje stoji u polju stalne veličine (`accessPill`, 116 × 40), a natpis se pretapa na mestu: „Dozvoli", „Uključeno" ili „Gotovo" sa kvačicom, „Podešavanja" kad je dozvola odbijena (telefon ne pita drugi put, pa dodir vodi u Podešavanja) i „Nedostupno" kad uređaj nema Health. Cela kartica je dugme (`CardPressStyle`).
+- **Odbijena dozvola** se više ne prikazuje kao urađena: kalendar je ranije dobijao kvačicu i kad je odbijen.
+- **Tok podataka** na vrhu dobija kvačicu uz ikonu čim je ta dozvola data. Kvačica je uvek u prikazu, samo nevidljiva, pa ništa ne pomera.
+- **Mikrofon i kamera** su jedan miran red bez dugmeta umesto dve kartice, pa ceo korak staje na ekran bez pomeranja.
+- **Stanje se čita pri otvaranju koraka i pri povratku iz Podešavanja** (`refreshAccess`), bez upita.
+- **Koraci** se pretapaju jedan preko drugog i svaki kreće od vrha (`.id(step)` na listi), umesto da nov korak zatekne pomeraj starog.
+- **Vaga** (`ProfileFields`): ekran vage je odmeren po najširem broju (nevidljivo „888,8"), a decimala se uvek piše („130,0"), pa se ni polje ni cifre ne pomeraju pri prevlačenju. Isto važi za O tebi u Nalogu. Ciljna težina takođe uvek piše decimalu.
+
+Provereno u simulatoru (iPhone 18 Pro): ekran vage je iste širine na 129,8, 130,3, 119,0 i 92,0; kartice dozvola su na istom mestu pre i posle dozvole za kalendar (Uključeno), odbijenih obaveštenja (Podešavanja) i Health-a (Gotovo). Nije provereno: povratak iz Podešavanja, „Nedostupno", glatkoća pretapanja i dodir pod prstom, koji se vide samo na telefonu.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch i vidžeti: traže nove ciljeve (targets) u Xcode projektu.

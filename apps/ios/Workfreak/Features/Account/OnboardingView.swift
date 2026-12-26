@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// Prvo pokretanje u četiri koraka, kao na platnu: ti, cilj, dozvole, asistent.
 struct OnboardingView: View {
@@ -8,8 +9,13 @@ struct OnboardingView: View {
 
     @AppStorage("reminders.on") private var remindersOn = false
 
+    @Environment(\.scenePhase) private var scenePhase
+
     @State private var step = 0
     @State private var healthAsked = false
+    @State private var remindersDenied = false
+    /// Dozvola za koju je sistemski upit upravo otvoren.
+    @State private var asking: String?
 
     private let titles = ["O tebi", "Tvoj cilj", "Šta mi treba i zašto", "Asistent"]
 
@@ -51,6 +57,8 @@ struct OnboardingView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .id(step)
+            .transition(.opacity)
 
             footer
         }
@@ -130,17 +138,44 @@ struct OnboardingView: View {
 
     // MARK: Korak 3: dozvole
 
+    /// Stanje jedne dozvole. Menja se samo sadržaj dugmeta, na mestu: kartica je uvek iste veličine.
+    private enum Access: Equatable {
+        case ask, asking, on, denied, unavailable
+    }
+
+    private var healthAccess: Access {
+        if asking == "health" { return .asking }
+        if health.status == .unavailable { return .unavailable }
+        return healthAsked ? .on : .ask
+    }
+
+    private var calendarAccess: Access {
+        if asking == "calendar" { return .asking }
+        switch calendar.status {
+        case .ready: return .on
+        case .denied: return .denied
+        case .unknown: return .ask
+        }
+    }
+
+    private var remindersAccess: Access {
+        if asking == "reminders" { return .asking }
+        if remindersOn { return .on }
+        return remindersDenied ? .denied : .ask
+    }
+
     private var permissions: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Uz svaku piše zašto. Bez dozvole taj deo unosiš ručno, a povući je možeš kad hoćeš.")
+            Text("Ništa nije obavezno: bez dozvole taj deo unosiš ručno. Predomisliš se kad hoćeš.")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
 
-            // Šta gde teče: podaci sa telefona ulaze u aplikaciju.
+            // Šta gde teče: podaci sa telefona ulaze u aplikaciju. Kvačica stigne kad je dozvola data.
             HStack(spacing: 10) {
-                flowIcon("heart.fill", Theme.peach)
-                flowIcon("calendar", Theme.sky)
-                flowIcon("bell.fill", Theme.butter)
+                flowIcon("heart.fill", Theme.peach).overlay(alignment: .bottomTrailing) { flowCheck(healthAccess == .on) }
+                flowIcon("calendar", Theme.sky).overlay(alignment: .bottomTrailing) { flowCheck(calendarAccess == .on) }
+                flowIcon("bell.fill", Theme.butter).overlay(alignment: .bottomTrailing) { flowCheck(remindersAccess == .on) }
                 Image(systemName: "arrow.right")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Theme.navIdle)
@@ -154,19 +189,66 @@ struct OnboardingView: View {
             .padding(.vertical, 6)
             .accessibilityHidden(true)
 
-            permission("heart.fill", Theme.peach, "Apple Health", "Koraci, potrošnja, težina, san i puls stižu sami, bez kucanja. Aplikacija ih samo čita.", done: healthAsked) {
+            permission("heart.fill", Theme.peach, "Apple Health", "Koraci, potrošnja, težina, san i puls stižu sami, bez kucanja. Aplikacija ih samo čita.", onLabel: "Gotovo", access: healthAccess) {
+                asking = "health"
                 await health.load()
+                asking = nil
+                if case .failed = health.status { return }
+                guard health.status != .unavailable else { return }
                 healthAsked = true
+                Haptics.success()
             }
-            permission("calendar", Theme.sky, "Kalendar", "Da vidiš sastanke i slobodne termine. Asistent dobija samo kad si zauzet, bez naziva.", done: calendar.status != .unknown) {
+            permission("calendar", Theme.sky, "Kalendar", "Da vidiš sastanke i slobodne termine. Asistent dobija samo kad si zauzet, bez naziva.", onLabel: "Uključeno", access: calendarAccess) {
+                asking = "calendar"
                 await calendar.load(askIfNeeded: true)
+                asking = nil
+                if calendar.status == .ready { Haptics.success() }
             }
-            permission("bell.fill", Theme.butter, "Obaveštenja", "Tri dnevno: jutarnji plan, unos hrane i gašenje ekrana u 23:00. Posle 23:00 je tišina.", done: remindersOn) {
-                remindersOn = await Reminders.enable()
+            permission("bell.fill", Theme.butter, "Obaveštenja", "Tri dnevno: jutarnji plan, unos hrane i gašenje ekrana u 23:00. Posle 23:00 je tišina.", onLabel: "Uključeno", access: remindersAccess) {
+                asking = "reminders"
+                let granted = await Reminders.enable()
+                asking = nil
+                remindersOn = granted
+                remindersDenied = !granted
+                if granted { Haptics.success() }
             }
-            later("mic.fill", "Mikrofon i govor", "Da asistentu govoriš umesto da kucaš.")
-            later("camera.fill", "Kamera", "Da slikaš tanjir za procenu kalorija.")
+
+            // Ove dve se ne traže sada, pa nemaju dugme: jedan miran red umesto dve kartice.
+            HStack(spacing: 12) {
+                HStack(spacing: -12) {
+                    laterIcon("mic.fill")
+                    laterIcon("camera.fill")
+                }
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Mikrofon i kamera")
+                        .font(.system(size: 15, weight: .heavy))
+                    Text("Pitam tek kad prvi put zatreba: za glas i za sliku tanjira.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card.opacity(0.55)))
+            .accessibilityElement(children: .combine)
         }
+        .task { await refreshAccess() }
+        .onChange(of: scenePhase) { _, phase in
+            // Povratak iz Podešavanja: stanje se osveži na mestu.
+            if phase == .active { Task { await refreshAccess() } }
+        }
+    }
+
+    /// Čita ono što telefon već zna, bez ijednog upita.
+    private func refreshAccess() async {
+        guard asking == nil else { return }
+        await calendar.load(askIfNeeded: false)
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        remindersDenied = settings.authorizationStatus == .denied
     }
 
     private func flowIcon(_ symbol: String, _ tint: Color) -> some View {
@@ -176,67 +258,110 @@ struct OnboardingView: View {
             .background(Circle().fill(tint))
     }
 
+    /// Kvačica uz ikonu u toku podataka. Uvek je tu, pa pojavljivanje ništa ne pomera.
+    private func flowCheck(_ on: Bool) -> some View {
+        Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: 18, weight: .bold))
+            .foregroundStyle(Theme.ink)
+            .background(Circle().fill(Theme.ground).padding(1))
+            .offset(x: 4, y: 4)
+            .scaleEffect(on ? 1 : 0.4)
+            .opacity(on ? 1 : 0)
+            .animation(.snappy(duration: 0.3), value: on)
+    }
+
+    private func laterIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .frame(width: 40, height: 40)
+            .background(Circle().fill(Theme.ground))
+            .overlay(Circle().stroke(Theme.card, lineWidth: 2))
+    }
+
+    /// Cela kartica je dugme. Gore ikona, ime i stanje, ispod objašnjenje preko cele širine,
+    /// pa se tekst ne prelama drugačije kad se stanje promeni.
     private func permission(
         _ symbol: String,
         _ tint: Color,
         _ title: String,
         _ why: String,
-        done: Bool,
+        onLabel: String,
+        access: Access,
         action: @escaping () async -> Void
     ) -> some View {
-        settingsCard {
-            HStack(alignment: .top, spacing: 12) {
-                flowIcon(symbol, tint)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(size: 17, weight: .heavy))
+        Button {
+            switch access {
+            case .ask:
+                Haptics.tap()
+                Task { await action() }
+            case .denied:
+                // Telefon ne pita drugi put: dozvola se uključuje u Podešavanjima.
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            case .asking, .on, .unavailable:
+                break
+            }
+        } label: {
+            settingsCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        flowIcon(symbol, tint)
+                        Text(title)
+                            .font(.system(size: 17, weight: .heavy))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 8)
+                        accessPill(access, onLabel: onLabel)
+                    }
                     Text(why)
-                        .font(.system(size: 13))
+                        .font(.system(size: 14))
                         .foregroundStyle(Theme.muted)
+                        .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 0)
-                if done {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 24, weight: .semibold))
-                        .frame(width: 44, height: 44)
-                        .accessibilityLabel("Urađeno")
-                } else {
-                    Button {
-                        Task { await action() }
-                    } label: {
-                        Text("Dozvoli")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(Theme.ground)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 44)
-                            .background(Capsule().fill(Theme.ink))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Dozvoli: \(title)")
-                }
             }
+            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
+        .buttonStyle(CardPressStyle())
+        .allowsHitTesting(access == .ask || access == .denied)
+    }
+
+    private func accessText(_ access: Access, onLabel: String) -> String {
+        switch access {
+        case .ask, .asking: "Dozvoli"
+        case .on: onLabel
+        case .denied: "Podešavanja"
+        case .unavailable: "Nedostupno"
         }
     }
 
-    private func later(_ symbol: String, _ title: String, _ why: String) -> some View {
-        settingsCard {
-            HStack(alignment: .top, spacing: 12) {
-                flowIcon(symbol, Theme.ground)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title)
-                        .font(.system(size: 17, weight: .heavy))
-                    Text(why)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("pitam kad prvi put zatreba")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(Theme.peachInk)
+    /// Stanje dozvole u polju stalne veličine: stari natpis izbledi, novi se pojavi na istom mestu.
+    private func accessPill(_ access: Access, onLabel: String) -> some View {
+        let waiting = access == .ask || access == .asking
+        let fill: Color = waiting ? Theme.ink : (access == .on ? Theme.sage : Theme.ground)
+        let ink: Color = waiting ? Theme.ground : (access == .unavailable ? Theme.muted : Theme.ink)
+        let text = accessText(access, onLabel: onLabel)
+        return ZStack {
+            Capsule().fill(fill)
+            HStack(spacing: 5) {
+                if access == .on {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 12, weight: .heavy))
                 }
-                Spacer(minLength: 0)
+                Text(text)
+                    .font(.system(size: 14, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .opacity(access == .asking ? 0.5 : 1)
+            .id(text)
+            .transition(.opacity)
         }
+        .frame(width: 116, height: 40)
+        .animation(.snappy(duration: 0.25), value: access)
     }
 
     // MARK: Korak 4: asistent
@@ -314,6 +439,15 @@ struct OnboardingView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+/// Kartica koja je cela dugme: pod prstom se malo smanji, a isključena ne bledi.
+struct CardPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .animation(.snappy(duration: 0.15), value: configuration.isPressed)
     }
 }
 

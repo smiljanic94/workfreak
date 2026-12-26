@@ -24,6 +24,8 @@ struct AssistantView: View {
     @State private var attachment: UIImage?
     @State private var showPicker = false
     @State private var showCamera = false
+    /// Mikrofon se upravo uključuje; dugme već pokazuje „stani", da se ne menja dvaput.
+    @State private var starting = false
     @Environment(SwipeLock.self) private var swipeLock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
@@ -59,11 +61,16 @@ struct AssistantView: View {
         .foregroundStyle(Theme.ground)
         .task {
             switch start {
+            case .idle:
+                // Potez nagore otvara samo razgovor; glas ili kucanje bira pametno dugme.
+                break
             case .voice:
+                starting = true
                 // Mikrofon kreće kad se stranica već podigla, da pokretanje zvuka ne zastavi otvaranje.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 await speech.start()
+                starting = false
             case .typing:
                 typing = true
                 focused = true
@@ -436,6 +443,17 @@ struct AssistantView: View {
         .padding(.top, 6)
         .padding(.bottom, focused ? 8 : barInset)
         .animation(.snappy(duration: 0.25), value: focused)
+        // Potez nadole po traci zatvara razgovor, kao što ga potez nagore otvara.
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    let move = value.translation
+                    if move.height > 44, abs(move.height) > abs(move.width) * 1.5 {
+                        close()
+                    }
+                }
+        )
     }
 
     private var ringScale: CGFloat {
@@ -443,12 +461,15 @@ struct AssistantView: View {
         return reduceMotion ? 1.14 : 1.1 + 0.3 * CGFloat(speech.level)
     }
 
-    /// Strelica kad ima šta da se pošalje; inače mikrofon, koji uključuje i isključuje slušanje.
+    /// Pametno dugme: strelica kad ima šta da se pošalje, „stani" dok mikrofon sluša, inače mikrofon.
     private var mainSymbol: String {
         if typing {
             return canSendTyped ? "arrow.up" : "mic.fill"
         }
-        return !spoken.isEmpty || attachment != nil ? "arrow.up" : "mic.fill"
+        if !spoken.isEmpty || attachment != nil {
+            return "arrow.up"
+        }
+        return listening || starting ? "stop.fill" : "mic.fill"
     }
 
     private var mainLabel: String {
@@ -474,7 +495,7 @@ struct AssistantView: View {
             send(said)
         } else if speech.isListening {
             speech.stop()
-        } else {
+        } else if !starting {
             Task { await speech.start() }
         }
     }

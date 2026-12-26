@@ -159,6 +159,8 @@ final class AssistantStore {
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
         Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom. Kad dan pođe loše, daješ minimalni sledeći korak.
 
+        \(DayKind.rule)
+
         Odgovaraj kratko, najviše četiri rečenice, jer se odgovor često čita u hodu. Piši na srpskom, latinicom, na ti. \
         Uz svaki predlog reci u jednoj rečenici zašto pomaže da istraje. Koristi brojeve iz podataka ispod; ne izmišljaj podatke koje nemaš.
 
@@ -439,7 +441,7 @@ enum AssistantContext {
     static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], busy: String?) -> String {
         var lines: [String] = []
         let now = Date.now
-        lines.append("Sada je " + now.formatted(.dateTime.weekday(.wide).hour().minute().locale(Fmt.locale)) + ".")
+        lines.append(DayKind.line(at: now))
 
         let today = meals.eatenToday
         lines.append("Uneto danas: \(today.totalKcal) od \(Plan.kcalGoal) kcal, proteini \(today.totalProtein) od \(Plan.proteinGoal) g, ugljeni hidrati \(today.totalCarbs) g, masti \(today.totalFat) g.")

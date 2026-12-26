@@ -171,7 +171,9 @@ final class SuggestionStore {
         Pišeš jedan predlog za početni ekran aplikacije Workfreak. Korisnik skida kilažu sa \(Fmt.number(Plan.startWeight, digits: 1)) na \(Fmt.number(Plan.targetWeight, digits: 1)) kg za \(Plan.weeks) nedelja.
 
         Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, \
-        pivo najviše jedno veče nedeljno do 4 × 0,5 l, ekrani se gase u 23:00, ustajanje između 08:00 i 09:30, trening pre posla.
+        pivo najviše jedno veče nedeljno do 4 × 0,5 l, ekrani se gase u 23:00, ustajanje između 08:00 i 09:30, radnim danom trening pre posla.
+
+        \(DayKind.rule)
 
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Prvo činjenica, pa naredba. Bez uskličnika i bez pohvala. \
         Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom.
@@ -205,6 +207,17 @@ final class SuggestionStore {
 
         switch moment {
         case .morning:
+            // Vikendom nema posla ni sastanaka, pa pravila ne smeju da se pozivaju na njih.
+            if DayKind.of() == .weekend {
+                return [
+                    rule("Trening pre podne", "\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina",
+                         "vikendom dan lako pobegne. Trening odrađen pre podne ostaje odrađen."),
+                    rule("Duža šetnja danas", "45 minuta, pre ručka",
+                         "bez posla koraci zavise samo od odluke, a ona se najlakše donese ujutru."),
+                    rule("Prvi obrok sa proteinom", "bar 40 g proteina",
+                         "sa \(Plan.proteinGoal) g na dan, cilj se ne stiže ako prvi obrok ostane bez proteina."),
+                ]
+            }
             return [
                 rule("Trening pre posla", "\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina",
                      "trening odrađen pre podne ne zavisi od toga kako prođe ostatak dana."),
@@ -243,6 +256,16 @@ final class SuggestionStore {
                      "plan dozvoljava pivo jedno veče nedeljno. Sutra i prekosutra su bez njega."),
             ]
         case .evening:
+            if DayKind.tomorrow == .weekend {
+                return [
+                    rule("Ekrani se gase u 23:00", "ustajanje između 08:00 i 09:30",
+                         "vikend ne pomera san. Isto vreme leganja čuva i ponedeljak."),
+                    rule("Sutra trening pre podne", "oprema spremna večeras",
+                         "vikend bez termina ode na odlaganje. Trening ima termin i kad posla nema."),
+                    rule("Ustajanje do 09:30", "alarm se navija sada",
+                         "isto vreme ustajanja drži ritam i kad veče ode kasno."),
+                ]
+            }
             return [
                 rule("Ekrani se gase u 23:00", "ustajanje između 08:00 i 09:30",
                      "san je deo plana, ne odmor od njega."),

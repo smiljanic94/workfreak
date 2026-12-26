@@ -28,6 +28,9 @@ struct DeletedMeal {
 
 /// Stranica Obrok: zbir dana, šta je uneto danas, ponavljanje i novi unos.
 struct MealView: View {
+    /// Brza radnja sa donje trake: slikaj, galerija ili ručni unos.
+    var quick: QuickRequest?
+
     @Environment(\.modelContext) private var context
     @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
 
@@ -37,6 +40,7 @@ struct MealView: View {
 
     @State private var editor: EditorRequest?
     @State private var showCamera = false
+    @State private var showPicker = false
     @State private var pendingImage: UIImage?
     @State private var pickerItem: PhotosPickerItem?
     @State private var cameraMissing = false
@@ -92,6 +96,28 @@ struct MealView: View {
                     editor = EditorRequest(mode: .photo(image))
                 }
                 pickerItem = nil
+            }
+        }
+        .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
+        .onChange(of: quick) { _, request in
+            guard let request else { return }
+            Task {
+                // Stranica prvo doklizi, pa se otvara unos.
+                try? await Task.sleep(for: .milliseconds(250))
+                switch request.action {
+                case .mealCamera:
+                    if CameraPicker.isAvailable {
+                        showCamera = true
+                    } else {
+                        cameraMissing = true
+                    }
+                case .mealGallery:
+                    showPicker = true
+                case .mealManual:
+                    editor = EditorRequest(mode: .manual)
+                default:
+                    break
+                }
             }
         }
         .alert("Kamera nije dostupna", isPresented: $cameraMissing) {

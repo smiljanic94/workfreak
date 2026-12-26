@@ -14,12 +14,26 @@ If you publish your own build, change the bundle ID `me.workfreak.app` in the pr
 
 The simulator has no Health data and no camera, so check those on a phone.
 
+Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfig` and Debug builds connect the assistant with that key on launch, with no invite code. The key is readable inside the Debug app, so use it only on your own devices. Release builds do not carry it. `Shared/DevAccess.swift` lists what to delete when this is no longer needed.
+
 ## Layout
 
 - `Workfreak/App`: start, splash screen, pages and the bottom bar
 - `Workfreak/Features`: one folder per screen, Today, Meals, Training, Schedule, Assistant and Account
-- `Workfreak/Shared`: colors, Health, Keychain, swipes and anything else several screens use
+- `Workfreak/Shared`: Health, Keychain, swipes and anything else several screens use
+- `Common`: code the iPhone app and the watch app both compile, such as the training plan, exercise figures and colors
+- `WorkfreakWatch`: the Apple Watch app
 
 Swift files placed in these folders show up in Xcode without editing the project.
+
+## Apple Watch
+
+The watch app shows today's training one set at a time, with a rest timer, elapsed time, pulse and active calories. It runs a workout session, so it asks for permission to read heart rate and energy and to save the workout to Apple Health. Without that permission the timer and sets still work.
+
+The iPhone app embeds the watch app, so installing Workfreak on a phone with a paired watch installs both. To run only the watch app, pick the `WorkfreakWatch` scheme and a watch simulator.
+
+The phone and the watch exchange today's training (type, swapped exercises, sets done) over WatchConnectivity. The phone keeps the sets for every training type; the watch only holds what it shows. The watch therefore overrides the phone only when it changed the state the phone sent last. Otherwise the phone merges the two so that no logged set is lost, and sends the result back.
+
+The watch bundle ID is `me.workfreak.app.watchkitapp`. It has to stay the phone's bundle ID plus a suffix.
 
 Development notes, step by step and in Serbian: [docs/sr/ios-dnevnik-razvoja.md](../../docs/sr/ios-dnevnik-razvoja.md).
