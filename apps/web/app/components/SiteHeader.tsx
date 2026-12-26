@@ -34,14 +34,14 @@ export function SiteHeader({ signup }: { signup: boolean }) {
       </nav>
       {appStoreUrl ? (
         <a className="button small" href={appStoreUrl}>
-          Preuzmi
+          Preuzmi aplikaciju
         </a>
       ) : signup ? (
-        <a className="button small" href="#prijava">
-          Zatraži poziv
+        <a className="button small" href="#preuzmi">
+          Preuzmi aplikaciju
         </a>
       ) : (
-        <span className="status">U testiranju</span>
+        <span className="status">Uskoro na App Store-u</span>
       )}
     </header>
   );
