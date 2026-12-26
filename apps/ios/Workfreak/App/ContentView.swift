@@ -11,10 +11,10 @@ enum Page: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: return "Danas"
-        case .schedule: return "Raspored"
-        case .meal: return "Obrok"
-        case .training: return "Trening"
+        case .today: return L("Danas")
+        case .schedule: return L("Raspored")
+        case .meal: return L("Obrok")
+        case .training: return L("Trening")
         }
     }
 
@@ -31,7 +31,7 @@ enum Page: Int, CaseIterable, Identifiable {
 /// Ljuska aplikacije: svetla stranica leži preko tamne podloge,
 /// a traka sa ikonicama i narandžastim dugmetom je na podlozi ispod nje.
 /// Naslov lebdi iznad sadržaja; stranice se pomeraju ispod njega.
-/// Narandžasto dugme gura stranicu nagore i otkriva razgovor sa asistentom koji leži ispod nje.
+/// Narandžasto dugme ili potez nagore po traci gura stranicu nagore i otkriva razgovor sa asistentom koji leži ispod nje.
 struct ContentView: View {
     @State private var health = HealthStore()
     @State private var calendar = CalendarStore()
@@ -44,6 +44,15 @@ struct ContentView: View {
     @State private var swipeLock = SwipeLock()
     @State private var sheetHeight: CGFloat = 0
     @State private var showAccount = false
+    /// Brza radnja sa donje trake koju stranica treba da otvori.
+    @State private var quick: QuickRequest?
+    /// Koliko je pogurana stranica povučena nadole prstom dok je asistent otvoren.
+    @State private var closePull: CGFloat = 0
+    /// Prst je na poguranoj stranici. Sam se vraća na `false` i kad telefon prekine potez.
+    @GestureState private var closing = false
+    /// Koliko je stranica podignuta prstom sa donje trake dok je asistent još zatvoren.
+    @State private var openPull: CGFloat = 0
+    @State private var showWeight = false
     /// Uvodni ekran sa znakom. Prvo pokretanje se podiže tek posle njega.
     @State private var splashDone = false
     @State private var splashHidden = false
@@ -60,6 +69,11 @@ struct ContentView: View {
 
     /// Koliko stranice viri pri vrhu dok je asistent otvoren. Stranica se ne smanjuje, već se cela pogura nagore.
     private static let liftedHeight: CGFloat = 170
+
+    /// Koliko je stranica podignuta: 1 kad je asistent otvoren, između dok je prst vuče nagore.
+    private var lift: Double {
+        assistantOpen ? 1 : Double(min(1, openPull / 60))
+    }
 
     /// Traka se spušta u donju sigurnu zonu, da tamni deo ne bude viši nego što mora.
     /// Na telefonu sa crticom na dnu dugmad staju 22 tačke iznad ivice ekrana.
@@ -91,12 +105,15 @@ struct ContentView: View {
                             start: assistantStart,
                             // Razgovor leži unutar sigurne zone, a donja traka ide do ivice ekrana; razlika ih poravnava.
                             barInset: barBottom - home,
+                            openAccount: { showAccount = true },
                             navigate: { page = $0 }
                         ) {
                             assistantOpen = false
                         }
                         .padding(.top, Self.liftedHeight)
                         .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                        // Dok se stranica vuče nadole, razgovor bledi pod njom.
+                        .opacity(1 - 0.7 * Double(min(1, closePull / max(1, sheetHeight - Self.liftedHeight))))
                         .transition(.opacity)
                     }
 
@@ -106,13 +123,32 @@ struct ContentView: View {
                                 switch item {
                                 case .today: TodayView(health: health, calendar: calendar, detail: $detail)
                                 case .schedule: ScheduleView(calendar: calendar)
-                                case .meal: MealView()
-                                case .training: TrainingView()
+                                case .meal: MealView(quick: quick)
+                                case .training: TrainingView(quick: quick)
                                 }
                             }
 
                             TopFade()
                             PageHeader(page: page) { showAccount = true }
+
+                            // Hvataljka na donjoj ivici: pokazuje da se podignuta stranica vuče nadole.
+                            // Sadržaj pod njom izbledi, da crtica ne stoji preko teksta.
+                            ZStack(alignment: .bottom) {
+                                LinearGradient(
+                                    colors: [Theme.ground.opacity(0), Theme.ground],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: 36)
+                                Capsule()
+                                    .fill(Theme.ink.opacity(0.22))
+                                    .frame(width: 36, height: 5)
+                                    .padding(.bottom, 9)
+                            }
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .opacity(lift)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
                         }
                         .clipShape(sheetShape)
                         .background(sheetShape.fill(Theme.ground).shadow(color: Color.black.opacity(0.4), radius: 18, y: 12).ignoresSafeArea(edges: .top))
@@ -125,20 +161,32 @@ struct ContentView: View {
                         }
                         .overlay {
                             if assistantOpen {
-                                // Dodir na deo stranice koji viri vraća je dole.
+                                // Deo stranice koji viri: dodir je vraća dole, a može i da se povuče prstom.
                                 Color.clear
                                     .contentShape(Rectangle())
                                     .onTapGesture { assistantOpen = false }
-                                    .accessibilityLabel("Zatvori asistenta")
+                                    .gesture(closeDrag)
+                                    .accessibilityLabel(L("Zatvori asistenta"))
                                     .accessibilityAddTraits(.isButton)
                             }
                         }
-                        .offset(y: assistantOpen ? -max(0, sheetHeight - Self.liftedHeight) : 0)
+                        .offset(y: assistantOpen ? -max(0, sheetHeight - Self.liftedHeight) + closePull : -openPull)
 
-                        BottomBar(page: $page, assistantOpen: assistantOpen) { start in
+                        BottomBar(page: $page, assistantOpen: assistantOpen, onPull: { distance in
+                            // Stranica ide za prstom; puštena prenisko vraća se oprugom.
+                            if distance > 0 {
+                                openPull = min(max(0, sheetHeight - Self.liftedHeight), distance)
+                            } else if openPull > 0 {
+                                withAnimation(.spring(duration: 0.4, bounce: 0.12)) { openPull = 0 }
+                            }
+                        }) { start in
                             detail = nil
                             assistantStart = start
                             assistantOpen = true
+                            // Stranica nastavlja nagore od mesta gde je prst pustio.
+                            openPull = 0
+                        } onQuick: { action in
+                            runQuick(action)
                         }
                             .padding(.bottom, barBottom)
                             .allowsHitTesting(!assistantOpen)
@@ -147,8 +195,8 @@ struct ContentView: View {
                     // Stranice se ne pomeraju zbog tastature: kuca se samo u razgovoru i u listovima.
                     .ignoresSafeArea(.all, edges: .bottom)
 
-                    if assistantOpen {
-                        // Sadržaj pogurane stranice ne sme da uđe pod sat i bateriju.
+                    // Sadržaj pogurane stranice ne sme da uđe pod sat i bateriju.
+                    Group {
                         LinearGradient(
                             stops: [
                                 .init(color: Theme.ground, location: 0),
@@ -161,8 +209,8 @@ struct ContentView: View {
                         .ignoresSafeArea(edges: .top)
                         .frame(height: 30)
                         .allowsHitTesting(false)
-                        .transition(.opacity)
                     }
+                    .opacity(lift)
                 }
                 .animation(.spring(duration: 0.5, bounce: 0.14), value: assistantOpen)
                 .onChange(of: geo.safeAreaInsets.bottom, initial: true) { _, inset in
@@ -182,7 +230,11 @@ struct ContentView: View {
         .foregroundStyle(Theme.ink)
         .preferredColorScheme(.light)
         .environment(swipeLock)
-        .task { await refresh() }
+        .task {
+            // Današnji razgovor se učita odmah, da asistent pri otvaranju već stoji na njegovom kraju.
+            assistant.prepare()
+            await refresh()
+        }
         .task {
             try? await Task.sleep(for: .milliseconds(1400))
             if onboardingDone {
@@ -200,8 +252,24 @@ struct ContentView: View {
             Haptics.select()
         }
         .onChange(of: assistantOpen) { _, _ in Haptics.press() }
+        .onChange(of: closing) { _, touching in
+            guard !touching else { return }
+            Task {
+                // Običan kraj poteza sam vrati stranicu; ovo hvata samo prekinut potez (poziv, obaveštenje).
+                try? await Task.sleep(for: .milliseconds(60))
+                if !closing, closePull > 0 {
+                    withAnimation(.spring(duration: 0.4, bounce: 0.12)) { closePull = 0 }
+                }
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
+            if phase != .active {
+                // Prekinut potez ne sme da ostavi stranicu napola podignutu.
+                openPull = 0
+            }
             if phase == .active {
+                // Ako je u međuvremenu počeo novi dan, kreće novi razgovor.
+                assistant.prepare()
                 Task { await refresh() }
             }
         }
@@ -216,130 +284,48 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showAccount) {
-            AccountView()
+            AccountView(onErase: { assistant.forget() })
+        }
+        .sheet(isPresented: $showWeight) {
+            WeightQuickSheet(current: WeightSync.current(health: health.weightLatest, measuredAt: health.weightLatestDate))
+        }
+    }
+
+    /// Stranica ide za prstom. Puštena dovoljno nisko ili u zamahu nadole pada na svoje mesto i zatvara asistenta;
+    /// inače se vraća gore. Oba kraja idu istom oprugom, od mesta gde je prst pustio.
+    private var closeDrag: some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .updating($closing) { _, state, _ in state = true }
+            .onChanged { value in
+                let travel = max(0, sheetHeight - Self.liftedHeight)
+                closePull = min(travel, max(0, value.translation.height))
+            }
+            .onEnded { value in
+                let close = value.translation.height > 90 || value.predictedEndTranslation.height > 260
+                withAnimation(.spring(duration: 0.45, bounce: 0.12)) {
+                    closePull = 0
+                    if close {
+                        assistantOpen = false
+                    }
+                }
+            }
+    }
+
+    /// Brza radnja sa donje trake: prelazi na njenu stranicu i odmah otvara unos.
+    private func runQuick(_ action: QuickAction) {
+        detail = nil
+        withAnimation(.snappy(duration: 0.3)) { page = action.page }
+        if action == .weight {
+            showWeight = true
+        } else {
+            quick = QuickRequest(action: action)
         }
     }
 }
 
-/// Kako se asistent otvara: glasom, kucanjem, kamerom ili slikom iz galerije.
+/// Kako se asistent otvara: samo razgovor (potez nagore), glasom, kucanjem, kamerom ili slikom iz galerije.
 enum AssistantStart {
-    case voice, typing, camera, gallery
-}
-
-/// Traka na dnu: četiri stranice levo, narandžasto dugme uvek desno.
-/// Dodir na narandžasto dugme otvara asistenta glasom; dugo držanje razvija ostale načine, zdesna ulevo.
-struct BottomBar: View {
-    @Binding var page: Page
-    /// Dok je asistent otvoren, stranice u traci nestaju. Narandžasto dugme ostaje na mestu
-    /// dok ga isto takvo dugme razgovora ne preuzme, pa se pri otvaranju ne vidi nikakav skok.
-    var assistantOpen = false
-    var onAssistant: (AssistantStart) -> Void
-
-    @State private var options = false
-    @State private var handedOver = false
-    @Namespace private var selection
-
-    var body: some View {
-        HStack(spacing: 4) {
-            if options {
-                Spacer(minLength: 0)
-                option("keyboard", "Kucaj asistentu", .typing)
-                option("camera.fill", "Slikaj za asistenta", .camera)
-                option("photo", "Pošalji sliku asistentu", .gallery)
-            } else {
-                ForEach(Page.allCases) { item in
-                    Button {
-                        withAnimation(.snappy(duration: 0.3)) { page = item }
-                    } label: {
-                        Image(systemName: item.symbol)
-                            .font(.system(size: 18, weight: .semibold))
-                            .frame(width: 44, height: 44)
-                            .foregroundStyle(page == item ? Theme.ink : Theme.navIdle)
-                            .background {
-                                // Jedan krug klizi sa stranice na stranicu.
-                                if page == item {
-                                    Circle()
-                                        .fill(Theme.ground)
-                                        .matchedGeometryEffect(id: "selected", in: selection)
-                                }
-                            }
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .opacity(assistantOpen ? 0 : 1)
-                    .accessibilityLabel(item.title)
-                    .accessibilityAddTraits(page == item ? .isSelected : [])
-                }
-                Spacer(minLength: 0)
-            }
-
-            Image(systemName: options ? "xmark" : "mic.fill")
-                .font(.system(size: 21, weight: .semibold))
-                .contentTransition(.symbolEffect(.replace))
-                .foregroundStyle(Theme.ink)
-                .frame(width: 52, height: 52)
-                .background(Circle().fill(Theme.accent))
-                .opacity(handedOver ? 0 : 1)
-                .contentShape(Circle())
-                .onTapGesture {
-                    if options {
-                        options = false
-                    } else {
-                        onAssistant(.voice)
-                    }
-                }
-                .onLongPressGesture(minimumDuration: 0.35) {
-                    options = true
-                }
-                .accessibilityElement()
-                .accessibilityLabel(options ? "Zatvori opcije" : "Asistent")
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAction {
-                    if options {
-                        options = false
-                    } else {
-                        onAssistant(.voice)
-                    }
-                }
-                .accessibilityAction(named: Text("Više načina")) {
-                    options = true
-                }
-        }
-        .padding(.horizontal, 18)
-        .padding(.top, 6)
-        .animation(.snappy(duration: 0.25), value: options)
-        .animation(.snappy(duration: 0.3), value: page)
-        .sensoryFeedback(.impact, trigger: options)
-        .task(id: assistantOpen) {
-            var instant = Transaction()
-            instant.disablesAnimations = true
-            if assistantOpen {
-                // Dugme razgovora se za to vreme pojavi ispod ovog, na istom mestu.
-                try? await Task.sleep(for: .milliseconds(500))
-                guard !Task.isCancelled else { return }
-                withTransaction(instant) { handedOver = true }
-            } else {
-                withTransaction(instant) { handedOver = false }
-            }
-        }
-    }
-
-    private func option(_ symbol: String, _ label: String, _ start: AssistantStart) -> some View {
-        Button {
-            options = false
-            onAssistant(start)
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(Theme.ink)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(Theme.ground))
-                .padding(.trailing, 4)
-        }
-        .buttonStyle(.plain)
-        .transition(.move(edge: .trailing).combined(with: .opacity))
-        .accessibilityLabel(label)
-    }
+    case idle, voice, typing, camera, gallery
 }
 
 /// Naslov bez trake: dva staklena komada lebde iznad sadržaja.
@@ -382,7 +368,7 @@ struct PageHeader: View {
             }
             .buttonStyle(.plain)
             .floatingGlass(in: Circle(), tint: Theme.lilac, interactive: true)
-            .accessibilityLabel("Nalog")
+            .accessibilityLabel(L("Nalog"))
         }
         .animation(.snappy(duration: 0.25), value: page)
         .padding(.horizontal, 14)

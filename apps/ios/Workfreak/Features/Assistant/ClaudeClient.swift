@@ -28,15 +28,15 @@ enum ClaudeError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingKey:
-            return "Asistent nije povezan. Unesi pozivni kod ili API ključ u Nalogu (avatar gore desno)."
+            return L("Asistent nije povezan. Unesi pozivni kod ili API ključ u Nalogu (avatar gore desno).")
         case .badImage:
-            return "Slika nije mogla da se pripremi za slanje."
+            return L("Slika nije mogla da se pripremi za slanje.")
         case .http(let code, let message):
-            return "Claude je odbio zahtev (\(code)): \(message)"
+            return L("Claude je odbio zahtev (\(code)): \(message)")
         case .proxy(let message):
             return message
         case .noResult:
-            return "Claude nije dao potpun odgovor. Pokušaj ponovo."
+            return L("Claude nije dao potpun odgovor. Pokušaj ponovo.")
         }
     }
 }
@@ -56,7 +56,7 @@ enum ClaudeClient {
         let itemSchema: [String: Any] = [
             "type": "object",
             "properties": [
-                "name": ["type": "string", "description": "Sastojak na srpskom, latinicom"],
+                "name": ["type": "string", "description": "Sastojak na \(AppLanguage.shared.current.promptName)"],
                 "grams": ["type": "integer"],
                 "kcal": ["type": "integer"],
                 "protein_g": ["type": "integer"],
@@ -68,7 +68,7 @@ enum ClaudeClient {
         ]
         let itemsProperty: [String: Any] = ["type": "array", "items": itemSchema]
         let properties: [String: Any] = [
-            "name": ["type": "string", "description": "Kratak naziv obroka na srpskom, latinicom, do pet reči"],
+            "name": ["type": "string", "description": "Kratak naziv obroka na \(AppLanguage.shared.current.promptName), do pet reči"],
             "items": itemsProperty,
             "note": ["type": "string", "description": "Jedna kratka rečenica: šta je u proceni najmanje sigurno"],
         ]
@@ -81,7 +81,7 @@ enum ClaudeClient {
         let system = """
         Procenjuješ obrok sa fotografije za dnevnik ishrane. Razloži ga na sastojke i za svaki proceni gramažu, \
         kalorije, proteine, ugljene hidrate i masti. Veličinu porcije proceni prema tanjiru i priboru. \
-        Budi realan: ne potcenjuj ulje, sosove i prilog. Piši na srpskom, latinicom. \
+        Budi realan: ne potcenjuj ulje, sosove i prilog. Piši na \(AppLanguage.shared.current.promptName). \
         Ako na slici nema hrane, vrati prazan spisak sastojaka i to reci u napomeni.
         """
         let imageSource: [String: String] = [
@@ -95,7 +95,7 @@ enum ClaudeClient {
         let rawItems = input["items"] as? [[String: Any]] ?? []
         let items = rawItems.map { raw in
             MealEstimate.Item(
-                name: raw["name"] as? String ?? "Sastojak",
+                name: raw["name"] as? String ?? L("Sastojak"),
                 grams: int(raw["grams"]),
                 kcal: int(raw["kcal"]),
                 protein: int(raw["protein_g"]),
@@ -190,7 +190,7 @@ enum ClaudeClient {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
             if viaServer {
-                throw ClaudeError.proxy("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo.")
+                throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
             }
             throw error
         }
@@ -199,9 +199,9 @@ enum ClaudeClient {
         guard status == 200, let json else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
             if viaServer {
-                throw ClaudeError.proxy(message ?? "Server je vratio grešku (\(status)).")
+                throw ClaudeError.proxy(FamilyServer.problem(status: status, serverText: message, redeeming: false))
             }
-            throw ClaudeError.http(status, message ?? "nepoznata greška")
+            throw ClaudeError.http(status, message ?? L("nepoznata greška"))
         }
         return json
     }

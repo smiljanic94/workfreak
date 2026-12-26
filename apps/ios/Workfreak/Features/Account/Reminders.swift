@@ -1,43 +1,303 @@
-import Foundation
+import BackgroundTasks
+import SwiftData
+import SwiftUI
 import UserNotifications
 
-/// Tri dnevna podsetnika koje pravi sam telefon. Tišina je posle 23:00.
+/// Podsetnici koje pravi sam telefon. Pravilo je jedno: ako aplikacija nije sigurna, ne šalje ništa.
+///
+/// Dve vrste:
+/// - zakazani: njihov razlog aplikacija zna i dok je zatvorena (obrok nije upisan, veče koje je korisnik sam označio);
+///   čim razlog nestane, podsetnik se otkaže.
+/// - provereni: propušten trening. Vidi se tek kad telefon pročita Apple Health, pa se šalje samo iz te provere,
+///   a ako provera ne uspe ili zakasni, tog dana ne stiže ništa.
+@MainActor
 enum Reminders {
-    private struct Item {
-        let id: String
-        let hour: Int
-        let minute: Int
-        let title: String
-        let body: String
-    }
+    static let checkID = "me.workfreak.app.provera"
+    private static let prefix = "workfreak."
+    private static var round = 0
+    private static var isOn: Bool { UserDefaults.standard.bool(forKey: "reminders.on") }
 
-    private static let items: [Item] = [
-        Item(id: "workfreak.jutro", hour: 9, minute: 30, title: "Plan za danas", body: "Koraci, trening, 2.300 kcal. Kreni od šetnje pre posla."),
-        Item(id: "workfreak.unos", hour: 15, minute: 0, title: "Unos", body: "Upiši šta si jeo do sada. Ono što nije upisano, ne možeš da vodiš."),
-        Item(id: "workfreak.vece", hour: 22, minute: 30, title: "Ekrani se gase u 23:00", body: "Zatvori dan i idi na spavanje. Sutra se plan nastavlja."),
-    ]
-
-    /// Traži dozvolu i zakazuje podsetnike. Vraća false ako dozvola nije data.
+    /// Traži dozvolu i uključuje podsetnike. Vraća false ako dozvola nije data.
     static func enable() async -> Bool {
         let center = UNUserNotificationCenter.current()
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
-        disable()
-        for item in items {
-            let content = UNMutableNotificationContent()
-            content.title = item.title
-            content.body = item.body
-            content.sound = .default
-            var time = DateComponents()
-            time.hour = item.hour
-            time.minute = item.minute
-            let trigger = UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
-            try? await center.add(UNNotificationRequest(identifier: item.id, content: content, trigger: trigger))
-        }
+        UserDefaults.standard.set(true, forKey: "reminders.on")
+        await plan(mealsToday: lastMeals, weekReady: lastWeekReady)
         return true
     }
 
     static func disable() {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: items.map(\.id))
+        round += 1
+        UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: checkID)
+    }
+
+    /// Ponovo pravi raspored, na primer posle promene jezika. Ne traži dozvolu.
+    static func refresh() async {
+        await plan(mealsToday: lastMeals, weekReady: lastWeekReady)
+    }
+
+    private static var lastMeals = 0
+    private static var lastWeekReady = false
+
+    /// Pravi ceo raspored iznova iz onoga što se sada zna. Poziva se kad god se to promeni.
+    static func plan(mealsToday: Int, weekReady: Bool) async {
+        lastMeals = mealsToday
+        lastWeekReady = weekReady
+        guard isOn else { return }
+        round += 1
+        let mine = round
+        let center = UNUserNotificationCenter.current()
+        guard await center.notificationSettings().authorizationStatus == .authorized else { return }
+        let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix(prefix) }
+        // Noviji poziv je već krenuo sa svežijim stanjem.
+        guard mine == round else { return }
+        center.removePendingNotificationRequests(withIdentifiers: old)
+        for item in schedule(now: .now, mealsToday: mealsToday, weekReady: weekReady, habits: HabitStore.shared) {
+            guard mine == round else { return }
+            try? await center.add(item.request)
+        }
+        scheduleCheck()
+    }
+
+    // MARK: Zakazani
+
+    struct Item {
+        let id: String
+        let date: Date
+        let title: String
+        let body: String
+        var habit: UUID?
+
+        var request: UNNotificationRequest {
+            let content = UNMutableNotificationContent()
+            content.title = title
+            content.body = body
+            content.sound = .default
+            if let habit {
+                content.categoryIdentifier = "habit"
+                content.userInfo = ["habit": habit.uuidString, "day": date.timeIntervalSince1970]
+            }
+            let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+            return UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
+        }
+    }
+
+    /// Šta se zakazuje. Unapred ide samo tri dana: ko ne otvara aplikaciju, ne dobija podsetnike u nedogled.
+    static func schedule(now: Date, mealsToday: Int, weekReady: Bool, habits: HabitStore) -> [Item] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        var items: [Item] = []
+        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day), date > now
+            else { return }
+            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit))
+        }
+
+        for offset in 0..<3 {
+            // Danas samo ako još ništa nije upisano. Za naredne dane važi dok se obrok ne upiše, a tada se raspored pravi iznova.
+            if offset > 0 || mealsToday == 0 {
+                add("unos", offset, 15 * 60, L("Unos"), L("Danas još ništa nije upisano. Slikaj sledeći tanjir."))
+            }
+            add("vece", offset, 22 * 60 + 30, L("Ekrani se gase u 23:00"), L("Zatvori dan i idi na spavanje. Sutra se plan nastavlja."))
+        }
+        for habit in habits.habits where !habit.isAuto {
+            for offset in 0..<7 {
+                guard let day = calendar.date(byAdding: .day, value: offset, to: today), habit.riskDays.contains(HabitStore.isoWeekday(day)) else { continue }
+                // Na današnji dan je već odgovoreno: nema šta da se pita.
+                if habits.answer(habit.id, on: day) != nil { continue }
+                add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Kako stoji večeras?"), habit: habit.id)
+            }
+        }
+        if weekReady {
+            let offset = 7 - HabitStore.isoWeekday(now)
+            add("nedelja", offset, 18 * 60, L("Tvoja nedelja"), L("Pregled je spreman, sa jednom promenom za sledeću."))
+        }
+        return items
+    }
+
+    // MARK: Provereni: propušten trening
+
+    struct TrainingFacts {
+        var now: Date
+        /// Doba dana u koje korisnik trenira, iz beleške.
+        var habit: DayPart
+        var trainedDays: Set<Date>
+        var readable: Bool
+        /// Današnji slobodni termini; `nil` kad kalendar nije dozvoljen.
+        var free: [FreeSlot]?
+        var minimalDay: Bool
+    }
+
+    /// Tekst podsetnika, ili `nil` kad nešto od ovoga nije sigurno ili nema smisla.
+    static func missedTraining(_ facts: TrainingFacts) -> (title: String, body: String)? {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: facts.now)
+        let minute = calendar.component(.hour, from: facts.now) * 60 + calendar.component(.minute, from: facts.now)
+        // Bez ijednog vidljivog treninga ne zna se da li je čitanje uopšte dozvoljeno.
+        guard facts.readable, !facts.minimalDay else { return nil }
+        // Doba je prošlo, ali ne predavno, i ima još dana za trening.
+        guard minute >= facts.habit.endMinute, minute <= facts.habit.endMinute + 180, minute < 20 * 60 + 30 else { return nil }
+        guard !facts.trainedDays.contains(today) else { return nil }
+        // Dan odmora: dva treninga zaredom ili pet u poslednjih sedam dana.
+        let back = { (days: Int) in calendar.date(byAdding: .day, value: -days, to: today) ?? today }
+        if facts.trainedDays.contains(back(1)), facts.trainedDays.contains(back(2)) { return nil }
+        if facts.trainedDays.filter({ $0 > back(7) }).count >= 5 { return nil }
+        // Navika mora i da se vidi: bar dva treninga u poslednje dve nedelje.
+        guard facts.trainedDays.count >= 2 else { return nil }
+
+        if let free = facts.free {
+            let quarter = 15.0 * 60
+            let start = free.compactMap { slot -> Date? in
+                // Bar pola sata od sada, na četvrt sata, da termin može i da se stigne.
+                let soon = max(slot.start, facts.now.addingTimeInterval(30 * 60))
+                let start = Date(timeIntervalSince1970: (soon.timeIntervalSince1970 / quarter).rounded(.up) * quarter)
+                return slot.end.timeIntervalSince(start) >= 60 * 60 ? start : nil
+            }.first
+            guard let start else { return nil }
+            return (L("Trening još nije odrađen"), L("Slobodno je u \(Fmt.time(start)). Tada, ili sutra u isto vreme kao obično."))
+        }
+        return (L("Trening još nije odrađen"), L("Odvoji 45 minuta danas, ili sutra u isto vreme kao obično."))
+    }
+
+    /// Kada sledeći put proveriti: na kraju doba u kom korisnik trenira. Bez takve beleške nema ni provere.
+    private static func scheduleCheck(after: Date = .now) {
+        BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: checkID)
+        guard isOn, let habit = AssistantMemory.shared.trainingTime else { return }
+        let calendar = Calendar.current
+        let end = habit.endMinute
+        var date = calendar.date(bySettingHour: end / 60, minute: end % 60, second: 0, of: after) ?? after
+        // U toku tri sata posle tog doba proverava se ponovo, posle toga tek sutra.
+        if after >= date {
+            date = after < date.addingTimeInterval(150 * 60) ? after.addingTimeInterval(20 * 60) : calendar.date(byAdding: .day, value: 1, to: date) ?? date
+        }
+        if sentToday { date = max(date, calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: after)) ?? date) }
+        let request = BGAppRefreshTaskRequest(identifier: checkID)
+        request.earliestBeginDate = date
+        try? BGTaskScheduler.shared.submit(request)
+    }
+
+    private static let sentKey = "reminders.training.sent"
+    private static var sentToday: Bool {
+        UserDefaults.standard.double(forKey: sentKey) == Calendar.current.startOfDay(for: .now).timeIntervalSince1970
+    }
+
+    /// Provera u pozadini. iOS bira tačan trenutak; ako dođe prekasno ili je telefon zaključan, ništa se ne šalje.
+    static func check(container: ModelContainer) async {
+        defer { scheduleCheck() }
+        guard isOn, !sentToday, let habit = AssistantMemory.shared.trainingTime, let state = await HealthStore().trainingState() else { return }
+        let calendar = CalendarStore()
+        await calendar.load(askIfNeeded: false)
+        // I serije upisane u aplikaciji su trening.
+        let logs = (try? container.mainContext.fetch(FetchDescriptor<ExerciseLog>())) ?? []
+        let logged = Set(logs.filter { $0.setsDone > 0 }.map(\.day))
+        let facts = TrainingFacts(
+            now: .now,
+            habit: habit,
+            trainedDays: state.days.union(logged.filter { $0 > Date.now.addingTimeInterval(-14 * 86400) }),
+            readable: state.readable,
+            free: calendar.status == .ready ? calendar.freeSlots : nil,
+            minimalDay: MinimalDay.declared
+        )
+        guard let text = missedTraining(facts), !Task.isCancelled else { return }
+        let content = UNMutableNotificationContent()
+        content.title = text.title
+        content.body = text.body
+        content.sound = .default
+        UserDefaults.standard.set(Calendar.current.startOfDay(for: .now).timeIntervalSince1970, forKey: sentKey)
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "trening", content: content, trigger: nil))
+    }
+}
+
+/// Doba dana u koje korisnik ima naviku, iz beleške asistenta.
+enum DayPart: String, Codable, CaseIterable {
+    case jutro, podne, vece
+
+    /// Posle ovog minuta se može reći da je doba prošlo.
+    var endMinute: Int {
+        switch self {
+        case .jutro: return 12 * 60
+        case .podne: return 16 * 60
+        case .vece: return 20 * 60
+        }
+    }
+}
+
+/// Prima odgovor sa obaveštenja: navika se upiše bez otvaranja aplikacije.
+final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationReceiver()
+
+    /// Dugmad na obaveštenju; tekst je na jeziku aplikacije u trenutku registracije.
+    func start() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories([
+            UNNotificationCategory(
+                identifier: "habit",
+                actions: [
+                    UNNotificationAction(identifier: "habit.no", title: L("Ne večeras")),
+                    UNNotificationAction(identifier: "habit.yes", title: L("Da, večeras")),
+                ],
+                intentIdentifiers: []
+            ),
+        ])
+    }
+
+    /// Bez `async`: ta verzija sistemu javi da je gotova van glavne niti, a on to traži na glavnoj.
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let info = response.notification.request.content.userInfo
+        guard ["habit.no", "habit.yes"].contains(response.actionIdentifier),
+              let id = (info["habit"] as? String).flatMap(UUID.init(uuidString:)),
+              let day = info["day"] as? Double
+        else {
+            DispatchQueue.main.async(execute: completionHandler)
+            return
+        }
+        let happened = response.actionIdentifier == "habit.yes"
+        DispatchQueue.main.async {
+            HabitStore.shared.setAnswer(id, happened, on: Date(timeIntervalSince1970: day))
+            completionHandler()
+        }
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification,
+        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
+    ) {
+        completionHandler([.banner, .sound])
+    }
+}
+
+/// Nevidljivi pratilac: kad se promeni nešto od čega podsetnici zavise, raspored se pravi iznova.
+struct ReminderSync: View {
+    @Query private var meals: [Meal]
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Color.clear
+            .accessibilityHidden(true)
+            .task(id: key) {
+                await Reminders.plan(mealsToday: meals.eatenToday.count, weekReady: weekReady)
+            }
+    }
+
+    /// Pregled nedelje ima smisla tek kad je bar tri dana nešto upisano.
+    private var weekReady: Bool {
+        let start = HabitStore.weekStart(.now)
+        return Set(meals.filter { $0.date >= start }.map { Calendar.current.startOfDay(for: $0.date) }).count >= 3
+    }
+
+    private var key: String {
+        let store = HabitStore.shared
+        let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.limit)\($0.title)\(String(describing: store.answer($0.id)))" }.joined()
+        let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
+        return "\(day)|\(meals.eatenToday.isEmpty)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }
 }

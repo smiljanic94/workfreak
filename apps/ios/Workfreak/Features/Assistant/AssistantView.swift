@@ -10,6 +10,8 @@ struct AssistantView: View {
     var start: AssistantStart = .voice
     /// Donji razmak trake dok nema tastature. Ljuska ga zadaje tako da narandžasto dugme stoji tačno gde i u donjoj traci.
     var barInset: CGFloat = 8
+    /// Otvara Nalog, gde se vidi šta asistent zna. Razgovor ostaje otvoren ispod.
+    var openAccount: () -> Void = {}
     var navigate: (Page) -> Void
     var onClose: () -> Void
 
@@ -24,6 +26,8 @@ struct AssistantView: View {
     @State private var attachment: UIImage?
     @State private var showPicker = false
     @State private var showCamera = false
+    /// Mikrofon se upravo uključuje; dugme već pokazuje „stani", da se ne menja dvaput.
+    @State private var starting = false
     @Environment(SwipeLock.self) private var swipeLock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
@@ -58,12 +62,21 @@ struct AssistantView: View {
         .animation(.snappy(duration: 0.25), value: attachment == nil)
         .foregroundStyle(Theme.ground)
         .task {
+            store.prepare()
+            // Dok je razgovor bio zatvoren, obrok ili serije su mogli da se promene na stranici.
+            store.syncCards()
+            drain()
             switch start {
+            case .idle:
+                // Potez nagore otvara samo razgovor; glas ili kucanje bira pametno dugme.
+                break
             case .voice:
+                starting = true
                 // Mikrofon kreće kad se stranica već podigla, da pokretanje zvuka ne zastavi otvaranje.
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 await speech.start()
+                starting = false
             case .typing:
                 typing = true
                 focused = true
@@ -92,6 +105,12 @@ struct AssistantView: View {
         .onDisappear {
             speech.stop()
         }
+        // Poruka koja je čekala odlazi čim asistent završi prethodnu.
+        .onChange(of: store.isBusy) { _, busy in
+            if !busy {
+                drain()
+            }
+        }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             Task {
@@ -109,6 +128,25 @@ struct AssistantView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
+                    if !store.earlier.isEmpty {
+                        // Raniji dan: vidi se, ali je samo zapis.
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(store.earlierLabel)
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(Theme.suggestionMuted)
+                                .frame(maxWidth: .infinity)
+                            ForEach(store.earlier) { item in
+                                bubble(item)
+                            }
+                        }
+                        .opacity(0.45)
+                        .allowsHitTesting(false)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityLabel(L("\(store.earlierLabel), samo za čitanje"))
+                    }
+                    if !store.earlier.isEmpty || !store.items.isEmpty || store.canRestore {
+                        todayDivider
+                    }
                     if store.items.isEmpty {
                         intro
                             .transition(.opacity)
@@ -120,6 +158,11 @@ struct AssistantView: View {
                     if store.isBusy {
                         thinkingBubble
                             .transition(.opacity.combined(with: .offset(y: 10)))
+                    }
+                    // Poruke iz reda stoje ispod odgovora koji se čeka, pa odgovor stiže na svoje mesto.
+                    ForEach(store.waiting) { message in
+                        waitingBubble(message)
+                            .transition(.opacity)
                     }
                     if !spoken.isEmpty {
                         spokenBubble
@@ -133,11 +176,25 @@ struct AssistantView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 8)
                 .animation(.snappy(duration: 0.25), value: store.items.count)
+                .animation(.snappy(duration: 0.25), value: store.waiting.count)
                 .animation(.snappy(duration: 0.25), value: store.isBusy)
                 .animation(.snappy(duration: 0.2), value: spoken.isEmpty)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            // Razgovor se otvara na kraju, kod današnjih poruka; raniji dan je iznad.
+            // Kratak razgovor i dalje počinje od vrha, kao do sada.
+            .modifier(OpensAtEnd())
+            // Posle učitavanja drugog dana lista se gradi iznova, pa opet staje na kraj.
+            .id(store.loads)
+            .onAppear {
+                proxy.scrollTo("end", anchor: .bottom)
+            }
+            .onChange(of: store.waiting.count) { _, _ in
+                withAnimation(.easeOut(duration: 0.25)) {
+                    proxy.scrollTo("end", anchor: .bottom)
+                }
+            }
             .onChange(of: store.items.count) { _, _ in
                 withAnimation(.easeOut(duration: 0.25)) {
                     proxy.scrollTo("end", anchor: .bottom)
@@ -146,10 +203,78 @@ struct AssistantView: View {
             .onChange(of: store.isBusy) { _, _ in
                 proxy.scrollTo("end", anchor: .bottom)
             }
+            .onChange(of: store.editingCard) { _, id in
+                // Kartica otvorena za izmenu poraste; razgovor se pomeri samo koliko treba da cela stane.
+                guard let id else { return }
+                withAnimation(.snappy(duration: 0.25)) {
+                    proxy.scrollTo(id)
+                }
+            }
             .onChange(of: spoken) { _, _ in
                 proxy.scrollTo("end", anchor: .bottom)
             }
         }
+    }
+
+    /// Crta „Danas“ između ranijeg dana i današnjeg razgovora, sa dugmetom za početak ispočetka.
+    /// Posle brisanja isto dugme vraća razgovor, dok se ne pošalje nova poruka.
+    private var todayDivider: some View {
+        let restoring = store.canRestore
+        let usable = restoring || (!store.items.isEmpty && !store.isBusy)
+        return HStack(spacing: 10) {
+            Rectangle()
+                .fill(Theme.darkTile)
+                .frame(height: 1)
+            Text(L("Danas"))
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(Theme.suggestionMuted)
+            Rectangle()
+                .fill(Theme.darkTile)
+                .frame(height: 1)
+            Button {
+                withAnimation(.snappy(duration: 0.25)) {
+                    if restoring {
+                        store.restoreConversation()
+                    } else {
+                        store.startOver()
+                    }
+                }
+            } label: {
+                Image(systemName: restoring ? "arrow.uturn.backward" : "arrow.counterclockwise")
+                    .font(.system(size: 14, weight: .bold))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.darkTile))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // Dugme drži svoje mesto i kad nema šta da uradi.
+            .opacity(usable ? 1 : 0)
+            .allowsHitTesting(usable)
+            .accessibilityHidden(!usable)
+            .accessibilityLabel(restoring ? L("Vrati današnji razgovor") : L("Počni današnji razgovor ispočetka"))
+        }
+    }
+
+    /// Poruka koja čeka da asistent završi prethodnu: isti oblik kao poslata, bleđa, sa satom.
+    private func waitingBubble(_ message: WaitingMessage) -> some View {
+        HStack {
+            Spacer(minLength: 44)
+            HStack(spacing: 8) {
+                Image(systemName: "clock")
+                    .font(.system(size: 13, weight: .bold))
+                Text(message.text.isEmpty ? L("Slika") : message.text)
+                    .font(.system(size: 15))
+            }
+            .foregroundStyle(Theme.ink)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
+            .opacity(0.6)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("Čeka u redu: ") + (message.text.isEmpty ? L("slika") : message.text))
     }
 
     /// Dok asistent razmišlja: oblačić njegovog odgovora sa tri tačke koje se smenjuju.
@@ -162,7 +287,7 @@ struct AssistantView: View {
             Spacer(minLength: 44)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Asistent razmišlja")
+        .accessibilityLabel(L("Asistent razmišlja"))
     }
 
     /// Poruka dok se izgovara: isto mesto i oblik kao poslata, samo bleđa dok nije poslata.
@@ -177,13 +302,13 @@ struct AssistantView: View {
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
                 .opacity(0.7)
         }
-        .accessibilityLabel("Izgovoreno, još nije poslato: " + spoken)
+        .accessibilityLabel(L("Izgovoreno, još nije poslato: ") + spoken)
     }
 
     private var intro: some View {
         HStack(spacing: 8) {
-            chip("Kako stojim danas?")
-            chip("Šta da jedem sledeće?")
+            chip(L("Kako stojim danas?"))
+            chip(L("Šta da jedem sledeće?"))
         }
     }
 
@@ -219,7 +344,7 @@ struct AssistantView: View {
                                     .scaledToFill()
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .accessibilityLabel("Poslata slika")
+                            .accessibilityLabel(L("Poslata slika"))
                     }
                     if !item.text.isEmpty {
                         Text(item.text)
@@ -244,7 +369,7 @@ struct AssistantView: View {
             }
         case .action:
             SwipeRow(
-                trailing: item.undo == nil ? nil : SwipeAction(symbol: "arrow.uturn.backward", label: "Poništi", tint: Theme.butter) {
+                trailing: item.undo == nil ? nil : SwipeAction(symbol: "arrow.uturn.backward", label: L("Poništi"), tint: Theme.butter) {
                     store.undo(item, context: context)
                 },
                 cornerRadius: 20
@@ -267,7 +392,7 @@ struct AssistantView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("Poništi")
+                        .accessibilityLabel(L("Poništi"))
                     }
                 }
                 .foregroundStyle(Theme.ink)
@@ -275,6 +400,10 @@ struct AssistantView: View {
                 .padding(.trailing, 6)
                 .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(item.undone ? Theme.navIdle : Theme.sage))
+            }
+        case .card:
+            if let card = item.card {
+                cardView(item, card)
             }
         case .problem:
             Text(item.text)
@@ -285,6 +414,219 @@ struct AssistantView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.butter))
         }
+    }
+
+    // MARK: Kartica sa radnjama
+
+    /// Kartica o obroku ili serijama. Dva dugmeta su uvek na istom mestu: levo izmena, desno glavna radnja.
+    private func cardView(_ item: ChatItem, _ card: ChatCard) -> some View {
+        let status = card.live
+        let gone = status == .deleted
+        let open = card.editing && !gone
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: cardSymbol(card))
+                    .font(.system(size: 15, weight: .semibold))
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(gone ? Color.white.opacity(0.12) : Theme.card))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(card.title)
+                        .font(.system(size: 15, weight: .heavy))
+                        .strikethrough(gone)
+                        // Beleška je cela rečenica o korisniku, pa sme u više redova.
+                        .lineLimit(card.kind == .note ? 3 : 1)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(card.detail)
+                        .font(.system(size: 13))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .contentTransition(.numericText())
+                }
+                .accessibilityElement(children: .combine)
+                Spacer(minLength: 4)
+                if card.frozen {
+                    // Zapis iz ranijeg razgovora nema dugmad.
+                    EmptyView()
+                } else if card.kind == .note {
+                    if status == .saved {
+                        cardButton(symbol: "person.fill", label: L("Otvori u Nalogu šta asistent zna"), fill: Theme.card, ink: Theme.ink) {
+                            openAccount()
+                        }
+                    }
+                } else if !gone {
+                    cardButton(
+                        symbol: open ? "checkmark" : "pencil",
+                        label: open ? L("Gotovo sa izmenom") : L("Izmeni"),
+                        fill: open ? Theme.ink : Theme.card,
+                        ink: open ? Theme.card : Theme.ink
+                    ) {
+                        withAnimation(.snappy(duration: 0.25)) {
+                            store.toggleCardEdit(item.id)
+                        }
+                    }
+                }
+                if !card.frozen {
+                    cardMainButton(item, status)
+                }
+            }
+            if open {
+                VStack(spacing: 6) {
+                    ForEach(card.rows) { row in
+                        cardRow(item, row, showsKcal: card.kind == .meal)
+                    }
+                }
+                .transition(.opacity)
+            }
+            if card.kind == .meal, item.id == footerCard {
+                HStack(spacing: 6) {
+                    Image(systemName: "flame")
+                        .font(.system(size: 12, weight: .bold))
+                        .accessibilityHidden(true)
+                    Text(leftText(card, status))
+                        .font(.system(size: 13, weight: .semibold))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Spacer(minLength: 0)
+                }
+                .padding(.leading, 4)
+                .padding(.bottom, 2)
+                .transition(.opacity)
+            }
+        }
+        .foregroundStyle(gone ? Theme.suggestionMuted : Theme.ink)
+        .padding(.leading, 10)
+        .padding([.vertical, .trailing], 8)
+        .background(shape.fill(status == .draft ? Theme.ground : gone ? Theme.darkTile : card.kind == .note ? Theme.lilac : Theme.sage))
+        .overlay {
+            if status == .draft {
+                shape.strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+            }
+        }
+        .animation(.snappy(duration: 0.25), value: status)
+        .animation(.snappy(duration: 0.25), value: store.confirming.contains(item.id))
+    }
+
+    private func cardSymbol(_ card: ChatCard) -> String {
+        switch card.kind {
+        case .meal: return "fork.knife"
+        case .sets: return "dumbbell.fill"
+        case .note: return "bookmark.fill"
+        }
+    }
+
+    /// Kartica koja nosi red o tome koliko ostaje za danas: ona koja je otvorena za izmenu, inače poslednja kartica obroka.
+    private var footerCard: UUID? {
+        if let open = store.editingCard, store.items.contains(where: { $0.id == open && $0.card?.kind == .meal }) {
+            return open
+        }
+        return store.items.last { $0.card?.kind == .meal && $0.card?.frozen == false }?.id
+    }
+
+    /// Koliko ostaje za danas, iz baze, pa se menja sa svakom izmenom na kartici. Kod predloga: koliko bi ostalo kad se doda.
+    private func leftText(_ card: ChatCard, _ status: ChatCard.Status) -> String {
+        var left = Plan.kcalGoal - meals.eatenToday.totalKcal
+        if status == .draft {
+            left -= card.total(\.kcal)
+        }
+        let body = left >= 0 ? L("ostaje \(Fmt.number(left)) kcal") : L("preko cilja \(Fmt.number(-left)) kcal")
+        if status == .draft {
+            return L("Sa ovim ") + body
+        }
+        return body.prefix(1).uppercased() + body.dropFirst()
+    }
+
+    /// Glavna radnja zavisi od stanja: predlog se dodaje, upisano se briše, obrisano se vraća.
+    @ViewBuilder
+    private func cardMainButton(_ item: ChatItem, _ status: ChatCard.Status) -> some View {
+        let act = {
+            withAnimation(.snappy(duration: 0.25)) {
+                store.cardMain(item.id, context: context)
+            }
+        }
+        if store.confirming.contains(item.id) {
+            cardButton(symbol: "checkmark", label: L("Dodato"), fill: Theme.ink, ink: Theme.card, action: {})
+                .allowsHitTesting(false)
+        } else {
+            switch status {
+            case .draft:
+                cardButton(symbol: "plus", label: L("Dodaj"), fill: Theme.accent, ink: Theme.ink, action: act)
+            case .saved:
+                cardButton(symbol: "trash", label: L("Obriši"), fill: Theme.card, ink: Theme.ink, action: act)
+            case .deleted:
+                cardButton(symbol: "arrow.uturn.backward", label: L("Vrati"), fill: Color.white.opacity(0.16), ink: Theme.card, action: act)
+            }
+        }
+    }
+
+    private func cardButton(symbol: String, label: String, fill: Color, ink: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(ink)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(fill))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// Red izmene: naziv, minus, količina, plus i, kod obroka, kalorije te stavke.
+    private func cardRow(_ item: ChatItem, _ row: ChatCard.Row, showsKcal: Bool) -> some View {
+        HStack(spacing: 4) {
+            Text(row.name)
+                .font(.system(size: 13, weight: .bold))
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(row.amount > 0 ? Theme.ink : Theme.navIdle)
+            Spacer(minLength: 4)
+            stepButton(symbol: "minus", label: L("Manje: \(row.name)")) {
+                store.stepCard(item.id, row: row.id, by: -1, context: context)
+            }
+            Text(row.amountText)
+                .font(.system(size: 15, weight: .heavy))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 56)
+                .contentTransition(.numericText())
+            stepButton(symbol: "plus", label: L("Više: \(row.name)")) {
+                store.stepCard(item.id, row: row.id, by: 1, context: context)
+            }
+            if showsKcal {
+                Text(Fmt.number(Int(row.share(\.kcal).rounded())))
+                    .font(.system(size: 13, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.muted)
+                    .frame(width: 44, alignment: .trailing)
+                    .contentTransition(.numericText())
+            }
+        }
+        .foregroundStyle(Theme.ink)
+        .padding(.leading, 12)
+        .padding(.trailing, 10)
+        .padding(.vertical, 2)
+        .frame(minHeight: 48)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+    }
+
+    private func stepButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) {
+                action()
+            }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.ground))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     private func attachmentChip(_ image: UIImage) -> some View {
@@ -307,7 +649,7 @@ struct AssistantView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Ukloni sliku")
+            .accessibilityLabel(L("Ukloni sliku"))
         }
         .padding(.leading, 8)
         .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.darkTile))
@@ -343,7 +685,7 @@ struct AssistantView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 18)
         .padding(.bottom, 8)
-        .accessibilityLabel(speech.needsSettings ? problem + ". Otvori podešavanja." : problem)
+        .accessibilityLabel(speech.needsSettings ? problem + L(". Otvori podešavanja.") : problem)
     }
 
     // MARK: Traka
@@ -353,7 +695,7 @@ struct AssistantView: View {
     private var bar: some View {
         HStack(alignment: .bottom, spacing: 8) {
             HStack(spacing: 4) {
-                roundButton(symbol: "xmark", label: "Zatvori asistenta") {
+                roundButton(symbol: "xmark", label: L("Zatvori asistenta")) {
                     close()
                 }
                 if typing {
@@ -365,19 +707,19 @@ struct AssistantView: View {
                                 showPicker = true
                             }
                         } label: {
-                            Label("Slikaj", systemImage: "camera")
+                            Label(L("Slikaj"), systemImage: "camera")
                         }
                         Button {
                             showPicker = true
                         } label: {
-                            Label("Izaberi sliku", systemImage: "photo")
+                            Label(L("Izaberi sliku"), systemImage: "photo")
                         }
                     } label: {
                         roundLabel(symbol: "plus")
                     }
-                    .accessibilityLabel("Dodaj sliku")
+                    .accessibilityLabel(L("Dodaj sliku"))
                 } else {
-                    roundButton(symbol: "keyboard", label: "Pređi na kucanje") {
+                    roundButton(symbol: "keyboard", label: L("Pređi na kucanje")) {
                         speech.stop()
                         draft = speech.transcript
                         speech.reset()
@@ -399,7 +741,7 @@ struct AssistantView: View {
                     .frame(minHeight: 44)
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.darkTile))
                     .padding(.bottom, 4)
-                    .accessibilityLabel("Poruka")
+                    .accessibilityLabel(L("Poruka"))
             } else {
                 VoiceWave(level: speech.level, active: listening)
                     .frame(maxWidth: .infinity)
@@ -407,7 +749,7 @@ struct AssistantView: View {
                     .padding(.horizontal, 6)
                     .padding(.bottom, 4)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(listening ? "Slušam" : "Mikrofon je isključen")
+                    .accessibilityLabel(listening ? L("Slušam") : L("Mikrofon je isključen"))
             }
 
             Button {
@@ -428,14 +770,23 @@ struct AssistantView: View {
                     }
             }
             .buttonStyle(.plain)
-            .disabled(store.isBusy)
-            .opacity(store.isBusy ? 0.5 : 1)
             .accessibilityLabel(mainLabel)
         }
         .padding(.horizontal, 18)
         .padding(.top, 6)
         .padding(.bottom, focused ? 8 : barInset)
         .animation(.snappy(duration: 0.25), value: focused)
+        // Potez nadole po traci zatvara razgovor, kao što ga potez nagore otvara.
+        .contentShape(Rectangle())
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    let move = value.translation
+                    if move.height > 44, abs(move.height) > abs(move.width) * 1.5 {
+                        close()
+                    }
+                }
+        )
     }
 
     private var ringScale: CGFloat {
@@ -443,17 +794,20 @@ struct AssistantView: View {
         return reduceMotion ? 1.14 : 1.1 + 0.3 * CGFloat(speech.level)
     }
 
-    /// Strelica kad ima šta da se pošalje; inače mikrofon, koji uključuje i isključuje slušanje.
+    /// Pametno dugme: strelica kad ima šta da se pošalje, „stani" dok mikrofon sluša, inače mikrofon.
     private var mainSymbol: String {
         if typing {
             return canSendTyped ? "arrow.up" : "mic.fill"
         }
-        return !spoken.isEmpty || attachment != nil ? "arrow.up" : "mic.fill"
+        if !spoken.isEmpty || attachment != nil {
+            return "arrow.up"
+        }
+        return listening || starting ? "stop.fill" : "mic.fill"
     }
 
     private var mainLabel: String {
-        if mainSymbol == "arrow.up" { return "Pošalji" }
-        return listening ? "Prekini slušanje" : "Govori"
+        if mainSymbol == "arrow.up" { return L("Pošalji") }
+        return listening ? L("Prekini slušanje") : L("Govori")
     }
 
     private func mainAction() {
@@ -474,7 +828,7 @@ struct AssistantView: View {
             send(said)
         } else if speech.isListening {
             speech.stop()
-        } else {
+        } else if !starting {
             Task { await speech.start() }
         }
     }
@@ -484,10 +838,27 @@ struct AssistantView: View {
         guard !clean.isEmpty || attachment != nil else { return }
         let image = attachment
         attachment = nil
-        let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, busy: calendar.busyLine)
-        Task {
-            await store.send(text: clean, image: image, snapshot: snapshot, context: context, navigate: navigate)
+        if store.isBusy {
+            // Asistent još radi: poruka čeka u redu i odlazi čim on završi.
+            store.waiting.append(WaitingMessage(text: clean, image: image))
+            Haptics.tap()
+        } else {
+            deliver(text: clean, image: image)
         }
+    }
+
+    private func deliver(text: String, image: UIImage?) {
+        // Stanje aplikacije se čita u trenutku slanja, pa i poruka iz reda nosi sveže brojeve.
+        let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, busy: calendar.busyLine, minimal: MinimalDay.line(MinimalDay.reason(sleep: health.today(.sleep), busyMinutes: calendar.busyMinutes)))
+        Task {
+            await store.send(text: text, image: image, snapshot: snapshot, context: context, navigate: navigate)
+        }
+    }
+
+    private func drain() {
+        guard !store.isBusy, !store.waiting.isEmpty else { return }
+        let next = store.waiting.removeFirst()
+        deliver(text: next.text, image: next.image)
     }
 
     private func close() {
@@ -646,5 +1017,16 @@ struct RevealText: View {
             result.append(part)
         }
         return result
+    }
+}
+
+/// Lista se otvara na svom kraju, a ono što stane na ekran ostaje poravnato uz vrh.
+private struct OpensAtEnd: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.defaultScrollAnchor(.bottom, for: .initialOffset)
+        } else {
+            content
+        }
     }
 }

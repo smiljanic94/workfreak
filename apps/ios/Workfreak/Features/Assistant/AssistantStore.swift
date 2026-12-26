@@ -6,7 +6,7 @@ import UIKit
 /// Jedna stavka u razgovoru: poruka, odgovor, kartica o radnji ili greška.
 struct ChatItem: Identifiable {
     enum Role {
-        case user, assistant, action, problem
+        case user, assistant, action, card, problem
     }
 
     let id = UUID()
@@ -19,6 +19,361 @@ struct ChatItem: Identifiable {
     /// Vraća radnju unazad. Nema ga kod radnji koje se ne poništavaju.
     var undo: (() -> Void)?
     var undone = false
+    /// Kartica o obroku ili serijama; ima je samo stavka sa ulogom `card`.
+    var card: ChatCard?
+}
+
+/// Poruka poslata dok asistent još radi na prethodnoj. Čeka u redu i odlazi čim on završi.
+struct WaitingMessage: Identifiable {
+    let id = UUID()
+    var text: String
+    var image: UIImage?
+}
+
+/// Stavka razgovora kako se čuva na telefonu: samo ono što se vidi, bez slike i bez veze sa bazom.
+struct StoredChatItem: Codable {
+    var role: String
+    var text: String
+    var symbol: String?
+    var cardKind: String?
+    var cardStatus: String?
+    var detail: String?
+}
+
+/// Razgovori po danima, kao fajlovi na telefonu. Čuva se poslednjih nekoliko dana.
+enum ChatArchive {
+    static let keepDays = 7
+
+    private static let dayName: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private static var folder: URL? {
+        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
+        let folder = base.appendingPathComponent("razgovori", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private static func file(_ day: Date) -> URL? {
+        folder?.appendingPathComponent(dayName.string(from: day) + ".json")
+    }
+
+    static func save(_ items: [StoredChatItem], day: Date) {
+        guard let url = file(day) else { return }
+        if items.isEmpty {
+            try? FileManager.default.removeItem(at: url)
+        } else if let data = try? JSONEncoder().encode(items) {
+            // Čita se i dok je telefon zaključan posle prvog otključavanja, da se razgovor ne učita prazan.
+            try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+    }
+
+    static func load(_ day: Date) -> [StoredChatItem] {
+        guard let url = file(day), let data = try? Data(contentsOf: url) else { return [] }
+        return (try? JSONDecoder().decode([StoredChatItem].self, from: data)) ?? []
+    }
+
+    /// Dani za koje postoji sačuvan razgovor, od najstarijeg.
+    private static func days() -> [Date] {
+        guard let folder, let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return [] }
+        var found: [Date] = []
+        for name in names where name.hasSuffix(".json") {
+            if let day = dayName.date(from: String(name.dropLast(5))) {
+                found.append(day)
+            }
+        }
+        return found.sorted()
+    }
+
+    /// Poslednji dan pre zadatog koji ima razgovor.
+    static func previous(before day: Date) -> (day: Date, items: [StoredChatItem])? {
+        guard let found = days().last(where: { $0 < day }) else { return nil }
+        let items = load(found)
+        return items.isEmpty ? nil : (found, items)
+    }
+
+    static func prune() {
+        for old in days().dropLast(keepDays) {
+            if let url = file(old) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+
+    static func removeAll() {
+        for day in days() {
+            if let url = file(day) {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+    }
+}
+
+/// Jedna trajna činjenica o korisniku koju asistent zna, na primer „Ne jede ribu“.
+struct MemoryNote: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var text: String
+    /// Vrsta: hrana, trening, zdravlje, ritam ili ostalo. Određuje samo ikonu i boju.
+    var kind: String
+    var added = Date.now
+    /// Doba dana na koje se beleška o treningu odnosi: jutro, podne ili vece. Po njemu telefon zna kada je trening propušten.
+    var time: String?
+
+    static let kinds = ["hrana", "trening", "zdravlje", "ritam", "ostalo"]
+
+    var symbol: String {
+        switch kind {
+        case "hrana": return "fork.knife"
+        case "trening": return "dumbbell.fill"
+        case "zdravlje": return "heart.fill"
+        case "ritam": return "clock.fill"
+        default: return "bookmark.fill"
+        }
+    }
+}
+
+/// Šta asistent zna o korisniku. Beleške su kratke; korisnik ih sam dodaje dodirom i briše u Nalogu,
+/// a idu Claudeu uz svaku poruku. Čuvaju se na telefonu.
+@Observable
+final class AssistantMemory {
+    static let shared = AssistantMemory()
+    static let limit = 20
+    static let maxLength = 48
+    private static let key = "assistant.notes"
+
+    private(set) var notes: [MemoryNote] = []
+
+    private init() {
+        if let data = UserDefaults.standard.data(forKey: Self.key),
+           let saved = try? JSONDecoder().decode([MemoryNote].self, from: data) {
+            notes = saved
+        }
+    }
+
+    var isFull: Bool {
+        notes.count >= Self.limit
+    }
+
+    func contains(_ id: UUID) -> Bool {
+        notes.contains { $0.id == id }
+    }
+
+    /// Ista beleška, bez obzira na velika slova.
+    func find(_ text: String) -> MemoryNote? {
+        let wanted = Self.tidy(text).lowercased()
+        return notes.first { $0.text.lowercased() == wanted }
+    }
+
+    /// Dodaje belešku. Vraća postojeću ako ista već stoji, a ništa ako je pamćenje puno ili je tekst prazan.
+    @discardableResult
+    func add(text: String, kind: String, time: String? = nil) -> MemoryNote? {
+        let clean = Self.tidy(text)
+        guard !clean.isEmpty else { return nil }
+        if let same = find(clean) {
+            return same
+        }
+        guard !isFull else { return nil }
+        var note = MemoryNote(text: clean, kind: MemoryNote.kinds.contains(kind) ? kind : "ostalo")
+        note.time = time.flatMap { DayPart(rawValue: $0)?.rawValue }
+        notes.append(note)
+        save()
+        return note
+    }
+
+    func remove(_ id: UUID) {
+        notes.removeAll { $0.id == id }
+        save()
+    }
+
+    func removeAll() {
+        notes = []
+        save()
+    }
+
+    /// Vraća obrisanu belešku, na mesto gde je bila ako se ono zna.
+    func restore(_ note: MemoryNote, at index: Int? = nil) {
+        guard !contains(note.id), !isFull else { return }
+        if let index, notes.indices.contains(index) {
+            notes.insert(note, at: index)
+        } else {
+            notes.append(note)
+        }
+        save()
+    }
+
+    /// Kada korisnik obično trenira; poznato samo kad beleška o treningu nosi doba dana.
+    var trainingTime: DayPart? {
+        notes.last { $0.kind == "trening" && $0.time != nil }?.time.flatMap(DayPart.init(rawValue:))
+    }
+
+    /// Red za Claudea: sve što zna o korisniku.
+    var line: String {
+        if notes.isEmpty {
+            return "Beleške o korisniku: još nema nijedne."
+        }
+        return "Beleške o korisniku (poštuj ih u svakom predlogu): " + notes.map(\.text).joined(separator: "; ") + "."
+    }
+
+    /// Pravilo za asistenta, isto u razgovoru i u predlogu na početnoj: beleške koristi i kad ga niko ne pita.
+    static let rule = """
+    Beleške koristi sam, ne samo kad te pitaju. Ako beleška opisuje naviku vezanu za doba dana ili dan (na primer „trenira ujutru“), \
+    uporedi je sa satom i današnjim podacima. Ako je to doba prošlo, a u podacima se nije desilo, reci to jednom rečenicom, kao činjenicu i bez prekora, \
+    i predloži sledeći konkretan termin: danas u slobodnom terminu ako ga ima i ako se završava pre 23:00, inače sutra u vreme iz beleške. \
+    Za sutra nemaš raspored, pa reci sat, ne tvrdi da je slobodno. Ako se desilo ili doba još nije prošlo, ne pominji. \
+    Propušteno se ne nadoknađuje dvostrukim treningom ni manjim unosom: samo se nađe sledeći termin.
+    """
+
+    /// Kratak, uredan tekst beleške: bez tačke na kraju i bez viška razmaka.
+    static func tidy(_ text: String) -> String {
+        var clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while clean.hasSuffix(".") {
+            clean.removeLast()
+        }
+        return String(clean.prefix(maxLength))
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(notes) {
+            UserDefaults.standard.set(data, forKey: Self.key)
+        }
+    }
+}
+
+/// Kartica u razgovoru o jednoj stvari iz poruke: obrok, serije jedne vežbe ili beleška o korisniku.
+/// Pokazuje samo to i nudi tri radnje: dodaj, izmeni, obriši.
+struct ChatCard {
+    enum Status {
+        /// Predlog asistenta ili procena sa slike: ništa nije upisano dok korisnik ne doda.
+        case draft
+        case saved
+        /// Obrisano; ostaje u razgovoru da može da se vrati.
+        case deleted
+    }
+
+    enum Kind {
+        case meal, sets, note
+    }
+
+    /// Jedan red izmene: stavka obroka sa količinom ili broj serija.
+    struct Row: Identifiable {
+        let id = UUID()
+        var name: String
+        var amount: Double
+        var step: Double = 0.5
+        var limit: Double = 20
+        /// Jedinica koja se piše uz količinu: „g“ ili „ml“. Prazno kad se broji komadima.
+        var unit = ""
+        /// Na koliko jedinica se odnose vrednosti ispod: 100 za grame i mililitre, 1 za komade.
+        var basis: Double = 1
+        var kcal: Double = 0
+        var protein: Double = 0
+        var carbs: Double = 0
+        var fat: Double = 0
+
+        /// Koliko ova stavka nosi pri sadašnjoj količini.
+        func share(_ value: KeyPath<Row, Double>) -> Double {
+            self[keyPath: value] * amount / max(basis, 0.0001)
+        }
+
+        /// Količina kako se čita: 250 g, 2 ili 1,5.
+        var amountText: String {
+            let number = amount == amount.rounded() ? Fmt.number(amount) : Fmt.number(amount, digits: 1)
+            return unit.isEmpty ? number : "\(number) \(unit)"
+        }
+
+        /// Sledeća količina na mreži koraka: sa 180 g ide na 200 ili 150, ne na 230 ili 130.
+        func stepped(_ direction: Double) -> Double {
+            let slots = amount / step
+            let next = direction > 0 ? (slots + 0.001).rounded(.down) + 1 : (slots - 0.001).rounded(.up) - 1
+            return min(limit, max(0, next * step))
+        }
+    }
+
+    let kind: Kind
+    var status: Status
+    var name: String
+    var rows: [Row]
+    var editing = false
+    var fromPhoto = false
+    var date = Date.now
+    /// Upisan obrok na koji se kartica odnosi; nema ga dok je predlog i kad je obrisan.
+    var meal: Meal?
+    var log: ExerciseLog?
+    /// Vežba na koju se serije odnose. Kad se na tom mestu zameni, kartica ostaje samo zapis.
+    var exercise = ""
+    /// Broj serija pre radnje; na njega se vraća kad se kartica obriše.
+    var setsBefore = 0
+    /// Kilaže i ponavljanja pre radnje, i ona koja je radnja upisala; vraćaju se zajedno sa brojem serija.
+    var detailBefore = ""
+    var detailAfter = ""
+    /// Kad se glavno dugme poslednji put promenilo. Kratko posle toga ne prima dodir,
+    /// da dupli dodir na plus ne obriše ono što je upravo dodato.
+    var changedAt = Date.distantPast
+    /// Vrsta beleške, dok je još ponuda.
+    var noteKind = ""
+    var noteTime: String?
+    /// Zapamćena beleška na koju se kartica odnosi.
+    var note: MemoryNote?
+    /// Kartica vraćena iz sačuvanog razgovora: pokazuje stanje kakvo je bilo i nema dugmad.
+    var frozen = false
+    var frozenDetail = ""
+
+    /// Stanje za prikaz. Obrok obrisan na stranici Obrok vidi se i ovde kao obrisan.
+    var live: Status {
+        guard status == .saved, !frozen else { return status }
+        switch kind {
+        case .meal:
+            guard let meal, meal.modelContext != nil, !meal.isDeleted else { return .deleted }
+        case .note:
+            // Beleška obrisana u Nalogu vidi se i ovde kao obrisana.
+            guard let note, AssistantMemory.shared.contains(note.id) else { return .deleted }
+        case .sets:
+            break
+        }
+        return status
+    }
+
+    func total(_ value: KeyPath<Row, Double>) -> Int {
+        Int(rows.reduce(0) { $0 + $1.share(value) }.rounded())
+    }
+
+    /// Kod upisanog obroka naziv i brojevi se čitaju iz baze, da kartica ne kasni za izmenom sa stranice.
+    var title: String {
+        if kind == .meal, live == .saved, let meal { return meal.name }
+        return name
+    }
+
+    var detail: String {
+        if frozen {
+            return frozenDetail
+        }
+        switch kind {
+        case .meal:
+            if live == .saved, let meal {
+                return L("\(Fmt.number(meal.kcal)) kcal · \(meal.protein) g proteina")
+            }
+            return L("\(Fmt.number(total(\.kcal))) kcal · \(total(\.protein)) g proteina")
+        case .sets:
+            let text = L("\(Int(rows.first?.amount ?? 0)) od \(Int(rows.first?.limit ?? 0)) serija")
+            guard rows.count > 1 else { return text }
+            return text + " · " + TrainingPlan.exercise(exercise).loadLabel(rows[1].amount)
+        case .note:
+            switch live {
+            case .draft: return L("opisuje te · da zapamtim?")
+            case .saved: return L("asistent zna")
+            case .deleted: return L("obrisano iz pamćenja")
+            }
+        }
+    }
+
+    /// Jedan red „Porcija“ sa brojevima celog obroka: kad stavke nisu poznate.
+    static func portion(kcal: Int, protein: Int, carbs: Int, fat: Int) -> [Row] {
+        [Row(name: L("Porcija"), amount: 1, kcal: Double(kcal), protein: Double(protein), carbs: Double(carbs), fat: Double(fat))]
+    }
 }
 
 /// Razgovor sa asistentom. Čuva se samo dok aplikacija radi.
@@ -27,14 +382,185 @@ struct ChatItem: Identifiable {
 final class AssistantStore {
     var items: [ChatItem] = []
     var isBusy = false
+    /// Kartice na kojima je upravo nešto dodato ili vraćeno: sekundu pokazuju kvačicu umesto kante.
+    var confirming: Set<UUID> = []
+    /// Poslednji raniji dan razgovora, samo za čitanje, i kako se taj dan zove.
+    var earlier: [ChatItem] = []
+    var earlierLabel = ""
+    /// Poruke koje čekaju da asistent završi prethodnu.
+    var waiting: [WaitingMessage] = []
+    /// Raste svaki put kad se razgovor učita sa telefona, da ga prikaz otvori na kraju.
+    var loads = 0
 
     /// Poruke u obliku koji traži API, sa pozivima alata.
     private var history: [[String: Any]] = []
+    /// Dan kome pripada razgovor u `items`.
+    private var day: Date?
+    /// Razgovor kakav je bio pre „ispočetka“, dok se ne pošalje nova poruka.
+    private var cleared: [ChatItem]?
+    private var clearedHistory: [[String: Any]] = []
+    /// Raste kad se svi podaci obrišu; odgovor koji je tada bio na putu više ništa ne upisuje.
+    private var epoch = 0
+
+    // MARK: Razgovor po danu
+
+    /// Jedan razgovor po danu. Pri prvom otvaranju i kad se dan promeni učitava današnji razgovor sa telefona,
+    /// a iznad njega poslednji raniji dan. Vraćene kartice su samo zapis: ne menjaju bazu.
+    func prepare() {
+        let today = Calendar.current.startOfDay(for: Date.now)
+        guard day != today, !isBusy else { return }
+        day = today
+        let saved = ChatArchive.load(today)
+        items = saved.compactMap { Self.restored($0) }
+        history = Self.history(from: saved)
+        cleared = nil
+        if let previous = ChatArchive.previous(before: today) {
+            earlier = previous.items.compactMap { Self.restored($0) }
+            earlierLabel = Calendar.current.isDateInYesterday(previous.day)
+                ? L("Juče")
+                : previous.day.formatted(.dateTime.day().month(.abbreviated).locale(Fmt.locale))
+        } else {
+            earlier = []
+            earlierLabel = ""
+        }
+        ChatArchive.prune()
+        loads += 1
+    }
+
+    /// Posle „ispočetka“ razgovor može da se vrati dok se ne pošalje nova poruka.
+    var canRestore: Bool {
+        cleared != nil && items.isEmpty
+    }
+
+    /// Prazni današnji razgovor. Ono što je upisano u aplikaciju ostaje upisano.
+    func startOver() {
+        guard !isBusy, !items.isEmpty else { return }
+        cleared = items
+        clearedHistory = history
+        items = []
+        history = []
+        persist()
+        Haptics.warning()
+    }
+
+    func restoreConversation() {
+        guard let cleared, items.isEmpty else { return }
+        items = cleared
+        history = clearedHistory
+        self.cleared = nil
+        clearedHistory = []
+        persist()
+        Haptics.success()
+    }
+
+    /// Briše sve razgovore, i iz memorije i sa telefona, da se obrisano ne sačuva ponovo uz sledeću poruku.
+    func forget() {
+        epoch += 1
+        items = []
+        history = []
+        cleared = nil
+        clearedHistory = []
+        earlier = []
+        earlierLabel = ""
+        waiting = []
+        confirming = []
+        ChatArchive.removeAll()
+    }
+
+    private func persist() {
+        guard let day else { return }
+        ChatArchive.save(items.compactMap { Self.stored($0) }, day: day)
+    }
+
+    private static func stored(_ item: ChatItem) -> StoredChatItem? {
+        switch item.role {
+        case .user:
+            return StoredChatItem(role: "user", text: item.text.isEmpty && item.image != nil ? L("Slika") : item.text)
+        case .assistant:
+            return StoredChatItem(role: "assistant", text: item.text)
+        case .action:
+            return StoredChatItem(role: "action", text: item.text, symbol: item.symbol, cardStatus: item.undone ? "deleted" : "saved")
+        case .card:
+            guard let card = item.card else { return nil }
+            let kind: String
+            switch card.kind {
+            case .meal: kind = "meal"
+            case .sets: kind = "sets"
+            case .note: kind = "note"
+            }
+            let status: String
+            switch card.live {
+            case .draft: status = "draft"
+            case .saved: status = "saved"
+            case .deleted: status = "deleted"
+            }
+            return StoredChatItem(role: "card", text: card.title, cardKind: kind, cardStatus: status, detail: card.detail)
+        case .problem:
+            return nil
+        }
+    }
+
+    private static func restored(_ item: StoredChatItem) -> ChatItem? {
+        switch item.role {
+        case "user":
+            return ChatItem(role: .user, text: item.text)
+        case "assistant":
+            return ChatItem(role: .assistant, text: item.text, revealed: true)
+        case "action":
+            return ChatItem(role: .action, text: item.text, symbol: item.symbol ?? "checkmark.circle.fill", undone: item.cardStatus == "deleted")
+        case "card":
+            let kind: ChatCard.Kind
+            switch item.cardKind {
+            case "sets": kind = .sets
+            case "note": kind = .note
+            default: kind = .meal
+            }
+            let status: ChatCard.Status
+            switch item.cardStatus {
+            case "draft": status = .draft
+            case "deleted": status = .deleted
+            default: status = .saved
+            }
+            let card = ChatCard(kind: kind, status: status, name: item.text, rows: [], frozen: true, frozenDetail: item.detail ?? "")
+            return ChatItem(role: .card, text: "", card: card)
+        default:
+            return nil
+        }
+    }
+
+    /// Ono što su korisnik i asistent rekli ranije danas, da Claude nastavi razgovor posle gašenja aplikacije.
+    /// Počinje porukom korisnika i završava se odgovorom asistenta.
+    private static func history(from saved: [StoredChatItem]) -> [[String: Any]] {
+        var turns: [(role: String, text: String)] = []
+        for item in saved.suffix(16) where item.role == "user" || item.role == "assistant" {
+            guard !item.text.isEmpty else { continue }
+            if let last = turns.last, last.role == item.role {
+                turns[turns.count - 1].text += "\n" + item.text
+            } else {
+                turns.append((item.role, item.text))
+            }
+        }
+        while let first = turns.first, first.role != "user" {
+            turns.removeFirst()
+        }
+        if turns.last?.role == "user" {
+            turns.removeLast()
+        }
+        var messages: [[String: Any]] = []
+        for turn in turns {
+            let block: [String: Any] = ["type": "text", "text": turn.text]
+            messages.append(["role": turn.role, "content": [block]])
+        }
+        return messages
+    }
 
     nonisolated init() {}
 
     func send(text: String, image: UIImage?, snapshot: String, context: ModelContext, navigate: @escaping (Page) -> Void) async {
         guard !isBusy else { return }
+        prepare()
+        cleared = nil
+        clearedHistory = []
         let said = text.isEmpty ? "Pogledaj sliku." : text
         items.append(ChatItem(role: .user, text: text, image: image))
 
@@ -45,6 +571,9 @@ final class AssistantStore {
         content.append(["type": "text", "text": said])
         history.append(["role": "user", "content": content])
         let turnIndex = history.count - 1
+        let started = epoch
+        // Redni brojevi iz podataka važe do kraja ovog kruga: obrisan obrok ostavlja prazno mesto, a ne pomera ostale.
+        var numbered: [Meal?] = AssistantActions.todayMeals(context: context)
 
         isBusy = true
         defer { isBusy = false }
@@ -60,6 +589,7 @@ final class AssistantStore {
                     messages: history,
                     tools: AssistantActions.tools
                 )
+                guard epoch == started else { return }
                 history.append(["role": "assistant", "content": blocks])
 
                 var results: [[String: Any]] = []
@@ -77,10 +607,21 @@ final class AssistantStore {
                             input: block["input"] as? [String: Any] ?? [:],
                             context: context,
                             navigate: navigate,
-                            fromPhoto: image != nil
+                            fromPhoto: image != nil,
+                            meals: &numbered
                         )
                         try? context.save()
-                        if let card = outcome.card {
+                        // Radnja je možda promenila obrok ili serije sa ranije kartice.
+                        syncCards()
+                        if let chatCard = outcome.chatCard {
+                            if chatCard.editing {
+                                for other in items.indices where items[other].card?.editing == true {
+                                    items[other].card?.editing = false
+                                }
+                            }
+                            items.append(ChatItem(role: .card, text: "", card: chatCard))
+                            Haptics.success()
+                        } else if let card = outcome.card {
                             items.append(ChatItem(role: .action, text: card, symbol: outcome.symbol, undo: outcome.undo))
                             Haptics.success()
                         }
@@ -91,10 +632,15 @@ final class AssistantStore {
                 history.append(["role": "user", "content": results])
             }
         } catch {
+            guard epoch == started else { return }
             items.append(ChatItem(role: .problem, text: error.localizedDescription))
             Haptics.warning()
-            if turnIndex < history.count {
-                history.removeSubrange(turnIndex...)
+            if history.count > turnIndex + 1 {
+                // Radnje su već izvršene, samo odgovor nije stigao: Claude mora da ih zapamti, da ih na ponovljenu poruku ne uradi opet.
+                let note: [String: Any] = ["type": "text", "text": "[Veza je pukla pre odgovora. Radnje iznad su izvršene i korisnik ih vidi kao kartice; ne ponavljaj ih.]"]
+                history.append(["role": "assistant", "content": [note]])
+            } else {
+                history.removeLast()
             }
         }
 
@@ -105,6 +651,7 @@ final class AssistantStore {
         }
         dropThinking()
         trimHistory()
+        persist()
     }
 
     /// Razmišljanje je vezano za uputstvo i poruke pre njega. Sledeća poruka nosi nove brojeve u uputstvu,
@@ -131,6 +678,203 @@ final class AssistantStore {
         try? context.save()
         items[index].undo = nil
         items[index].undone = true
+        persist()
+    }
+
+    // MARK: Kartice
+
+    /// Kartica koja je trenutno otvorena za izmenu; najviše jedna.
+    var editingCard: UUID? {
+        items.first { $0.card?.editing == true }?.id
+    }
+
+    /// Olovka otvara redove za izmenu, kvačica ih zatvara. Otvaranje jedne kartice zatvara ostale.
+    func toggleCardEdit(_ id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }), var card = items[index].card,
+              card.kind != .note, !card.frozen, card.live != .deleted else { return }
+        let opening = !card.editing
+        if opening {
+            for other in items.indices where items[other].card?.editing == true {
+                items[other].card?.editing = false
+            }
+            _ = sync(&card)
+        }
+        card.editing = opening
+        items[index].card = card
+        Haptics.select()
+    }
+
+    /// Usklađuje kartice sa bazom: obrok ili serije su mogli da se promene na stranici, na satu ili drugom karticom.
+    func syncCards() {
+        for index in items.indices {
+            guard var card = items[index].card, sync(&card) else { continue }
+            items[index].card = card
+        }
+    }
+
+    /// Vraća `true` ako se kartica promenila.
+    private func sync(_ card: inout ChatCard) -> Bool {
+        guard !card.frozen else { return false }
+        switch card.kind {
+        case .meal:
+            return refreshRows(&card)
+        case .sets:
+            guard let log = card.log, log.modelContext != nil else { return false }
+            if log.exercise != card.exercise {
+                // Na tom mestu je sada druga vežba: njene serije ova kartica ne sme da dira.
+                card.frozenDetail = card.detail
+                card.frozen = true
+                card.editing = false
+                return true
+            }
+            guard card.status == .saved, !card.rows.isEmpty else { return false }
+            let done = Double(log.setsDone)
+            let kg = log.entries.compactMap { $0 }.last?.kg
+            let sameKg = card.rows.count < 2 || kg == nil || card.rows[1].amount == kg
+            guard card.rows[0].amount != done || !sameKg else { return false }
+            card.rows[0].amount = done
+            if let kg, card.rows.count > 1 { card.rows[1].amount = kg }
+            return true
+        case .note:
+            return false
+        }
+    }
+
+    /// Minus ili plus u redu kartice. Kod upisanog važi odmah.
+    func stepCard(_ id: UUID, row: UUID, by direction: Double, context: ModelContext) {
+        // Prvo stanje iz baze: korak se računa od onoga što je sada upisano, ne od starog broja na kartici.
+        syncCards()
+        guard let index = items.firstIndex(where: { $0.id == id }), var card = items[index].card, !card.frozen, card.live != .deleted,
+              let at = card.rows.firstIndex(where: { $0.id == row }) else { return }
+        let clamped = card.rows[at].stepped(direction)
+        guard clamped != card.rows[at].amount else { return }
+        card.rows[at].amount = clamped
+        if card.status == .saved {
+            switch card.kind {
+            case .meal:
+                if let meal = card.meal, meal.modelContext != nil {
+                    meal.kcal = card.total(\.kcal)
+                    meal.protein = card.total(\.protein)
+                    meal.carbs = card.total(\.carbs)
+                    meal.fat = card.total(\.fat)
+                }
+            case .sets:
+                if let log = card.log, log.modelContext != nil {
+                    let known = log.entries.compactMap { $0 }.last
+                    if at == 0 {
+                        // Nova serija je kao prethodna, a prva sa kilažom sa kartice.
+                        let item = TrainingPlan.exercise(card.exercise)
+                        let fill = known ?? (card.rows.count > 1 ? SetEntry(kg: card.rows[1].amount, reps: item.repRange.lowerBound) : nil)
+                        log.setDone(Int(clamped), fill: fill)
+                    } else {
+                        // Kilaža na kartici važi za sve serije te vežbe danas.
+                        let reps = known?.reps ?? TrainingPlan.exercise(card.exercise).repRange.lowerBound
+                        log.write(log.entries.map { SetEntry(kg: clamped, reps: $0?.reps ?? reps) })
+                    }
+                }
+            case .note:
+                break
+            }
+            try? context.save()
+        }
+        items[index].card = card
+        persist()
+        Haptics.select()
+    }
+
+    /// Desno dugme kartice: predlog se dodaje, upisano se briše, obrisano se vraća.
+    func cardMain(_ id: UUID, context: ModelContext) {
+        syncCards()
+        guard let index = items.firstIndex(where: { $0.id == id }), var card = items[index].card,
+              !card.frozen, !confirming.contains(id), Date.now.timeIntervalSince(card.changedAt) > 0.4 else { return }
+        switch (card.kind, card.live) {
+        case (.meal, .draft), (.meal, .deleted):
+            let meal = Meal(
+                date: card.date,
+                name: card.name,
+                kcal: card.total(\.kcal),
+                protein: card.total(\.protein),
+                carbs: card.total(\.carbs),
+                fat: card.total(\.fat),
+                fromPhoto: card.fromPhoto
+            )
+            context.insert(meal)
+            card.meal = meal
+            card.status = .saved
+            confirm(id)
+            Haptics.success()
+        case (.meal, .saved):
+            if let meal = card.meal {
+                card.date = meal.date
+                context.delete(meal)
+            }
+            card.meal = nil
+            card.status = .deleted
+            Haptics.warning()
+        case (.sets, .saved):
+            if let log = card.log, log.modelContext != nil {
+                card.detailAfter = log.detail
+                log.setsDone = card.setsBefore
+                log.detail = card.detailBefore
+            }
+            card.status = .deleted
+            Haptics.warning()
+        case (.sets, .deleted):
+            if let log = card.log, log.modelContext != nil {
+                log.setsDone = Int(card.rows.first?.amount ?? 0)
+                log.detail = card.detailAfter
+            }
+            card.status = .saved
+            confirm(id)
+            Haptics.success()
+        case (.sets, .draft):
+            break
+        case (.note, .draft), (.note, .deleted):
+            guard let note = AssistantMemory.shared.add(text: card.name, kind: card.noteKind, time: card.noteTime) else {
+                items.append(ChatItem(role: .problem, text: L("Pamćenje je puno: najviše \(AssistantMemory.limit) beleški. Obriši neku u Nalogu, pa dodaj ovu.")))
+                Haptics.warning()
+                return
+            }
+            card.note = note
+            card.status = .saved
+            confirm(id)
+            Haptics.success()
+        case (.note, .saved):
+            if let note = card.note {
+                AssistantMemory.shared.remove(note.id)
+            }
+            card.status = .deleted
+            Haptics.warning()
+        }
+        card.editing = false
+        card.changedAt = Date.now
+        items[index].card = card
+        try? context.save()
+        persist()
+    }
+
+    /// Posle dodavanja ili vraćanja desno dugme sekundu pokazuje kvačicu i ne prima dodir,
+    /// da drugi dodir na isto mesto ne obriše ono što je upravo dodato.
+    private func confirm(_ id: UUID) {
+        confirming.insert(id)
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            confirming.remove(id)
+        }
+    }
+
+    /// Obrok je u međuvremenu menjan van kartice: redovi se svode na jednu porciju sa brojevima iz baze.
+    /// Vraća `true` ako se kartica promenila.
+    private func refreshRows(_ card: inout ChatCard) -> Bool {
+        guard card.kind == .meal, card.live == .saved, let meal = card.meal else { return false }
+        let renamed = card.name != meal.name
+        card.name = meal.name
+        let same = meal.kcal == card.total(\.kcal) && meal.protein == card.total(\.protein)
+            && meal.carbs == card.total(\.carbs) && meal.fat == card.total(\.fat)
+        if !same {
+            card.rows = ChatCard.portion(kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat)
+        }
+        return renamed || !same
     }
 
     /// Stare poruke se odbacuju, a razgovor uvek počinje običnom porukom korisnika.
@@ -153,18 +897,34 @@ final class AssistantStore {
         Ti si asistent u aplikaciji Workfreak. Korisnik skida kilažu sa \(Fmt.number(Plan.startWeight, digits: 1)) na \(Fmt.number(Plan.targetWeight, digits: 1)) kg za \(Plan.weeks) nedelja i hoće da istraje.
 
         Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, 7000 koraka u prve dve nedelje pa 10000, \
-        četiri treninga snage i jedan kondicioni nedeljno, pivo najviše jedno veče nedeljno do 4 × 0,5 l, ekrani se gase u 23:00, \
+        četiri treninga snage i jedan kondicioni nedeljno, ekrani se gase u 23:00, \
         bez sprinta i skokova dok težina ne padne ispod \(Fmt.number(Plan.targetWeight, digits: 1)) kg.
 
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
         Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom. Kad dan pođe loše, daješ minimalni sledeći korak.
 
-        Odgovaraj kratko, najviše četiri rečenice, jer se odgovor često čita u hodu. Piši na srpskom, latinicom, na ti. \
+        \(DayKind.rule)
+
+        \(HabitStore.rule) Kad kaže da hoće nešto da smanji ili prekine, dodaj to alatom dodaj_naviku. Kad kaže da se nešto od toga desilo ili nije, upiši alatom upisi_naviku.
+
+        \(AssistantMemory.rule) U razgovoru to reci najviše jednom, kad korisnik pita kako stoji, šta dalje ili o toj navici.
+
+        Odgovaraj kratko, najviše četiri rečenice, jer se odgovor često čita u hodu. \(AppLanguage.shared.current.promptRule) Piši običan tekst: bez zvezdica, podebljanja, naslova i lista, jer ih razgovor ne prikazuje. \
         Uz svaki predlog reci u jednoj rečenici zašto pomaže da istraje. Koristi brojeve iz podataka ispod; ne izmišljaj podatke koje nemaš.
 
         Celom aplikacijom upravljaš alatima: upisuješ, menjaš i brišeš obroke, biraš trening, upisuješ serije, menjaš vežbe, \
-        menjaš težinu, cilj i rok, uključuješ podsetnike i otvaraš stranice. Kad korisnik traži promenu, uradi je alatom odmah, bez pitanja za potvrdu ako je jasno šta hoće: \
-        svaka radnja se u razgovoru može poništiti. Obroke i vežbe biraj po rednom broju iz podataka ispod. Posle radnje potvrdi u jednoj rečenici šta se promenilo.
+        menjaš težinu, cilj i rok, vodiš navike koje menja, proglašavaš minimalni dan, uključuješ podsetnike i otvaraš stranice. Kad korisnik traži promenu, uradi je alatom odmah, bez pitanja za potvrdu ako je jasno šta hoće: \
+        obrok i serije dobijaju karticu u razgovoru na kojoj korisnik sam ispravlja količinu ili briše, a ostale radnje se poništavaju. \
+        Obroke i vežbe biraj po rednom broju iz podataka ispod. Posle radnje potvrdi u nekoliko reči šta se promenilo.
+
+        Obrok razloži na stavke kad ima više jela ili komada, da korisnik može da ispravi svaku. Kad pita šta da jede ili poruči, predlog prikaži alatom predlozi_obrok: \
+        to je kartica koju sam dodaje ako hoće. Obrok sa slike se upisuje odmah kao procena, a kartica stoji otvorena da ispravi količine. \
+        Kalorije i proteine tog obroka, i koliko ostaje za danas, ne ponavljaj u odgovoru: stoje na kartici i menjaju se kad korisnik ispravi količinu, pa bi tvoj broj ostao pogrešan. \
+        Umesto brojeva reci sledeći korak.
+
+        Kad u poruci primetiš trajnu činjenicu o korisniku (šta ne jede ili ne voli, povredu ili ograničenje, naviku, raspored), ponudi je alatom ponudi_belesku, \
+        uz običan odgovor na ono što je tražio. Ponuda je kartica koju sam dodaje; ne tvrdi da si zapamtio dok je ne doda. Najviše jedna ponuda po poruci. \
+        Ne nudi imena ljudi, adrese, kontakte, posao i poslodavca, ni ono što važi samo danas. Beleške koje već znaš su u podacima ispod: poštuj ih i ne nudi ih ponovo.
 
         Podaci iz aplikacije u ovom trenutku (ovo je tačno stanje, i kad se razlikuje od ranijih poruka):
         \(snapshot)
@@ -178,6 +938,8 @@ struct ActionOutcome {
     var symbol = "checkmark.circle.fill"
     var result: String
     var undo: (() -> Void)?
+    /// Kartica sa izmenom i brisanjem; kad postoji, prikazuje se umesto reda sa poništavanjem.
+    var chatCard: ChatCard?
 }
 
 /// Radnje koje asistent može da izvede u aplikaciji.
@@ -212,14 +974,32 @@ enum AssistantActions {
         return ["name": name, "description": description, "input_schema": schema]
     }
 
+    private static func list(_ description: String, of properties: [String: Any], required: [String]) -> [String: Any] {
+        let item: [String: Any] = ["type": "object", "properties": properties, "required": required]
+        return ["type": "array", "description": description, "items": item]
+    }
+
+    private static let mealFields: [String: Any] = [
+        "name": text("Kratak naziv obroka, na jeziku na kom pišeš korisniku"),
+        "kcal": whole("Kalorije ukupno"),
+        "protein_g": whole("Proteini u gramima, ukupno"),
+        "carbs_g": whole("Ugljeni hidrati u gramima, ukupno"),
+        "fat_g": whole("Masti u gramima, ukupno"),
+        "stavke": list("Jela ili komadi od kojih se obrok sastoji; zbir stavki daje ukupne brojeve. Ono što se meri navedi u gramima ili mililitrima, ono što se broji u komadima.", of: [
+            "naziv": text("Kratak naziv, do 18 znakova. Kod komada reci šta je komad, na primer: Burek, kriška"),
+            "jedinica": text("g ili ml kad se meri, kom kad se broji", options: ["g", "ml", "kom"]),
+            "kolicina": number("Količina u toj jedinici, na primer 250 za grame ili 2 za komade"),
+            "kcal": number("Kalorije na 100 g ili 100 ml, odnosno u jednom komadu"),
+            "protein_g": number("Proteini u gramima, na 100 g ili 100 ml, odnosno u jednom komadu"),
+            "carbs_g": number("Ugljeni hidrati u gramima, na 100 g ili 100 ml, odnosno u jednom komadu"),
+            "fat_g": number("Masti u gramima, na 100 g ili 100 ml, odnosno u jednom komadu"),
+        ], required: ["naziv", "jedinica", "kolicina", "kcal", "protein_g", "carbs_g", "fat_g"]),
+    ]
+    private static let mealRequired = ["name", "kcal", "protein_g", "carbs_g", "fat_g"]
+
     static let tools: [[String: Any]] = [
-        tool("upisi_obrok", "Upisuje nov obrok za danas. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", [
-            "name": text("Kratak naziv obroka na srpskom, latinicom"),
-            "kcal": whole("Kalorije"),
-            "protein_g": whole("Proteini u gramima"),
-            "carbs_g": whole("Ugljeni hidrati u gramima"),
-            "fat_g": whole("Masti u gramima"),
-        ], required: ["name", "kcal", "protein_g", "carbs_g", "fat_g"]),
+        tool("upisi_obrok", "Upisuje nov obrok za danas. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", mealFields, required: mealRequired),
+        tool("predlozi_obrok", "Prikazuje predlog obroka kao karticu koju korisnik sam dodaje dodirom. Ništa ne upisuje. Pozovi kad korisnik pita šta da jede ili poruči.", mealFields, required: mealRequired),
         tool("izmeni_obrok", "Menja današnji obrok po rednom broju. Navedi samo polja koja se menjaju.", [
             "broj": whole("Redni broj obroka iz podataka, od 1"),
             "name": text("Nov naziv"),
@@ -234,9 +1014,12 @@ enum AssistantActions {
         tool("postavi_trening", "Bira šta se trenira danas.", [
             "tip": text("Ključ tipa treninga", options: TrainingPlan.types.map(\.key)),
         ], required: ["tip"]),
-        tool("upisi_serije", "Postavlja broj urađenih serija za vežbu u izabranom treningu.", [
+        tool("upisi_serije", "Postavlja broj urađenih serija za vežbu u izabranom treningu, sa kilažom i ponavljanjima. "
+            + "Kad ih korisnik ne kaže, izostavi ih: upisuje se kilaža iz podataka. Navedene vrednosti važe za nove serije, a kad novih nema, ispravljaju sve današnje.", [
             "vezba": whole("Redni broj vežbe iz podataka, od 1"),
             "serije": whole("Koliko serija je urađeno ukupno"),
+            "kg": number("Kilaža; kod para bučica težina jedne, a kod vežbi težinom tela samo dodat teret"),
+            "ponavljanja": whole("Ponavljanja po seriji, ili metri i sekunde kad je vežba tako zadata"),
         ], required: ["vezba", "serije"]),
         tool("zameni_vezbu", "Menja vežbu u izabranom treningu drugom vežbom. Koristi ključ iz spiska zamena.", [
             "vezba": whole("Redni broj vežbe iz podataka, od 1"),
@@ -248,10 +1031,34 @@ enum AssistantActions {
             "ciljna_tezina_kg": number("Ciljna težina"),
             "rok_nedelja": whole("Rok u nedeljama"),
         ], required: []),
+        tool("dodaj_naviku", "Dodaje naviku koju korisnik hoće da smanji ili prekine. Najviše tri odjednom.", [
+            "vrsta": text("Vrsta navike", options: habitKinds.map(\.0)),
+            "naziv": text("Kratak naziv kad je konkretniji od vrste, na primer Pivo; obavezan za vrstu svoja"),
+            "najvise_nedeljno": whole("Koliko puta nedeljno sme da se desi, od 0 do 6. Izostavi ako korisnik nije rekao."),
+            "leganje_do": text("Samo za leganje, u obliku 23:30"),
+            "teski_dani": ["type": "array", "items": ["type": "integer"], "description": "Dani kad je najteže, 1 je ponedeljak; tada stiže podsetnik. Samo ako ih je korisnik naveo."],
+        ], required: ["vrsta"]),
+        tool("upisi_naviku", "Upisuje da se navika desila ili nije.", [
+            "broj": whole("Redni broj navike iz podataka, od 1"),
+            "desilo_se": flag("Tačno ako se desilo, netačno ako nije"),
+            "dan": text("Na koji dan se odnosi", options: ["danas", "juce"]),
+        ], required: ["broj", "desilo_se"]),
+        tool("ukloni_naviku", "Sklanja naviku sa spiska.", [
+            "broj": whole("Redni broj navike iz podataka, od 1"),
+        ], required: ["broj"]),
+        tool("minimalni_dan", "Uključuje ili isključuje minimalni dan za danas: kad korisnik kaže da je loše, bolestan, neispavan ili da ne stiže ništa.", [
+            "ukljuci": flag("Tačno da se uključi"),
+        ], required: ["ukljuci"]),
         tool("podesi", "Menja podešavanja aplikacije. Navedi samo ono što se menja.", [
-            "podsetnici": flag("Tri dnevna podsetnika"),
+            "podsetnici": flag("Podsetnici"),
             "potrosnja_na_pocetnoj": flag("Red sa potrošenim kalorijama na ekranu Danas"),
         ], required: []),
+        tool("ponudi_belesku", "Nudi korisniku da zapamtiš trajnu činjenicu o njemu. Ne upisuje je: korisnik je dodaje dodirom na karticu. Kad je izričito tražio da nešto zapamtiš, postavi trazeno i beleška se upisuje odmah.", [
+            "tekst": text("Kratka beleška u trećem licu, do 40 znakova, na primer: Ne jede ribu"),
+            "vrsta": text("Vrsta beleške", options: MemoryNote.kinds),
+            "doba": text("Samo za belešku o tome kada obično trenira", options: DayPart.allCases.map(\.rawValue)),
+            "trazeno": flag("Tačno samo kad je korisnik izričito tražio da ovo zapamtiš"),
+        ], required: ["tekst", "vrsta"]),
         tool("otvori_stranicu", "Otvara stranicu aplikacije.", [
             "stranica": text("Stranica", options: ["danas", "raspored", "obrok", "trening"]),
         ], required: ["stranica"]),
@@ -259,53 +1066,74 @@ enum AssistantActions {
 
     // MARK: Izvršavanje
 
-    static func perform(name: String, input: [String: Any], context: ModelContext, navigate: (Page) -> Void, fromPhoto: Bool) -> ActionOutcome {
+    static func perform(name: String, input: [String: Any], context: ModelContext, navigate: (Page) -> Void, fromPhoto: Bool, meals: inout [Meal?]) -> ActionOutcome {
         let defaults = UserDefaults.standard
         switch name {
-        case "upisi_obrok":
+        case "upisi_obrok", "predlozi_obrok":
+            let suggested = name == "predlozi_obrok"
+            var card = ChatCard(
+                kind: .meal,
+                status: .draft,
+                name: input["name"] as? String ?? L("Obrok"),
+                rows: mealRows(input),
+                fromPhoto: fromPhoto && !suggested
+            )
+            if suggested {
+                return ActionOutcome(result: "Predlog je prikazan kao kartica. Nije upisan: korisnik ga dodaje dodirom na plus.", chatCard: card)
+            }
             let meal = Meal(
-                name: input["name"] as? String ?? "Obrok",
-                kcal: ClaudeClient.int(input["kcal"]),
-                protein: ClaudeClient.int(input["protein_g"]),
-                carbs: ClaudeClient.int(input["carbs_g"]),
-                fat: ClaudeClient.int(input["fat_g"]),
+                name: card.name,
+                kcal: card.total(\.kcal),
+                protein: card.total(\.protein),
+                carbs: card.total(\.carbs),
+                fat: card.total(\.fat),
                 fromPhoto: fromPhoto
             )
             context.insert(meal)
-            return ActionOutcome(card: "\(meal.name) · \(meal.kcal) kcal", result: "Upisano.", undo: {
-                // Obrok je u međuvremenu možda već obrisan ručno.
-                guard meal.modelContext != nil else { return }
-                context.delete(meal)
-            })
+            meals.append(meal)
+            card.meal = meal
+            card.status = .saved
+            // Procena sa slike je upisana, ali kartica stoji otvorena: porcija je ono što se najčešće ispravlja.
+            card.editing = fromPhoto
+            let note = fromPhoto ? " Procena je sa slike; kartica je otvorena da korisnik ispravi količine." : ""
+            return ActionOutcome(result: "Upisano kao obrok \(meals.count): \(meal.kcal) kcal, proteini \(meal.protein) g.\(note)", chatCard: card)
 
         case "izmeni_obrok":
-            guard let meal = todayMeal(input["broj"], context: context) else {
+            guard let meal = numbered(input["broj"], in: meals) else {
                 return ActionOutcome(result: "Nema obroka sa tim rednim brojem.")
             }
-            let old = (meal.name, meal.kcal, meal.protein, meal.carbs, meal.fat)
             if let name = input["name"] as? String, !name.isEmpty { meal.name = name }
             if input["kcal"] != nil { meal.kcal = ClaudeClient.int(input["kcal"]) }
             if input["protein_g"] != nil { meal.protein = ClaudeClient.int(input["protein_g"]) }
             if input["carbs_g"] != nil { meal.carbs = ClaudeClient.int(input["carbs_g"]) }
             if input["fat_g"] != nil { meal.fat = ClaudeClient.int(input["fat_g"]) }
-            return ActionOutcome(card: "\(meal.name) · \(meal.kcal) kcal", symbol: "pencil.circle.fill", result: "Izmenjeno.", undo: {
-                guard meal.modelContext != nil else { return }
-                meal.name = old.0
-                meal.kcal = old.1
-                meal.protein = old.2
-                meal.carbs = old.3
-                meal.fat = old.4
-            })
+            let card = ChatCard(
+                kind: .meal,
+                status: .saved,
+                name: meal.name,
+                rows: ChatCard.portion(kcal: meal.kcal, protein: meal.protein, carbs: meal.carbs, fat: meal.fat),
+                fromPhoto: meal.fromPhoto,
+                date: meal.date,
+                meal: meal
+            )
+            return ActionOutcome(result: "Izmenjeno.", chatCard: card)
 
         case "obrisi_obrok":
-            guard let meal = todayMeal(input["broj"], context: context) else {
+            guard let meal = numbered(input["broj"], in: meals) else {
                 return ActionOutcome(result: "Nema obroka sa tim rednim brojem.")
             }
+            meals[ClaudeClient.int(input["broj"]) - 1] = nil
             let copy = (meal.date, meal.name, meal.kcal, meal.protein, meal.carbs, meal.fat, meal.fromPhoto)
             context.delete(meal)
-            return ActionOutcome(card: "\(copy.1) · obrisano", symbol: "trash.circle.fill", result: "Obrisano.", undo: {
-                context.insert(Meal(date: copy.0, name: copy.1, kcal: copy.2, protein: copy.3, carbs: copy.4, fat: copy.5, fromPhoto: copy.6))
-            })
+            let card = ChatCard(
+                kind: .meal,
+                status: .deleted,
+                name: copy.1,
+                rows: ChatCard.portion(kcal: copy.2, protein: copy.3, carbs: copy.4, fat: copy.5),
+                fromPhoto: copy.6,
+                date: copy.0
+            )
+            return ActionOutcome(result: "Obrisano. Redni brojevi ostalih obroka se u ovom odgovoru ne menjaju.", chatCard: card)
 
         case "postavi_trening":
             guard let key = input["tip"] as? String, let type = TrainingPlan.types.first(where: { $0.key == key }) else {
@@ -313,7 +1141,7 @@ enum AssistantActions {
             }
             let old = defaults.string(forKey: "training.type") ?? "donji"
             defaults.set(key, forKey: "training.type")
-            return ActionOutcome(card: "Trening: \(type.name)", symbol: "dumbbell.fill", result: "Izabrano.", undo: {
+            return ActionOutcome(card: L("Trening: \(type.name)"), symbol: "dumbbell.fill", result: "Izabrano.", undo: {
                 defaults.set(old, forKey: "training.type")
             })
 
@@ -323,11 +1151,38 @@ enum AssistantActions {
             }
             let item = TrainingPlan.exercise(entry.exercise)
             let old = entry.setsDone
-            entry.setsDone = min(item.setCount, max(0, ClaudeClient.int(input["serije"])))
-            return ActionOutcome(card: "\(item.name) · \(entry.setsDone) od \(item.setCount)", result: "Upisano.", undo: {
-                guard entry.modelContext != nil else { return }
-                entry.setsDone = old
-            })
+            let oldDetail = entry.detail
+            let count = min(item.setCount, max(0, ClaudeClient.int(input["serije"])))
+            let past = (try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []
+            let last = Lifts.sessions(item.key, logs: past, before: entry.day).last
+            let known = entry.entries.compactMap { $0 }.last
+            let saidKg = (input["kg"] as? NSNumber).map { min(500, max(0, $0.doubleValue)) }
+            let saidReps = (input["ponavljanja"] as? NSNumber).map { min(300, max(1, $0.intValue)) }
+            let fill = SetEntry(
+                kg: saidKg ?? known?.kg ?? Lifts.startKg(item, last: last),
+                reps: saidReps ?? known?.reps ?? item.repRange.lowerBound
+            )
+            if count <= old, count > 0, saidKg != nil || saidReps != nil {
+                // Isti broj serija, a nova kilaža ili ponavljanja: ispravka već upisanog.
+                entry.write(entry.entries.prefix(count).map { SetEntry(kg: saidKg ?? $0?.kg ?? fill.kg, reps: saidReps ?? $0?.reps ?? fill.reps) })
+            } else {
+                entry.setDone(count, fill: fill)
+            }
+            let card = ChatCard(
+                kind: .sets,
+                status: .saved,
+                name: item.name,
+                rows: [
+                    ChatCard.Row(name: L("Serije"), amount: Double(entry.setsDone), step: 1, limit: Double(item.setCount)),
+                    ChatCard.Row(name: L("Kilaža"), amount: entry.entries.compactMap { $0 }.last?.kg ?? fill.kg, step: item.kgStep, limit: 500, unit: "kg"),
+                ],
+                log: entry,
+                exercise: entry.exercise,
+                setsBefore: old,
+                detailBefore: oldDetail
+            )
+            let written = entry.entries.compactMap { $0 }.map { "\(Fmt.kilos($0.kg)) kg × \($0.reps)" }.joined(separator: ", ")
+            return ActionOutcome(result: "Upisano: \(entry.setsDone) od \(item.setCount) serija (\(written)).", chatCard: card)
 
         case "zameni_vezbu":
             guard let entry = logEntry(input["vezba"], context: context) else {
@@ -336,17 +1191,20 @@ enum AssistantActions {
             guard let key = input["kljuc"] as? String, let item = TrainingPlan.pool[key] else {
                 return ActionOutcome(result: "Nepoznat ključ vežbe.")
             }
-            let old = (entry.exercise, entry.setsDone)
+            let old = (entry.exercise, entry.setsDone, entry.detail)
             entry.exercise = key
-            entry.setsDone = 0
-            return ActionOutcome(card: "Zamena: \(item.name)", symbol: "arrow.triangle.2.circlepath.circle.fill", result: "Zamenjeno.", undo: {
+            entry.write([])
+            return ActionOutcome(card: L("Zamena: \(item.name)"), symbol: "arrow.triangle.2.circlepath.circle.fill", result: "Zamenjeno.", undo: {
                 guard entry.modelContext != nil else { return }
                 entry.exercise = old.0
                 entry.setsDone = old.1
+                entry.detail = old.2
             })
 
         case "postavi_profil":
-            let old = (Plan.startWeight, defaults.integer(forKey: "profile.height"), Plan.targetWeight, Plan.weeks)
+            // Pamti se tačno ono što je bilo sačuvano. Vrednost koju korisnik nikad nije uneo posle poništavanja opet nije sačuvana.
+            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein"]
+            let old = keys.map { defaults.object(forKey: $0) }
             if let value = input["tezina_kg"] as? NSNumber {
                 defaults.set(min(220, max(40, value.doubleValue)), forKey: "profile.weight")
                 WeightSync.markManual()
@@ -358,14 +1216,86 @@ enum AssistantActions {
                 defaults.set(max(40, Plan.startWeight - 0.5), forKey: "profile.target")
             }
             Plan.refresh()
-            let summary = "\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal"
+            let summary = L("\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal")
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: "Plan je sada: \(summary), proteini \(Plan.proteinGoal) g.", undo: {
-                defaults.set(old.0, forKey: "profile.weight")
-                if old.1 > 0 { defaults.set(old.1, forKey: "profile.height") }
-                defaults.set(old.2, forKey: "profile.target")
-                defaults.set(old.3, forKey: "profile.weeks")
-                Plan.refresh()
+                for (key, value) in zip(keys, old) {
+                    if let value {
+                        defaults.set(value, forKey: key)
+                    } else {
+                        defaults.removeObject(forKey: key)
+                    }
+                }
             })
+
+        case "dodaj_naviku":
+            let store = HabitStore.shared
+            guard let kind = habitKinds.first(where: { $0.0 == input["vrsta"] as? String })?.1 else {
+                return ActionOutcome(result: "Nepoznata vrsta navike.")
+            }
+            let name = input["naziv"] as? String ?? ""
+            if kind == .custom, name.trimmingCharacters(in: .whitespaces).isEmpty {
+                return ActionOutcome(result: "Za svoju naviku treba naziv.")
+            }
+            let before = store.habits
+            // Ista navika već postoji: ovo je izmena njene granice, ne nova.
+            guard !store.isFull || before.contains(where: { $0.kind == kind && kind != .custom }) else {
+                return ActionOutcome(result: "Već ima tri navike. Pitaj koju da zameniš.")
+            }
+            guard var habit = store.add(kind, title: name, limit: (input["najvise_nedeljno"] as? NSNumber)?.intValue) else {
+                return ActionOutcome(result: "Navika nije dodata.")
+            }
+            let old = before.first { $0.id == habit.id }
+            if let limit = input["najvise_nedeljno"] as? NSNumber { habit.limit = min(6, max(0, limit.intValue)) }
+            if kind == .bed, let parts = (input["leganje_do"] as? String)?.split(separator: ":").compactMap({ Int($0) }), parts.count == 2 {
+                let minute = parts[0] * 60 + parts[1]
+                // Posle ponoći je i dalje isto veče.
+                habit.bedMinute = min(27 * 60, max(20 * 60, minute < 12 * 60 ? minute + 1440 : minute))
+            }
+            if let days = input["teski_dani"] as? [NSNumber] {
+                habit.riskDays = Array(Set(days.map(\.intValue).filter { (1...7).contains($0) })).sorted()
+            }
+            store.update(habit)
+            let reminderNote = !habit.riskDays.isEmpty && !defaults.bool(forKey: "reminders.on")
+                ? " Podsetnici su isključeni u Nalogu, pa podsetnik ne stiže dok ih korisnik ne uključi." : ""
+            return ActionOutcome(card: "\(habit.name): \(habit.rule)", symbol: "target", result: (old == nil ? "Dodato." : "Izmenjeno.") + reminderNote, undo: {
+                if let old { store.update(old) } else { store.remove(habit.id) }
+            })
+
+        case "upisi_naviku":
+            let store = HabitStore.shared
+            let index = ClaudeClient.int(input["broj"]) - 1
+            guard store.habits.indices.contains(index) else { return ActionOutcome(result: "Nema navike sa tim rednim brojem.") }
+            let habit = store.habits[index]
+            guard !habit.isAuto else { return ActionOutcome(result: "Leganje se prati samo, iz Apple Health-a.") }
+            let day = input["dan"] as? String == "juce" ? Calendar.current.date(byAdding: .day, value: -1, to: .now) ?? .now : .now
+            let old = store.answer(habit.id, on: day)
+            let happened = input["desilo_se"] as? Bool ?? true
+            store.setAnswer(habit.id, happened, on: day)
+            let count = habit.limit > 0 ? L("ove nedelje \(store.used(habit)) od \(habit.limit)") : habit.rule
+            return ActionOutcome(card: "\(habit.name): " + (happened ? L("upisano") : L("nije se desilo")) + " · " + count, symbol: happened ? "circle.fill" : "checkmark.circle.fill", result: "Upisano. Ove nedelje \(store.used(habit)), dogovor je \(habit.rule).", undo: {
+                store.setAnswer(habit.id, old, on: day)
+            })
+
+        case "ukloni_naviku":
+            let store = HabitStore.shared
+            let index = ClaudeClient.int(input["broj"]) - 1
+            guard store.habits.indices.contains(index) else { return ActionOutcome(result: "Nema navike sa tim rednim brojem.") }
+            let habit = store.habits[index]
+            store.remove(habit.id)
+            return ActionOutcome(card: L("Uklonjeno: \(habit.name)"), symbol: "minus.circle.fill", result: "Uklonjeno.", undo: {
+                store.restore(habit, at: index)
+            })
+
+        case "minimalni_dan":
+            let old = MinimalDay.declared
+            MinimalDay.declared = input["ukljuci"] as? Bool ?? true
+            guard MinimalDay.declared != old else { return ActionOutcome(result: "Već je tako.") }
+            return ActionOutcome(
+                card: MinimalDay.declared ? L("Minimalni dan: protein, šetnja, leganje") : L("Vraćen ceo plan za danas"),
+                symbol: "leaf.circle.fill",
+                result: MinimalDay.declared ? "Uključeno do ponoći. Traži se samo protein, šetnja od \(MinimalDay.walkMinutes) minuta i leganje na vreme." : "Isključeno.",
+                undo: { MinimalDay.declared = old }
+            )
 
         case "podesi":
             let oldBurn = defaults.object(forKey: "today.showBurn") as? Bool ?? true
@@ -373,12 +1303,12 @@ enum AssistantActions {
             var changed: [String] = []
             if let value = input["potrosnja_na_pocetnoj"] as? Bool {
                 defaults.set(value, forKey: "today.showBurn")
-                changed.append(value ? "Potrošnja se prikazuje" : "Potrošnja je sakrivena")
+                changed.append(value ? L("Potrošnja se prikazuje") : L("Potrošnja je sakrivena"))
             }
             let reminders = input["podsetnici"] as? Bool
             if let reminders {
                 setReminders(reminders)
-                changed.append(reminders ? "Podsetnici uključeni" : "Podsetnici isključeni")
+                changed.append(reminders ? L("Podsetnici uključeni") : L("Podsetnici isključeni"))
             }
             guard !changed.isEmpty else { return ActionOutcome(result: "Ništa nije promenjeno.") }
             return ActionOutcome(card: changed.joined(separator: " · "), symbol: "gearshape.circle.fill", result: "Podešeno.", undo: {
@@ -387,6 +1317,26 @@ enum AssistantActions {
                     setReminders(oldReminders)
                 }
             })
+
+        case "ponudi_belesku":
+            let memory = AssistantMemory.shared
+            let wanted = AssistantMemory.tidy(input["tekst"] as? String ?? "")
+            guard !wanted.isEmpty else {
+                return ActionOutcome(result: "Beleška je prazna.")
+            }
+            if memory.find(wanted) != nil {
+                return ActionOutcome(result: "To već znaš o korisniku.")
+            }
+            guard !memory.isFull else {
+                return ActionOutcome(result: "Pamćenje je puno (\(AssistantMemory.limit) beleški). Reci korisniku da neku obriše u Nalogu.")
+            }
+            var card = ChatCard(kind: .note, status: .draft, name: wanted, rows: [], noteKind: input["vrsta"] as? String ?? "ostalo", noteTime: input["doba"] as? String)
+            if input["trazeno"] as? Bool == true, let note = memory.add(text: wanted, kind: card.noteKind, time: card.noteTime) {
+                card.note = note
+                card.status = .saved
+                return ActionOutcome(result: "Zapamćeno.", chatCard: card)
+            }
+            return ActionOutcome(result: "Ponuđeno kao kartica. Nije zapamćeno dok korisnik ne dodirne plus.", chatCard: card)
 
         case "otvori_stranicu":
             guard let key = input["stranica"] as? String, let page = pages[key] else {
@@ -400,6 +1350,48 @@ enum AssistantActions {
         }
     }
 
+    /// Redovi kartice iz stavki koje je dao Claude; bez upotrebljivih stavki ostaje jedna porcija sa ukupnim brojevima.
+    private static func mealRows(_ input: [String: Any]) -> [ChatCard.Row] {
+        func value(_ any: Any?) -> Double {
+            guard let number = any as? NSNumber else { return 0 }
+            return max(0, number.doubleValue)
+        }
+        let parts = input["stavke"] as? [[String: Any]] ?? []
+        let rows = parts.compactMap { part -> ChatCard.Row? in
+            guard let name = part["naziv"] as? String, !name.isEmpty else { return nil }
+            let amount = value(part["kolicina"])
+            guard amount > 0 else { return nil }
+            let unit = part["jedinica"] as? String ?? "kom"
+            let measured = unit == "g" || unit == "ml"
+            return ChatCard.Row(
+                name: name,
+                amount: measured ? max(1, amount.rounded()) : max(0.5, (amount * 2).rounded() / 2),
+                step: measured ? (amount >= 100 ? 50 : 10) : 0.5,
+                limit: measured ? 2000 : 20,
+                unit: measured ? unit : "",
+                basis: measured ? 100 : 1,
+                kcal: value(part["kcal"]),
+                protein: value(part["protein_g"]),
+                carbs: value(part["carbs_g"]),
+                fat: value(part["fat_g"])
+            )
+        }
+        if rows.contains(where: { $0.amount > 0 && $0.kcal > 0 }) {
+            return rows
+        }
+        return ChatCard.portion(
+            kcal: ClaudeClient.int(input["kcal"]),
+            protein: ClaudeClient.int(input["protein_g"]),
+            carbs: ClaudeClient.int(input["carbs_g"]),
+            fat: ClaudeClient.int(input["fat_g"])
+        )
+    }
+
+    private static let habitKinds: [(String, Habit.Kind)] = [
+        ("alkohol", .alcohol), ("slatkisi", .sweets), ("grickanje", .snacks), ("brza_hrana", .fastFood),
+        ("cigarete", .smoking), ("sokovi", .soda), ("leganje", .bed), ("svoja", .custom),
+    ]
+
     private static func setReminders(_ on: Bool) {
         if on {
             Task {
@@ -412,10 +1404,16 @@ enum AssistantActions {
         }
     }
 
-    private static func todayMeal(_ number: Any?, context: ModelContext) -> Meal? {
-        let meals = ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).eatenToday
+    /// Današnji obroci istim redom kao u podacima koje Claude dobija.
+    static func todayMeals(context: ModelContext) -> [Meal] {
+        ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).eatenToday
+    }
+
+    /// Obrok pod rednim brojem iz podataka. Nema ga ako je u međuvremenu obrisan.
+    private static func numbered(_ number: Any?, in meals: [Meal?]) -> Meal? {
         let index = ClaudeClient.int(number) - 1
-        return meals.indices.contains(index) ? meals[index] : nil
+        guard meals.indices.contains(index), let meal = meals[index], meal.modelContext != nil, !meal.isDeleted else { return nil }
+        return meal
     }
 
     /// Zapis za vežbu u današnjem izabranom treningu; pravi ga ako ga još nema.
@@ -436,10 +1434,11 @@ enum AssistantActions {
 
 /// Stanje aplikacije koje asistent dobija. Bez imena, lokacije i naziva sastanaka.
 enum AssistantContext {
-    static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], busy: String?) -> String {
+    static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], busy: String?, minimal: String? = nil) -> String {
         var lines: [String] = []
         let now = Date.now
-        lines.append("Sada je " + now.formatted(.dateTime.weekday(.wide).hour().minute().locale(Fmt.locale)) + ".")
+        lines.append(DayKind.line(at: now))
+        if let minimal { lines.append(minimal) }
 
         let today = meals.eatenToday
         lines.append("Uneto danas: \(today.totalKcal) od \(Plan.kcalGoal) kcal, proteini \(today.totalProtein) od \(Plan.proteinGoal) g, ugljeni hidrati \(today.totalCarbs) g, masti \(today.totalFat) g.")
@@ -476,12 +1475,44 @@ enum AssistantContext {
             let current = TrainingPlan.exercise(log?.exercise ?? baseKey)
             let base = TrainingPlan.exercise(baseKey)
             let swaps = (base.alternatives + [base.key]).filter { $0 != current.key }
-            lines.append("Vežba \(slot + 1): \(current.name) [\(current.key)], \(current.prescription), \(current.load), urađeno \(log?.setsDone ?? 0) od \(current.setCount) serija, zahtevnost \(current.demand) od 3. Zamene: \(swaps.joined(separator: ", ")).")
+            let last = Lifts.sessions(current.key, logs: logs, before: dayStart).last
+            let now = log?.entries.compactMap { $0 } ?? []
+            let kg = now.last?.kg ?? Lifts.startKg(current, last: last)
+            var lift = current.loadLabel(kg) + (last == nil && now.isEmpty ? " (iz plana, još nije rađeno)" : "")
+            if !now.isEmpty {
+                lift += ", danas " + now.map { "\(Fmt.kilos($0.kg)) × \($0.reps)" }.joined(separator: ", ")
+            }
+            if let last {
+                let days = Calendar.current.dateComponents([.day], from: last.day, to: dayStart).day ?? 0
+                lift += ", prošli put pre \(days) dana: \(Lifts.line(last, current))"
+            }
+            if now.isEmpty, let raise = Lifts.raise(current, last: last) {
+                lift += ", može na \(current.loadLabel(raise))"
+            }
+            lines.append("Vežba \(slot + 1): \(current.name) [\(current.key)], \(current.prescription), \(lift), urađeno \(log?.setsDone ?? 0) od \(current.setCount) serija, zahtevnost \(current.demand) od 3. Zamene: \(swaps.joined(separator: ", ")).")
         }
 
         let defaults = UserDefaults.standard
         let burnShown = defaults.object(forKey: "today.showBurn") as? Bool ?? true
+        // Da li je danas treniran: po ovome asistent vidi da je navika iz beleške propuštena.
+        let setsToday = logs.filter { $0.day == dayStart }.reduce(0) { $0 + $1.setsDone }
+        if !health.workoutsToday.isEmpty {
+            let list = health.workoutsToday.map { "\(Fmt.time($0.start)), \($0.minutes) min" }.joined(separator: "; ")
+            lines.append("Treninzi danas iz Apple Health-a: \(list). Upisano serija danas: \(setsToday).")
+        } else if setsToday > 0 {
+            lines.append("Trening danas: upisano \(setsToday) serija.")
+        } else if health.status == .loaded, health.workoutsReadable {
+            lines.append("Trening danas: nije započet. Nema treninga u Apple Health-u ni upisanih serija.")
+        } else {
+            // Apple ne javlja da je čitanje treninga odbijeno, pa prazan odgovor ne znači da treninga nije bilo.
+            lines.append("Trening danas: nema upisanih serija, a treninzi sa sata nisu vidljivi, pa ne znaš da li je treniran. "
+                + "Ne tvrdi da je trening propušten: reci „ako danas nisi trenirao“ i daj termin.")
+        }
+
         lines.append("Podešavanja: podsetnici \(defaults.bool(forKey: "reminders.on") ? "uključeni" : "isključeni"), potrošnja na početnoj \(burnShown ? "prikazana" : "sakrivena").")
+
+        lines.append(HabitStore.shared.line)
+        lines.append(AssistantMemory.shared.line)
 
         if let busy {
             lines.append(busy)

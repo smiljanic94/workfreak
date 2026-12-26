@@ -27,7 +27,7 @@ export const sr = {
   },
   facts: {
     phone: { title: "Za iPhone", text: "iOS 17 i noviji" },
-    health: { title: "Apple Health", text: "samo čita, ništa ne upisuje" },
+    health: { title: "Apple Health", text: "telefon samo čita, a sat upisuje trening" },
     account: { title: "Bez naloga", text: "samo asistent traži pozivni kod" },
     source: { title: "Open source", text: "besplatno za sve" },
     languages: {
@@ -321,7 +321,7 @@ export const sr = {
       items: [
         "Tvoje poruke, obroci i treninzi",
         "Težina, kalorije, san, koraci i puls kao brojevi",
-        "Beleške koje sačuvaš o sebi",
+        "Beleške o tebi i navike koje pratiš",
         "Zauzeti i slobodni sati, slika tanjira bez lokacije",
       ],
     },

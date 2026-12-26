@@ -4,12 +4,21 @@ import SwiftUI
 /// Stranica Trening: izabereš šta radiš danas, vidiš vežbe sa animacijom,
 /// beležiš serije i menjaš vežbu ako je sprava zauzeta.
 struct TrainingView: View {
+    /// Brza radnja sa donje trake: upiši sledeću seriju.
+    var quick: QuickRequest?
+
     @Environment(\.modelContext) private var context
     @Query(sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
 
     @State private var open: Int? = 0
     @State private var swapping = false
+    /// U polju figure se vidi napredak umesto animacije.
+    @State private var graph = false
+    /// Urađena serija koja se ispravlja na minus i plus.
+    @State private var picked: Int?
+    /// Kilaža i ponavljanja koje je korisnik namestio, a još nije upisao seriju. Ključ je vežba.
+    @State private var drafts: [String: Draft] = [:]
     @Environment(SwipeLock.self) private var swipeLock
 
     private var type: TrainingType {
@@ -30,6 +39,30 @@ struct TrainingView: View {
 
     private func done(_ slot: Int) -> Int {
         min(log(slot)?.setsDone ?? 0, exercise(slot).setCount)
+    }
+
+    private struct Draft {
+        var kg: Double?
+        var reps: Int?
+    }
+
+    /// Poslednji raniji dan u kom je vežba rađena.
+    private func lastSession(_ item: Exercise) -> LiftSession? {
+        Lifts.sessions(item.key, logs: logs, before: today).last
+    }
+
+    /// Šta će upisati sledeća serija: ono što je namešteno, inače kao malopre, inače kao prošli put.
+    private func next(_ slot: Int) -> SetEntry {
+        let item = exercise(slot)
+        let draft = drafts[item.key]
+        let last = lastSession(item)
+        let count = done(slot)
+        let kg = draft?.kg ?? log(slot)?.entries.compactMap { $0 }.last?.kg ?? Lifts.startKg(item, last: last)
+        var reps = item.repRange.lowerBound
+        if let last, last.sets.indices.contains(count), last.sets[count].kg == kg {
+            reps = last.sets[count].reps
+        }
+        return SetEntry(kg: kg, reps: draft?.reps ?? reps)
     }
 
     private var totalSets: Int {
@@ -60,16 +93,16 @@ struct TrainingView: View {
     }
 
     private var demandLine: String {
-        let name = workoutDemand == 3 ? "visoka" : (workoutDemand == 2 ? "srednja" : "niska")
-        return "Zahtevnost: \(name) · \(heavySets) od \(totalSets) serija radi ceo sistem"
+        let name = workoutDemand == 3 ? L("visoka") : (workoutDemand == 2 ? L("srednja") : L("niska"))
+        return L("Zahtevnost: \(name) · \(heavySets) od \(totalSets) serija radi ceo sistem")
     }
 
     /// Kad je ovaj tip poslednji put rađen pre današnjeg dana.
     private var lastDoneLine: String {
         let earlier = logs.first { $0.type == type.key && $0.day < today && $0.setsDone > 0 }
-        guard let earlier else { return "Ovaj trening još nije zabeležen." }
+        guard let earlier else { return L("Ovaj trening još nije zabeležen.") }
         let days = Calendar.current.dateComponents([.day], from: earlier.day, to: today).day ?? 0
-        return days == 1 ? "Poslednji put: juče." : "Poslednji put: pre \(days) dana."
+        return days == 1 ? L("Poslednji put: juče.") : L("Poslednji put: pre \(days) dana.")
     }
 
     var body: some View {
@@ -96,6 +129,30 @@ struct TrainingView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .sensoryFeedback(.impact, trigger: totalDone)
+        .onChange(of: quick) { _, request in
+            if request?.action == .trainingSet {
+                quickSet()
+            }
+        }
+    }
+
+    /// Upisuje sledeću seriju: na otvorenoj vežbi ako nije gotova, inače na prvoj nezavršenoj.
+    private func quickSet() {
+        let unfinished = { (slot: Int) in done(slot) < exercise(slot).setCount }
+        let slots = Array(type.list.indices)
+        let current = open.flatMap { slots.contains($0) && unfinished($0) ? $0 : nil }
+        guard let slot = current ?? slots.first(where: unfinished) else {
+            Haptics.warning()
+            return
+        }
+        withAnimation(.snappy(duration: 0.25)) {
+            if open != slot { graph = false }
+            open = slot
+            swapping = false
+            picked = nil
+        }
+        let count = done(slot)
+        mark(slot, index: count, done: count)
     }
 
     // MARK: Izbor treninga
@@ -127,19 +184,19 @@ struct TrainingView: View {
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.darkTile))
                 }
-                .accessibilityLabel("Šta radiš danas: \(type.name). Promeni.")
+                .accessibilityLabel(L("Šta radiš danas: \(type.name). Promeni."))
 
                 Spacer(minLength: 8)
 
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(totalDone) / \(totalSets)")
                         .font(.system(size: 20, weight: .heavy))
-                    Text("serija")
+                    Text(L("serija"))
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(Theme.muted)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Urađeno \(totalDone) od \(totalSets) serija")
+                .accessibilityLabel(L("Urađeno \(totalDone) od \(totalSets) serija"))
             }
             HStack(spacing: 8) {
                 DemandBars(level: workoutDemand)
@@ -161,6 +218,8 @@ struct TrainingView: View {
             typeKey = item.key
             open = 0
             swapping = false
+            graph = false
+            picked = nil
         }
     }
 
@@ -175,9 +234,9 @@ struct TrainingView: View {
 
         VStack(alignment: .leading, spacing: 0) {
           SwipeRow(
-            leading: SwipeAction(symbol: "checkmark", label: "Sve serije odrađene", tint: Theme.sage) { completeAll(slot) },
+            leading: SwipeAction(symbol: "checkmark", label: L("Sve serije odrađene"), tint: Theme.sage) { completeAll(slot) },
             trailing: nextSwap(slot).map { key in
-                SwipeAction(symbol: "arrow.triangle.2.circlepath", label: "Zameni sledećom zamenom", tint: Theme.sky) { swap(slot, to: key) }
+                SwipeAction(symbol: "arrow.triangle.2.circlepath", label: L("Zameni sledećom zamenom"), tint: Theme.sky) { swap(slot, to: key) }
             },
             cornerRadius: 18
           ) {
@@ -211,7 +270,7 @@ struct TrainingView: View {
                                 .multilineTextAlignment(.leading)
                             HStack(spacing: 6) {
                                 DemandBars(level: item.demand)
-                                Text(meta(item, done: count))
+                                Text(meta(item, load: item.loadLabel(next(slot).kg), done: count))
                                     .font(.system(size: 13))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
@@ -222,7 +281,7 @@ struct TrainingView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("\(item.name), \(item.prescription), \(item.load), zahtevnost \(item.demandName). Prikaži animaciju i serije.")
+                .accessibilityLabel(L("\(item.name), \(item.prescription), \(item.loadLabel(next(slot).kg)), zahtevnost \(item.demandName). Prikaži animaciju i serije."))
 
                 Button {
                     swipeLock.tap { toggleSwap(slot) }
@@ -236,7 +295,7 @@ struct TrainingView: View {
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Zameni vežbu \(item.name)")
+                .accessibilityLabel(L("Zameni vežbu \(item.name)"))
             }
             .padding(.leading, 12)
             .padding(.trailing, 8)
@@ -260,54 +319,181 @@ struct TrainingView: View {
         .clipped()
     }
 
-    private func meta(_ item: Exercise, done count: Int) -> String {
-        var text = item.prescription + " · " + item.load
+    private func meta(_ item: Exercise, load: String, done count: Int) -> String {
+        var text = item.prescription + " · " + load
         if count >= item.setCount {
-            text += " · odrađeno"
+            text += L(" · odrađeno")
         } else if count > 0 {
-            text += " · \(count) od \(item.setCount)"
+            text += L(" · \(count) od \(item.setCount)")
         }
         return text
     }
 
     private func sets(_ slot: Int, item: Exercise, done count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            FigureView(key: item.figure)
-                .frame(height: 170)
-                .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.ground))
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    DemandBars(level: item.demand)
-                    Text("Zahtevnost \(item.demandName). " + item.demandNote)
-                        .font(.system(size: 13, weight: .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
+        let history = Lifts.sessions(item.key, logs: logs)
+        let last = history.last { $0.day < today }
+        let entries = log(slot)?.entries ?? []
+        let chosen = picked.flatMap { $0 < count ? $0 : nil }
+        let value = chosen.flatMap { $0 < entries.count ? entries[$0] : nil } ?? next(slot)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            ZStack(alignment: .topTrailing) {
+                FigureView(key: item.figure, animated: !graph)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .opacity(graph ? 0 : 1)
+                if graph {
+                    LiftGraph(sessions: history, item: item)
+                        .transition(.opacity)
                 }
-                Text("Angažuje: " + item.muscles)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("Oprema: " + item.equipment)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.muted)
-            }
-            HStack(spacing: 8) {
-                ForEach(0..<item.setCount, id: \.self) { index in
+                // Napredak se vidi tek kad ima bar dva dana za poređenje.
+                if history.count > 1 {
                     Button {
-                        mark(slot, index: index, done: count)
+                        Haptics.select()
+                        withAnimation(.easeInOut(duration: 0.2)) { graph.toggle() }
                     } label: {
-                        Text("\(index + 1)")
-                            .font(.system(size: 16, weight: .heavy))
-                            .foregroundStyle(index < count ? Theme.ground : Theme.ink)
+                        Image(systemName: "chart.line.uptrend.xyaxis")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(graph ? Theme.card : Theme.ink)
                             .frame(width: 44, height: 44)
-                            .background(Circle().fill(index < count ? Theme.ink : Theme.ground))
+                            .background(Circle().fill(graph ? Theme.ink : Theme.card))
+                            .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Serija \(index + 1)" + (index < count ? ", urađena" : ""))
+                    .padding(8)
+                    .accessibilityLabel(graph ? L("Prikaži animaciju") : L("Prikaži napredak"))
+                }
+            }
+            .frame(height: 170)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.ground))
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+
+            lastLine(item, last: last, current: next(slot).kg, finished: count >= item.setCount)
+
+            HStack(spacing: 8) {
+                StepTile(
+                    label: L("Kilaža"),
+                    value: (item.isBodyweight && value.kg > 0 ? "+" : "") + Fmt.kilos(value.kg),
+                    unit: item.isPair ? "2 × kg" : "kg",
+                    less: { change(slot, chosen, value) { $0.kg = max(0, $0.kg - item.kgStep) } },
+                    more: { change(slot, chosen, value) { $0.kg = min(500, $0.kg + item.kgStep) } }
+                )
+                StepTile(
+                    label: item.repUnit.isEmpty ? L("Ponavljanja") : L("Dužina serije"),
+                    value: "\(value.reps)",
+                    unit: item.repUnit.isEmpty ? L("pon.") : item.repUnit,
+                    less: { change(slot, chosen, value) { $0.reps = max(1, $0.reps - (item.repUnit.isEmpty ? 1 : 5)) } },
+                    more: { change(slot, chosen, value) { $0.reps = min(300, $0.reps + (item.repUnit.isEmpty ? 1 : 5)) } }
+                )
+                // Ponavljanja su kratak broj; ostatak širine pripada kilaži.
+                .frame(width: 144)
+            }
+
+            HStack(spacing: item.setCount > 5 ? 4 : 8) {
+                ForEach(0..<item.setCount, id: \.self) { index in
+                    setButton(slot, item: item, index: index, count: count, entry: index < entries.count ? entries[index] : nil)
                 }
                 Spacer(minLength: 0)
             }
+
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    DemandBars(level: item.demand)
+                    Text(L("Zahtevnost \(item.demandName). ") + item.demandNote)
+                        .font(.system(size: 13, weight: .semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Text(L("Angažuje: ") + item.muscles)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(L("Oprema: ") + item.equipment)
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+            }
         }
+    }
+
+    /// Prošli put i, kad je zaslužen, sledeći korak. Visina je stalna i kad predloga nema.
+    private func lastLine(_ item: Exercise, last: LiftSession?, current: Double, finished: Bool) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: last == nil ? "flag" : "clock.arrow.circlepath")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.muted)
+                .accessibilityLabel(last == nil ? L("iz plana") : L("Prošli put"))
+            Text(last.map { Lifts.line($0, item) } ?? item.load)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(Theme.peachInk)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 0)
+            if let raise = Lifts.raise(item, last: last), current < raise, !finished {
+                Button {
+                    Haptics.tap()
+                    withAnimation(.snappy(duration: 0.2)) {
+                        picked = nil
+                        drafts[item.key] = Draft(kg: raise, reps: item.repRange.lowerBound)
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 12, weight: .heavy))
+                        Text(Fmt.kilos(raise))
+                            .font(.system(size: 14, weight: .heavy))
+                            .monospacedDigit()
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 36)
+                    .overlay(Capsule().strokeBorder(Theme.accent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+                    .frame(minHeight: 44)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .transition(.opacity)
+                .accessibilityLabel(L("Predlog: dodaj, \(item.loadLabel(raise))"))
+            }
+        }
+        .padding(.leading, 4)
+        .frame(height: 44)
+    }
+
+    /// Neurađena serija nosi svoj broj, a urađena ponavljanja i kilažu.
+    private func setButton(_ slot: Int, item: Exercise, index: Int, count: Int, entry: SetEntry?) -> some View {
+        let ready = index < count
+        let chosen = ready && picked == index
+        return Button {
+            tapSet(slot, index: index, done: count)
+        } label: {
+            VStack(spacing: 0) {
+                if ready, entry == nil {
+                    // Serija bez poznate kilaže: sa sata ili od ranije.
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .heavy))
+                } else {
+                    Text("\(entry?.reps ?? index + 1)")
+                        .font(.system(size: 17, weight: .heavy))
+                }
+                if let entry, !(item.isBodyweight && entry.kg == 0) {
+                    Text(Fmt.kilos(entry.kg))
+                        .font(.system(size: 11, weight: .bold))
+                }
+            }
+            .monospacedDigit()
+            .foregroundStyle(chosen ? Theme.ink : (ready ? Theme.ground : Theme.ink))
+            .frame(width: 50, height: 50)
+            .background(Circle().fill(chosen ? Theme.accent : (ready ? Theme.ink : Theme.ground)))
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(setLabel(item, index: index, ready: ready, entry: entry))
+        .accessibilityHint(chosen ? L("Dodir briše seriju.") : (ready ? L("Dodir je bira za ispravku.") : ""))
+    }
+
+    private func setLabel(_ item: Exercise, index: Int, ready: Bool, entry: SetEntry?) -> String {
+        var text = L("Serija \(index + 1)")
+        if ready { text += L(", urađena") }
+        if let entry { text += ", \(item.loadLabel(entry.kg)), \(entry.reps) \(item.repUnit)" }
+        return text
     }
 
     private func alternatives(_ slot: Int) -> some View {
@@ -339,7 +525,7 @@ struct TrainingView: View {
                                     .font(.system(size: 15, weight: .bold))
                                     .lineLimit(1)
                                 if key == base.key {
-                                    Text("iz plana")
+                                    Text(L("iz plana"))
                                         .font(.system(size: 11, weight: .bold))
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
@@ -348,7 +534,7 @@ struct TrainingView: View {
                             }
                             HStack(spacing: 6) {
                                 DemandBars(level: option.demand)
-                                Text(option.prescription + " · " + option.load + " · " + option.equipment)
+                                Text(option.prescription + " · " + usualLoad(option) + " · " + option.equipment)
                                     .font(.system(size: 12))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
@@ -361,7 +547,7 @@ struct TrainingView: View {
                     .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ground))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Zameni sa: \(option.name), \(option.prescription), \(option.load), zahtevnost \(option.demandName)")
+                .accessibilityLabel(L("Zameni sa: \(option.name), \(option.prescription), \(usualLoad(option)), zahtevnost \(option.demandName)"))
             }
         }
     }
@@ -371,6 +557,8 @@ struct TrainingView: View {
     private func toggle(_ slot: Int) {
         Haptics.select()
         withAnimation(.snappy(duration: 0.25)) {
+            graph = false
+            picked = nil
             if open == slot && !swapping {
                 open = nil
             } else {
@@ -383,6 +571,8 @@ struct TrainingView: View {
     private func toggleSwap(_ slot: Int) {
         Haptics.select()
         withAnimation(.snappy(duration: 0.25)) {
+            graph = false
+            picked = nil
             if open == slot && swapping {
                 open = nil
                 swapping = false
@@ -400,8 +590,17 @@ struct TrainingView: View {
         return (base.alternatives + [base.key]).first { $0 != current.key }
     }
 
+    /// Kilaža sa kojom se vežba radi: poslednja upisana ili ona iz plana.
+    private func usualLoad(_ item: Exercise) -> String {
+        item.loadLabel(Lifts.startKg(item, last: lastSession(item)))
+    }
+
     private func completeAll(_ slot: Int) {
-        entry(slot).setsDone = exercise(slot).setCount
+        let fill = next(slot)
+        withAnimation(.snappy(duration: 0.25)) {
+            entry(slot).setDone(exercise(slot).setCount, fill: fill)
+            picked = nil
+        }
         try? context.save()
         Haptics.success()
     }
@@ -413,15 +612,64 @@ struct TrainingView: View {
         return created
     }
 
-    /// Dodir na sledeću seriju je upisuje; dodir na već urađenu vraća brojač na nju.
+    /// Neurađena serija se upisuje. Urađena se prvo izabere za ispravku, a drugi dodir je briše.
+    private func tapSet(_ slot: Int, index: Int, done count: Int) {
+        guard index < count else {
+            withAnimation(.snappy(duration: 0.2)) { picked = nil }
+            mark(slot, index: index, done: count)
+            return
+        }
+        withAnimation(.snappy(duration: 0.2)) {
+            if picked == index {
+                var list = entry(slot).entries
+                list.remove(at: index)
+                entry(slot).write(list)
+                picked = nil
+                Haptics.warning()
+            } else {
+                picked = index
+                Haptics.select()
+            }
+        }
+        try? context.save()
+    }
+
+    /// Upisuje serije do dodirnute, sa nameštenom kilažom i ponavljanjima.
     private func mark(_ slot: Int, index: Int, done count: Int) {
-        let target = index < count ? index : index + 1
-        entry(slot).setsDone = target
+        let target = index + 1
+        let fill = next(slot)
+        let item = exercise(slot)
+        withAnimation(.snappy(duration: 0.2)) {
+            entry(slot).setDone(target, fill: fill)
+            // Kilaža važi i za sledeću seriju, a ponavljanja se vraćaju na plan.
+            drafts[item.key] = nil
+        }
         try? context.save()
         // Poslednja serija zatvara vežbu.
-        if target >= exercise(slot).setCount {
+        if target >= item.setCount {
             Haptics.success()
         }
+    }
+
+    /// Minus i plus: menjaju izabranu urađenu seriju, a bez izbora ono što će upisati sledeća.
+    private func change(_ slot: Int, _ chosen: Int?, _ value: SetEntry, _ edit: (inout SetEntry) -> Void) {
+        var changed = value
+        edit(&changed)
+        guard changed != value else { return }
+        if let chosen {
+            let record = entry(slot)
+            var list = record.entries
+            guard list.indices.contains(chosen) else { return }
+            list[chosen] = changed
+            record.write(list)
+            try? context.save()
+            return
+        }
+        let key = exercise(slot).key
+        var draft = drafts[key] ?? Draft()
+        if changed.kg != value.kg { draft.kg = changed.kg }
+        if changed.reps != value.reps { draft.reps = changed.reps }
+        drafts[key] = draft
     }
 
     private func swap(_ slot: Int, to key: String) {
@@ -429,8 +677,10 @@ struct TrainingView: View {
         let record = entry(slot)
         withAnimation(.snappy(duration: 0.25)) {
             record.exercise = key
-            record.setsDone = 0
+            record.write([])
             swapping = false
+            graph = false
+            picked = nil
         }
         try? context.save()
     }

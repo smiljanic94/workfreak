@@ -26,7 +26,7 @@ struct SplashView: View {
                     .font(.system(size: 30, weight: .heavy))
                     .tracking(-0.6)
                     .foregroundStyle(Color.white)
-                Text("Radi na sebi.")
+                Text(L("Radi na sebi."))
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(Theme.suggestionMuted)
                 LoadingDots()
@@ -43,7 +43,7 @@ struct SplashView: View {
             withAnimation(.easeInOut(duration: 0.65).repeatForever(autoreverses: true)) { breathe = true }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Workfreak se učitava")
+        .accessibilityLabel(L("Workfreak se učitava"))
     }
 }
 

@@ -4,7 +4,7 @@ import Observation
 import Speech
 
 /// Govor u tekst preko Appleovog prepoznavanja govora.
-/// Srpski nije uvek dostupan, pa se redom probaju srpski, hrvatski i bosanski.
+/// Sluša na jeziku aplikacije. Srpski nije uvek dostupan, pa se za njega redom probaju srpski, hrvatski i bosanski.
 @MainActor
 @Observable
 final class SpeechRecognizer {
@@ -16,17 +16,29 @@ final class SpeechRecognizer {
     /// Problem se rešava u podešavanjima telefona (dozvola nije data).
     var needsSettings = false
 
-    private let recognizer: SFSpeechRecognizer? = {
-        for identifier in ["sr-RS", "sr-Latn-RS", "hr-HR", "bs-BA"] {
-            if let candidate = SFSpeechRecognizer(locale: Locale(identifier: identifier)) {
-                return candidate
+    @ObservationIgnored private var recognizerLang: AppLang?
+    @ObservationIgnored private var recognizerReady: SFSpeechRecognizer?
+
+    /// Prepoznavač za jezik aplikacije. Pravi se ponovo kad se jezik promeni.
+    private var recognizer: SFSpeechRecognizer? {
+        let lang = AppLanguage.shared.current
+        if recognizerLang != lang {
+            recognizerLang = lang
+            recognizerReady = nil
+            for identifier in lang.speechLocales {
+                if let candidate = SFSpeechRecognizer(locale: Locale(identifier: identifier)) {
+                    recognizerReady = candidate
+                    break
+                }
             }
         }
-        return nil
-    }()
+        return recognizerReady
+    }
     private let engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
+    /// Broj slušanja. Prekinuto slušanje javi se još jednom sa zakašnjenjem, pa se po ovome zna da nije od sadašnjeg.
+    @ObservationIgnored private var round = 0
 
     nonisolated init() {}
 
@@ -37,16 +49,16 @@ final class SpeechRecognizer {
         transcript = ""
 
         guard let recognizer, recognizer.isAvailable else {
-            problem = "Prepoznavanje govora nije dostupno. Kucaj poruku ili koristi mikrofon na tastaturi."
+            problem = L("Prepoznavanje govora nije dostupno. Kucaj poruku ili koristi mikrofon na tastaturi.")
             return
         }
         guard await Self.speechAllowed() else {
-            problem = "Govor nije dozvoljen"
+            problem = L("Govor nije dozvoljen")
             needsSettings = true
             return
         }
         guard await AVAudioApplication.requestRecordPermission() else {
-            problem = "Mikrofon nije dozvoljen"
+            problem = L("Mikrofon nije dozvoljen")
             needsSettings = true
             return
         }
@@ -64,7 +76,8 @@ final class SpeechRecognizer {
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.sampleRate > 0, format.channelCount > 0 else {
-                problem = "Mikrofon nije dostupan na ovom uređaju."
+                problem = L("Mikrofon nije dostupan na ovom uređaju.")
+                Self.deactivateSession()
                 return
             }
 
@@ -81,14 +94,17 @@ final class SpeechRecognizer {
             engine.prepare()
             try engine.start()
             isListening = true
+            round += 1
+            let current = round
 
             task = Self.recognize(with: recognizer, request: request) { [weak self] text, finished in
                 Task { @MainActor in
-                    self?.update(text: text, finished: finished)
+                    guard let self, self.round == current else { return }
+                    self.update(text: text, finished: finished)
                 }
             }
         } catch {
-            problem = "Slušanje nije krenulo: \(error.localizedDescription)"
+            problem = L("Slušanje nije krenulo: \(error.localizedDescription)")
             stop()
         }
     }

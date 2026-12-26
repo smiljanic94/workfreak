@@ -62,15 +62,26 @@ struct ProfileFields: View {
         VStack(alignment: .leading, spacing: 12) {
             settingsCard {
                 VStack(spacing: 14) {
-                    settingsLabel("Težina sada")
+                    settingsLabel(L("Težina sada"))
                         .frame(maxWidth: .infinity, alignment: .leading)
                     // Vaga: broj na njoj je ono što se podešava lenjirom ispod.
                     VStack(spacing: 10) {
+                        // Ekran vage je uvek iste širine: mesto je odmereno po najširem broju,
+                        // a decimala se uvek piše, pa se cifre pri prevlačenju ne pomeraju.
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(Fmt.number(weight, digits: weight == weight.rounded() ? 0 : 1))
+                            Text(Fmt.number(888.8, digits: 1))
                                 .font(.system(size: 40, weight: .heavy))
                                 .monospacedDigit()
-                                .foregroundStyle(Theme.ink)
+                                .lineLimit(1)
+                                .hidden()
+                                .overlay(alignment: .trailing) {
+                                    Text(Fmt.number(weight, digits: 1))
+                                        .font(.system(size: 40, weight: .heavy))
+                                        .monospacedDigit()
+                                        .lineLimit(1)
+                                        .fixedSize()
+                                        .foregroundStyle(Theme.ink)
+                                }
                             Text("kg")
                                 .font(.system(size: 15, weight: .semibold))
                                 .foregroundStyle(Theme.ink)
@@ -91,7 +102,7 @@ struct ProfileFields: View {
                     .animation(.snappy(duration: 0.2), value: pressing)
                     .accessibilityHidden(true)
 
-                    RulerPicker(value: $weight, range: 40...220, label: "Težina sada", unit: "kg") { pressing = $0 }
+                    RulerPicker(value: $weight, range: 40...220, label: L("Težina sada"), unit: "kg") { pressing = $0 }
                 }
             }
 
@@ -103,7 +114,7 @@ struct ProfileFields: View {
                         .animation(.snappy(duration: 0.2), value: height)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
-                        settingsLabel("Visina")
+                        settingsLabel(L("Visina"))
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text("\(height)")
                                 .font(.system(size: 30, weight: .heavy))
@@ -114,26 +125,26 @@ struct ProfileFields: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    settingsRoundButton("minus", label: "Manja visina") { height = max(140, height - 1) }
-                    settingsRoundButton("plus", label: "Veća visina") { height = min(210, height + 1) }
+                    settingsRoundButton("minus", label: L("Manja visina")) { height = max(140, height - 1) }
+                    settingsRoundButton("plus", label: L("Veća visina")) { height = min(210, height + 1) }
                 }
             }
 
             settingsCard {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        settingsLabel("Pol")
-                        Text("opciono")
+                        settingsLabel(L("Pol"))
+                        Text(L("opciono"))
                             .font(.system(size: 11, weight: .bold))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
                             .background(Capsule().fill(Theme.ground))
                     }
                     HStack(spacing: 8) {
-                        sexButton("Muški", key: "m")
-                        sexButton("Ženski", key: "z")
+                        sexButton(L("Muški"), key: "m")
+                        sexButton(L("Ženski"), key: "z")
                     }
-                    Text("Zbog tačnije računice kalorija. Možeš da preskočiš.")
+                    Text(L("Zbog tačnije računice kalorija. Možeš da preskočiš."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                 }
@@ -161,13 +172,13 @@ struct ProfileFields: View {
                     }
                     .frame(height: 14)
                     .accessibilityHidden(true)
-                    Text("za računicu, ne za ocenu")
+                    Text(L("za računicu, ne za ocenu"))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                 }
             }
 
-            Text("Sve se menja kasnije na ekranu Nalog.")
+            Text(L("Sve se menja kasnije na ekranu Nalog."))
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, 4)
@@ -222,46 +233,46 @@ struct GoalFields: View {
             settingsCard {
                 VStack(spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        settingsLabel("Ciljna težina")
+                        settingsLabel(L("Ciljna težina"))
                         Spacer(minLength: 8)
-                        Text(Fmt.number(target, digits: target == target.rounded() ? 0 : 1))
+                        Text(Fmt.number(target, digits: 1))
                             .font(.system(size: 30, weight: .heavy))
                             .monospacedDigit()
                         Text("kg")
                             .font(.system(size: 14, weight: .semibold))
                             .foregroundStyle(Theme.muted)
                     }
-                    RulerPicker(value: $target, range: 40...max(40.5, weight - 0.5), label: "Ciljna težina", unit: "kg") { _ in }
+                    RulerPicker(value: $target, range: 40...max(40.5, weight - 0.5), label: L("Ciljna težina"), unit: "kg") { _ in }
                 }
             }
 
             settingsCard {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        settingsLabel("Rok")
+                        settingsLabel(L("Rok"))
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text("\(weeks)")
                                 .font(.system(size: 30, weight: .heavy))
                                 .monospacedDigit()
-                            Text("nedelja")
+                            Text(L("nedelja"))
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(Theme.muted)
                         }
                     }
                     Spacer(minLength: 0)
-                    settingsRoundButton("minus", label: "Kraći rok") { weeks = max(4, weeks - 1) }
-                    settingsRoundButton("plus", label: "Duži rok") { weeks = min(40, weeks + 1) }
+                    settingsRoundButton("minus", label: L("Kraći rok")) { weeks = max(4, weeks - 1) }
+                    settingsRoundButton("plus", label: L("Duži rok")) { weeks = min(40, weeks + 1) }
                 }
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                Text("Plan iz ovih brojeva")
+                Text(L("Plan iz ovih brojeva"))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.navIdle)
                 HStack(alignment: .top, spacing: 8) {
-                    planNumber(Fmt.number(plan.kcal), "kcal na dan treninga")
-                    planNumber("\(plan.protein) g", "proteina dnevno")
-                    planNumber(Fmt.number(plan.rate, digits: 2) + " kg", "nedeljno")
+                    planNumber(Fmt.number(plan.kcal), L("kcal na dan treninga"))
+                    planNumber("\(plan.protein) g", L("proteina dnevno"))
+                    planNumber(Fmt.number(plan.rate, digits: 2) + " kg", L("nedeljno"))
                 }
                 Text(verdict)
                     .font(.system(size: 14, weight: .semibold))
@@ -275,9 +286,9 @@ struct GoalFields: View {
     }
 
     private var verdict: String {
-        if plan.rate > 1.3 { return "Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu." }
-        if plan.rate < 0.4 { return "Lagan tempo. Ako hoćeš čvršće, skrati rok." }
-        return "Tempo je čvrst, ali održiv."
+        if plan.rate > 1.3 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
+        if plan.rate < 0.4 { return L("Lagan tempo. Ako hoćeš čvršće, skrati rok.") }
+        return L("Tempo je čvrst, ali održiv.")
     }
 
     private func planNumber(_ value: String, _ caption: String) -> some View {
@@ -333,13 +344,13 @@ struct GoalFields: View {
                 at: CGPoint(x: end.x, y: max(10, end.y - 14))
             )
             context.draw(
-                Text("\(weeks) nedelja").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted),
+                Text(L("\(weeks) nedelja")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted),
                 at: CGPoint(x: size.width / 2, y: size.height - 8)
             )
         }
         .frame(height: 118)
         .animation(.snappy(duration: 0.2), value: target)
-        .accessibilityLabel("Putanja težine: sa \(startText) na \(endText) kilograma za \(weeks) nedelja")
+        .accessibilityLabel(L("Putanja težine: sa \(startText) na \(endText) kilograma za \(weeks) nedelja"))
     }
 
 }

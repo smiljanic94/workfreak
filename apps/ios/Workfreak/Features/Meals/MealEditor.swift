@@ -44,9 +44,9 @@ struct MealEditor: View {
 
     private var title: String {
         switch request.mode {
-        case .manual: return "Ručni unos"
-        case .photo: return "Obrok sa slike"
-        case .edit: return "Izmena obroka"
+        case .manual: return L("Ručni unos")
+        case .photo: return L("Obrok sa slike")
+        case .edit: return L("Izmena obroka")
         }
     }
 
@@ -84,7 +84,7 @@ struct MealEditor: View {
                         Button(role: .destructive) {
                             deleteMeal()
                         } label: {
-                            Label("Obriši obrok", systemImage: "trash")
+                            Label(L("Obriši obrok"), systemImage: "trash")
                                 .font(.system(size: 15, weight: .semibold))
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
@@ -101,14 +101,14 @@ struct MealEditor: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Otkaži") {
+                    Button(L("Otkaži")) {
                         preparation?.cancel()
                         dismiss()
                     }
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button("Gotovo") { focus = nil }
+                    Button(L("Gotovo")) { focus = nil }
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
@@ -139,7 +139,7 @@ struct MealEditor: View {
                 if phase == .estimating {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text("Procenjujem obrok…")
+                        Text(L("Procenjujem obrok…"))
                             .font(.system(size: 15, weight: .semibold))
                     }
                     .padding(.horizontal, 16)
@@ -147,7 +147,7 @@ struct MealEditor: View {
                     .background(Capsule().fill(Theme.card))
                 }
             }
-            .accessibilityLabel("Slika obroka")
+            .accessibilityLabel(L("Slika obroka"))
     }
 
     private func failure(_ message: String) -> some View {
@@ -156,9 +156,9 @@ struct MealEditor: View {
                 .font(.system(size: 14))
             if photo != nil {
                 Button {
-                    Task { await estimate() }
+                    preparation = Task { await estimate() }
                 } label: {
-                    Text("Pokušaj ponovo")
+                    Text(L("Pokušaj ponovo"))
                         .font(.system(size: 14, weight: .bold))
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
@@ -166,7 +166,7 @@ struct MealEditor: View {
                 }
                 .buttonStyle(.plain)
             }
-            Text("Možeš i da uneseš ručno u polja ispod.")
+            Text(L("Možeš i da uneseš ručno u polja ispod."))
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.peachInk)
         }
@@ -177,8 +177,8 @@ struct MealEditor: View {
 
     private var nameAndEnergy: some View {
         VStack(alignment: .leading, spacing: 10) {
-            fieldLabel("Naziv")
-            TextField("Na primer: piletina, pirinač i salata", text: $name)
+            fieldLabel(L("Naziv"))
+            TextField(L("Na primer: piletina, pirinač i salata"), text: $name)
                 .font(.system(size: 17, weight: .semibold))
                 .focused($focus, equals: .name)
                 .submitLabel(.done)
@@ -187,7 +187,7 @@ struct MealEditor: View {
                 .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
 
-            fieldLabel("Kalorije po porciji")
+            fieldLabel(L("Kalorije po porciji"))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 TextField("0", value: $kcal, format: .number.grouping(.never))
                     .font(.system(size: 34, weight: .heavy))
@@ -210,15 +210,15 @@ struct MealEditor: View {
     private var portionRow: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                fieldLabel("Porcija")
+                fieldLabel(L("Porcija"))
                 Text("× " + Fmt.number(portion, digits: portion == portion.rounded() ? 0 : 2))
                     .font(.system(size: 20, weight: .heavy))
             }
             Spacer(minLength: 8)
-            stepButton(symbol: "minus", label: "Manja porcija") {
+            stepButton(symbol: "minus", label: L("Manja porcija")) {
                 portion = max(0.25, portion - 0.25)
             }
-            stepButton(symbol: "plus", label: "Veća porcija") {
+            stepButton(symbol: "plus", label: L("Veća porcija")) {
                 portion = min(4, portion + 0.25)
             }
         }
@@ -241,9 +241,9 @@ struct MealEditor: View {
 
     private var macros: some View {
         HStack(spacing: 8) {
-            macroField("Proteini", value: $protein, field: .protein, tint: Theme.sky)
-            macroField("Ugljeni h.", value: $carbs, field: .carbs, tint: Theme.butter)
-            macroField("Masti", value: $fat, field: .fat, tint: Theme.sage)
+            macroField(L("Proteini"), value: $protein, field: .protein, tint: Theme.sky)
+            macroField(L("Ugljeni h."), value: $carbs, field: .carbs, tint: Theme.butter)
+            macroField(L("Masti"), value: $fat, field: .fat, tint: Theme.sage)
         }
     }
 
@@ -270,7 +270,7 @@ struct MealEditor: View {
 
     private var itemList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            fieldLabel("Na slici")
+            fieldLabel(L("Na slici"))
                 .padding(.bottom, 6)
             ForEach(items) { item in
                 HStack(spacing: 10) {
@@ -294,7 +294,7 @@ struct MealEditor: View {
                             .frame(width: 44, height: 44)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Ukloni: \(item.name)")
+                    .accessibilityLabel(L("Ukloni: \(item.name)"))
                 }
                 .frame(minHeight: 48)
             }
@@ -309,7 +309,7 @@ struct MealEditor: View {
         Button {
             save()
         } label: {
-            Text(canSave ? "Sačuvaj " + Fmt.number(scaled(kcal)) + " kcal" : "Sačuvaj")
+            Text(canSave ? L("Sačuvaj ") + Fmt.number(scaled(kcal)) + " kcal" : L("Sačuvaj"))
                 .font(.system(size: 17, weight: .bold))
                 .foregroundStyle(Theme.ground)
                 .frame(maxWidth: .infinity, minHeight: 54)
@@ -350,17 +350,27 @@ struct MealEditor: View {
     private func estimate() async {
         guard let photo else { return }
         phase = .estimating
+        let before = [kcal, protein, carbs, fat]
         do {
             let result = try await ClaudeClient.estimateMeal(from: photo)
             if result.items.isEmpty {
                 note = ""
-                phase = .failed(result.note.isEmpty ? "Na slici nisam prepoznao hranu." : result.note)
+                phase = .failed(result.note.isEmpty ? L("Na slici nisam prepoznao hranu.") : result.note)
                 return
             }
-            name = result.name
-            items = result.items
+            // Ono što je korisnik otkucao dok je čekao je tačnije od procene i ostaje.
+            if name.trimmingCharacters(in: .whitespaces).isEmpty, focus != .name {
+                name = result.name
+            }
             note = result.note
-            recalculateFromItems()
+            let typingNumber = focus != nil && focus != .name
+            if before == [kcal, protein, carbs, fat], !typingNumber {
+                items = result.items
+                recalculateFromItems()
+            } else {
+                // Sastojci bi pri uklanjanju oduzimali od korisnikovih brojeva, pa se uz njih ne prikazuju.
+                items = []
+            }
             phase = .ready
         } catch {
             phase = .failed(error.localizedDescription)

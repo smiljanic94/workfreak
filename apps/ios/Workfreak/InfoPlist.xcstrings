@@ -1,0 +1,205 @@
+{
+  "sourceLanguage" : "sr-Latn",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Workfreak"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Workfreak"
+          }
+        }
+      }
+    },
+    "NSCalendarsFullAccessUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak liest die heutigen Termine, um dir freie Zeiten zu zeigen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak reads today's meetings to show you free slots."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lee las reuniones de hoy para mostrarte los huecos libres."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lit tes réunions du jour pour te montrer les créneaux libres."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak čita današnje sastanke da ti pokaže slobodne termine."
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak fotografiert deine Mahlzeit, um Kalorien und Makros zu schätzen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak takes a photo of your meal to estimate calories and macros."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak hace una foto de tu comida para estimar calorías y macros."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak photographie ton repas pour estimer les calories et les macros."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak slika obrok da proceni kalorije i makrose."
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak liest Schritte, Verbrauch, Trainings, Gewicht, Puls und Schlaf aus Health, damit du sie nicht von Hand einträgst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak reads steps, energy burned, workouts, weight, heart rate and sleep from Health so you don't enter them by hand."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lee pasos, gasto, entrenos, peso, pulso y sueño de Salud para que no los introduzcas a mano."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lit tes pas, ta dépense, tes séances, ton poids, ton pouls et ton sommeil dans Santé pour t'éviter de les saisir."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno."
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak hört zu, wenn du mit dem Assistenten sprichst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak listens when you talk to the assistant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak escucha cuando hablas con el asistente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak écoute quand tu parles à l'assistant."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak sluša kad govoriš asistentu."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak wandelt deine Sprache in Text für den Assistenten um."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak turns your speech into text for the assistant."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak convierte tu voz en texto para el asistente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak transforme ta voix en texte pour l'assistant."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak pretvara tvoj govor u tekst za asistenta."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

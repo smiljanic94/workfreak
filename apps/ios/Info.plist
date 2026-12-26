@@ -4,6 +4,16 @@
 <dict>
 	<key>WorkfreakServerHost</key>
 	<string>$(SERVER_HOST)</string>
+	<key>WorkfreakDevKey</key>
+	<string>$(DEV_KEY_IN_BUILD)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>me.workfreak.app.provera</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
