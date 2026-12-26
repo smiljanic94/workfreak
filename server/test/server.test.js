@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
 
+import { deriveMailbox, newSecret, openChange, openSnapshot, sealChange, sealSnapshot } from '../../mcp/src/crypto.js';
 import { loadConfig } from '../src/config.js';
-import { createPool, createStore, migrate } from '../src/db.js';
+import { createPool, createStore, MAILBOX_CHANGES, migrate } from '../src/db.js';
 import { createApp } from '../src/server.js';
 
 // Testovi traže praznu Postgres bazu: TEST_DATABASE_URL=postgres://... npm test
@@ -13,6 +14,7 @@ const skip = databaseUrl ? false : 'postavi TEST_DATABASE_URL';
 
 const ADMIN = 'admin-lozinka-za-testove-0123456789';
 let pool;
+let config;
 let server;
 let base;
 let upstream;
@@ -75,7 +77,7 @@ before(async () => {
 
   pool = createPool(databaseUrl);
   await migrate(pool);
-  const config = loadConfig({
+  config = loadConfig({
     DATABASE_URL: databaseUrl,
     ANTHROPIC_API_KEY: 'kljuc-servera-samo-za-test',
     ADMIN_SECRET: ADMIN,
@@ -83,21 +85,27 @@ before(async () => {
     DAILY_REQUESTS: '3',
     MAX_TOKENS_CAP: '1024',
   });
+});
+
+beforeEach(async () => {
+  if (skip) return;
+  await pool.query('truncate usage, invites, members, waitlist, mailboxes, mailbox_changes restart identity cascade');
+  seen = [];
+  reply = okReply();
+  // Nov server za svaki test: ograničenja po satu se pamte u njemu.
   server = createApp({ config, store: createStore(pool, config) });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
 
-beforeEach(async () => {
+afterEach(async () => {
   if (skip) return;
-  await pool.query('truncate usage, invites, members, waitlist restart identity cascade');
-  seen = [];
-  reply = okReply();
+  server.closeAllConnections();
+  await new Promise((resolve) => server.close(resolve));
 });
 
 after(async () => {
   if (skip) return;
-  await new Promise((resolve) => server.close(resolve));
   await new Promise((resolve) => upstream.close(resolve));
   await pool.end();
 });
@@ -325,4 +333,152 @@ test('neispravna adresa zahteva ne obara server', async () => {
     app.closeAllConnections();
     await new Promise((resolve) => app.close(resolve));
   }
+});
+
+// Server ovde dobija isto što i u stvarnosti: samo oznaku, token i zaključane zapise.
+async function pairedMailbox() {
+  const { token: member } = await memberToken();
+  const box = deriveMailbox(newSecret());
+  const created = await call('POST', '/v1/mailboxes', { token: member, body: { id: box.id, token: box.token } });
+  assert.equal(created.status, 201);
+  const path = `/v1/mailboxes/${box.id}`;
+  return {
+    box,
+    member,
+    path,
+    read: () => call('GET', path, { token: box.token }),
+    save: (value, applied) =>
+      call('PUT', `${path}/snapshot`, {
+        token: box.token,
+        body: { data: sealSnapshot(box, value).toString('base64'), applied },
+      }),
+    change: (id, value) =>
+      call('POST', `${path}/changes`, {
+        token: box.token,
+        body: { id, data: sealChange(box, id, value).toString('base64') },
+      }),
+  };
+}
+
+test('sandučić prenosi podatke u oba smera, a izmena nestaje tek uz nov presek', { skip }, async () => {
+  const { box, read, save, change } = await pairedMailbox();
+  assert.deepEqual((await read()).json, { snapshot: null, changes: [] });
+
+  assert.equal((await save({ meals: ['Ovsena kaša'] })).status, 200);
+  assert.equal((await change('prva', { name: 'Piletina' })).status, 200);
+  assert.equal((await change('druga', { name: 'Šopska' })).status, 200);
+  // Ponovljeno slanje iste izmene ne pravi drugu.
+  assert.equal((await change('prva', { name: 'Piletina' })).status, 200);
+
+  const both = (await read()).json;
+  assert.deepEqual(openSnapshot(box, Buffer.from(both.snapshot, 'base64')), { meals: ['Ovsena kaša'] });
+  assert.deepEqual(
+    both.changes.map((item) => openChange(box, item.id, Buffer.from(item.data, 'base64')).name),
+    ['Piletina', 'Šopska'],
+  );
+
+  assert.equal((await save({ meals: ['Ovsena kaša', 'Piletina'] }, ['prva'])).status, 200);
+  const after = (await read()).json;
+  assert.deepEqual(after.changes.map((item) => item.id), ['druga']);
+  assert.equal(openSnapshot(box, Buffer.from(after.snapshot, 'base64')).meals.length, 2);
+});
+
+test('u bazi nema čitljivih podataka ni veze između člana i sandučića', { skip }, async () => {
+  const { box, member, save, change } = await pairedMailbox();
+  await save({ meals: ['Piletina'], weight: 91.4 });
+  await change('prva', { name: 'Piletina' });
+
+  const rows = [
+    ...(await pool.query('select * from mailboxes')).rows,
+    ...(await pool.query('select * from mailbox_changes')).rows,
+  ];
+  const text = rows.flatMap((row) =>
+    Object.values(row).map((value) => (Buffer.isBuffer(value) ? value.toString('latin1') : String(value))),
+  );
+  for (const secret of ['Piletina', '91.4', 'Mama', member, box.token]) {
+    assert.ok(!text.some((value) => value.includes(secret)), secret);
+  }
+  const columns = await pool.query(
+    `select column_name from information_schema.columns where table_name = 'mailboxes' order by ordinal_position`,
+  );
+  assert.deepEqual(columns.rows.map((row) => row.column_name), ['id', 'token_hash', 'snapshot', 'seen_at']);
+});
+
+test('tuđ, pogrešan i istekao sandučić daju isti odgovor', { skip }, async () => {
+  const mine = await pairedMailbox();
+  const other = await pairedMailbox();
+  await mine.save({ meals: [] });
+  const wrong = await call('GET', mine.path, { token: other.box.token });
+  assert.equal(wrong.status, 404);
+  assert.deepEqual(await call('GET', mine.path), wrong);
+  assert.deepEqual(await call('GET', mine.path, { token: mine.member }), wrong);
+  assert.deepEqual(await call('GET', `/v1/mailboxes/${'a'.repeat(22)}`, { token: mine.box.token }), wrong);
+  assert.equal((await call('DELETE', mine.path, { token: other.box.token })).status, 404);
+
+  await pool.query(`update mailboxes set seen_at = now() - interval '15 days' where id = $1`, [mine.box.id]);
+  assert.deepEqual(await mine.read(), wrong);
+  assert.equal((await mine.save({ meals: [] })).status, 404);
+  assert.equal((await mine.change('prva', {})).status, 404);
+  await createStore(pool, { dayTimeZone: 'Europe/Belgrade' }).purgeMailboxes();
+  assert.deepEqual((await pool.query('select id from mailboxes')).rows, [{ id: other.box.id }]);
+});
+
+test('prekid veze odmah briše sve iz sandučića', { skip }, async () => {
+  const { box, path, read, save, change } = await pairedMailbox();
+  await save({ meals: [] });
+  await change('prva', {});
+  assert.equal((await call('DELETE', path, { token: box.token })).status, 200);
+  assert.equal((await read()).status, 404);
+  assert.equal((await pool.query('select 1 from mailbox_changes')).rowCount, 0);
+});
+
+test('nezaključani, preveliki i neispravni podaci se odbijaju', { skip }, async () => {
+  const { box, path } = await pairedMailbox();
+  const put = (data, applied) => call('PUT', `${path}/snapshot`, { token: box.token, body: { data, applied } });
+  const plain = Buffer.from(JSON.stringify({ meals: ['Piletina'] }));
+  assert.equal((await put(plain.toString('base64'))).status, 400);
+  assert.equal((await put(plain.toString('utf8'))).status, 400);
+  assert.equal((await put(undefined)).status, 400);
+  assert.equal((await put(sealSnapshot(box, 'a'.repeat(1024 * 1024)).toString('base64'))).status, 400);
+  assert.equal((await put(sealSnapshot(box, {}).toString('base64'), 'prva')).status, 400);
+  const change = (id) =>
+    call('POST', `${path}/changes`, {
+      token: box.token,
+      body: { id, data: sealChange(box, String(id), {}).toString('base64') },
+    });
+  assert.equal((await change('razmak nije dozvoljen')).status, 400);
+  assert.equal((await change(['prva'])).status, 400);
+  assert.equal((await call('GET', `${path}/changes`, { token: box.token })).status, 404);
+  assert.equal((await call('GET', `${path}/changes/prva`, { token: box.token })).status, 404);
+});
+
+test('sandučić koji telefon ne prazni prestaje da prima izmene', { skip }, async () => {
+  const { box, change } = await pairedMailbox();
+  assert.equal((await change('prva', {})).status, 200);
+  await pool.query(
+    `insert into mailbox_changes (mailbox_id, id, data) select $1, 'n' || n, 'x' from generate_series(2, $2::int) n`,
+    [box.id, MAILBOX_CHANGES],
+  );
+  assert.equal((await change('nova', {})).status, 429);
+  // Ponovljena stara izmena i dalje uspeva, jer je već upisana.
+  assert.equal((await change('prva', {})).status, 200);
+});
+
+test('sandučić otvara samo aktivan član, najviše deset na sat', { skip }, async () => {
+  const { token } = await memberToken();
+  const box = deriveMailbox(newSecret());
+  const body = { id: box.id, token: box.token };
+  const create = (extra, as = token) => call('POST', '/v1/mailboxes', { token: as, body: { ...body, ...extra } });
+  assert.equal((await call('POST', '/v1/mailboxes', { body })).status, 401);
+  await call('POST', '/admin/members/1/disable', { token: ADMIN });
+  assert.equal((await create({})).status, 403);
+  await call('POST', '/admin/members/1/enable', { token: ADMIN });
+
+  assert.equal((await create({})).status, 201);
+  // Isti telefon sme da ponovi zahtev, a drugi token ne može da preuzme sandučić.
+  assert.equal((await create({})).status, 201);
+  assert.equal((await create({ token: 'b'.repeat(43) })).status, 409);
+  let last;
+  for (let index = 0; index < 10; index += 1) last = await create({ id: 'kratko' });
+  assert.equal(last.status, 429);
 });

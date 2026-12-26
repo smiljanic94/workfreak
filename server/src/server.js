@@ -10,6 +10,14 @@ const FORWARDED_FIELDS = ['model', 'max_tokens', 'system', 'messages', 'tools', 
 // Gruba provera: da li adresa zaista postoji, pokaže tek poslat mejl.
 const EMAIL = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/;
 
+// Sandučić: oznaka i token su izvedeni iz tajne koju server nikad ne vidi (docs/mailbox.md).
+const MAILBOX_ID = /^[A-Za-z0-9_-]{22}$/;
+const MAILBOX_TOKEN = /^[A-Za-z0-9_-]{43}$/;
+const CHANGE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const matches = (pattern, value) => typeof value === 'string' && pattern.test(value);
+const SNAPSHOT_BYTES = 1024 * 1024;
+const CHANGE_BYTES = 16 * 1024;
+
 export const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 
 export function normalizeCode(code) {
@@ -88,6 +96,19 @@ function requestPath(url) {
   }
 }
 
+/**
+ * Zaključan zapis: verzija, 12 bajtova, blokovi od 4096 i 16 bajtova provere. Server ne može da ga otvori,
+ * ali po obliku odbija običan tekst, da greška u aplikaciji ne pošalje čitljive podatke.
+ */
+function sealedData(value, blocks) {
+  const data = typeof value === 'string' ? Buffer.from(value, 'base64') : Buffer.alloc(0);
+  const size = data.length - 29;
+  if (data[0] !== 1 || size < 4096 || size % 4096 !== 0 || size > blocks || data.toString('base64') !== value) {
+    throw new HttpError(400, 'invalid_request_error', 'Podaci nisu zaključani kako treba ili su preveliki.');
+  }
+  return data;
+}
+
 function bearer(request) {
   const header = request.headers.authorization ?? '';
   return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -125,6 +146,7 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
   // Kod kodova se broje samo pogrešni, a kod prijava za poziv svi pokušaji.
   const failedRedeems = hourlyLimit();
   const signups = hourlyLimit();
+  const newMailboxes = hourlyLimit();
 
   function requireAdmin(request) {
     const given = bearer(request);
@@ -174,7 +196,7 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     send(response, 200, { ok: true });
   }
 
-  async function messages(request, response) {
+  async function requireMember(request) {
     const token = bearer(request);
     const member = token ? await store.memberByToken(sha256(token)) : null;
     if (!member) {
@@ -183,7 +205,69 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     if (!member.active) {
       throw new HttpError(403, 'permission_error', 'Pristup je isključen. Javi se onome ko ti je dao kod.');
     }
+    return member;
+  }
 
+  // Član samo dokazuje da sme da otvori sandučić. Čiji je koji sandučić ne upisuje se nigde.
+  async function createMailbox(request, response) {
+    await requireMember(request);
+    const address = clientAddress(request, config.trustProxy);
+    if (newMailboxes.blocked(address)) {
+      throw new HttpError(429, 'rate_limit_error', 'Previše pokušaja. Probaj ponovo za sat vremena.');
+    }
+    newMailboxes.note(address);
+    const body = await readJson(request, 2048);
+    if (!matches(MAILBOX_ID, body.id) || !matches(MAILBOX_TOKEN, body.token)) {
+      throw new HttpError(400, 'invalid_request_error', 'Podaci za povezivanje nisu ispravni.');
+    }
+    if (!(await store.createMailbox({ id: body.id, tokenHash: sha256(body.token) }))) {
+      throw new HttpError(409, 'invalid_request_error', 'Ovaj računar je već povezan. Napravi nov QR kod.');
+    }
+    send(response, 201, { ok: true });
+  }
+
+  async function mailbox(request, response, id, part) {
+    // Pogrešna oznaka, pogrešan token i istekao sandučić daju isti odgovor.
+    const missing = () => new HttpError(404, 'not_found_error', 'Veza sa računarom više ne važi. Poveži ga ponovo.');
+    const token = bearer(request);
+    if (!MAILBOX_ID.test(id) || !MAILBOX_TOKEN.test(token)) throw missing();
+    const key = { id, tokenHash: sha256(token) };
+
+    if (request.method === 'GET' && !part) {
+      const found = await store.readMailbox(key);
+      if (!found) throw missing();
+      send(response, 200, { snapshot: found.snapshot?.toString('base64') ?? null, changes: found.changes });
+    } else if (request.method === 'DELETE' && !part) {
+      if (!(await store.deleteMailbox(key))) throw missing();
+      send(response, 200, { ok: true });
+    } else if (request.method === 'PUT' && part === 'snapshot') {
+      const body = await readJson(request, 2 * SNAPSHOT_BYTES);
+      const data = sealedData(body.data, SNAPSHOT_BYTES);
+      const applied = body.applied ?? [];
+      if (!Array.isArray(applied) || !applied.every((item) => matches(CHANGE_ID, item))) {
+        throw new HttpError(400, 'invalid_request_error', 'Spisak primenjenih izmena nije ispravan.');
+      }
+      if (!(await store.saveSnapshot({ ...key, data, applied }))) throw missing();
+      send(response, 200, { ok: true });
+    } else if (request.method === 'POST' && part === 'changes') {
+      const body = await readJson(request, 2 * CHANGE_BYTES);
+      const data = sealedData(body.data, CHANGE_BYTES);
+      if (!matches(CHANGE_ID, body.id)) {
+        throw new HttpError(400, 'invalid_request_error', 'Izmena nema ispravnu oznaku.');
+      }
+      const result = await store.addChange({ ...key, changeId: body.id, data });
+      if (result === 'missing') throw missing();
+      if (result === 'full') {
+        throw new HttpError(429, 'rate_limit_error', 'Previše izmena čeka. Otvori Workfreak na telefonu da ih preuzme.');
+      }
+      send(response, 200, { ok: true });
+    } else {
+      throw new HttpError(404, 'not_found_error', 'Nepoznata adresa.');
+    }
+  }
+
+  async function messages(request, response) {
+    const member = await requireMember(request);
     const body = await readJson(request, config.maxBodyBytes);
     if (!config.allowedModels.includes(body.model)) {
       throw new HttpError(400, 'invalid_request_error', 'Ovaj model nije dozvoljen na serveru.');
@@ -329,6 +413,11 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
         await joinWaitlist(request, response);
       } else if (request.method === 'POST' && path === '/v1/messages') {
         await messages(request, response);
+      } else if (request.method === 'POST' && path === '/v1/mailboxes') {
+        await createMailbox(request, response);
+      } else if (path.startsWith('/v1/mailboxes/')) {
+        const [id, part, ...rest] = path.slice('/v1/mailboxes/'.length).split('/');
+        await mailbox(request, response, id, rest.length > 0 ? 'nepoznato' : part);
       } else if (path.startsWith('/admin/')) {
         await admin(request, response, path);
       } else {
@@ -342,8 +431,9 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
       if (error instanceof HttpError) {
         send(response, error.status, { type: 'error', error: { type: error.type, message: error.message } });
       } else {
-        // U log ide samo vrsta greške, nikad telo zahteva.
-        console.error(`${request.method} ${path}: ${error?.name ?? 'Error'}: ${error?.message ?? ''}`);
+        // U log ide samo vrsta greške, nikad telo zahteva ni oznaka sandučića.
+        const shown = path.replace(/^(\/v1\/mailboxes\/)[^/]+/, '$1…');
+        console.error(`${request.method} ${shown}: ${error?.name ?? 'Error'}: ${error?.message ?? ''}`);
         send(response, 500, { type: 'error', error: { type: 'api_error', message: 'Greška na serveru.' } });
       }
     }

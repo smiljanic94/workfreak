@@ -1,0 +1,28 @@
+name: MCP
+on:
+  push:
+    branches: [main]
+    paths: [mcp/**, .github/workflows/mcp.yml]
+  pull_request:
+    paths: [mcp/**, .github/workflows/mcp.yml]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: mcp
+jobs:
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+  swift:
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift test/vectors.swift
