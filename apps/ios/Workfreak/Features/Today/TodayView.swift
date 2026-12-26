@@ -67,7 +67,8 @@ struct TodayView: View {
     @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
     @Environment(\.scenePhase) private var scenePhase
     /// Izbor navika; `habitFocus` je ona koja se odmah otvara za izmenu.
-    @State private var showHabits = false
+    /// Drži ga ljuska, da dodir na vidžet može da skloni otvoren list.
+    @Binding var showHabits: Bool
     @State private var habitFocus: UUID?
     /// Nedelja čiji je pregled zatvoren.
     @AppStorage("week.review.closed") private var closedReview = 0.0

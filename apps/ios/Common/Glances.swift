@@ -167,21 +167,30 @@ struct HabitAnswer: Codable, Equatable {
     /// Aplikacija ovde upiše šta radi sa odgovorom koji stigne dok je pokrenuta. U vidžetu ostaje prazno.
     static var received: (@MainActor (HabitAnswer) async -> Void)?
 
+    /// Podne tog dana: i posle leta u drugu vremensku zonu pada u isti datum.
+    var noon: Date { Date(timeIntervalSince1970: day + 12 * 3600) }
+
     /// Vidžet pokaže odgovor odmah, a aplikacija ga preuzme kad se sledeći put pokrene.
-    static func record(_ habit: String, _ value: Bool?, at date: Date = .now) async {
-        guard var glance = GlanceStore.read(HabitGlance.self, HabitGlance.key)?.at(date) else { return }
-        glance.set(habit, value)
-        GlanceStore.save(glance, HabitGlance.key)
+    /// Na glavnoj niti, kao i `take`: dva brza dodira inače čitaju isti red i jedan odgovor nestane.
+    @MainActor
+    static func record(_ habit: String, _ value: Bool?, day: Double) async {
+        guard var glance = GlanceStore.read(HabitGlance.self, HabitGlance.key) else { return }
+        // Vidžet je možda već prešao u nov dan; tada odgovor za juče samo čeka aplikaciju.
+        if day >= glance.day {
+            glance = glance.at(Date(timeIntervalSince1970: day))
+            glance.set(habit, value)
+            GlanceStore.save(glance, HabitGlance.key)
+        }
 
         var waiting = GlanceStore.read([HabitAnswer].self, key) ?? []
-        waiting.removeAll { $0.habit == habit && $0.day == glance.day }
-        let answer = HabitAnswer(habit: habit, day: glance.day, value: value)
+        waiting.removeAll { $0.habit == habit && $0.day == day }
+        let answer = HabitAnswer(habit: habit, day: day, value: value)
         waiting.append(answer)
         GlanceStore.save(waiting, key)
         await received?(answer)
     }
 
-    /// Uzima sve što čeka i prazni red.
+    /// Uzima sve što čeka i prazni red. Zove se samo sa glavne niti.
     static func take() -> [HabitAnswer] {
         guard let waiting = GlanceStore.read([HabitAnswer].self, key) else { return [] }
         GlanceStore.save([HabitAnswer]?.none, key)
@@ -199,16 +208,21 @@ struct TrainingGlance: Codable, Equatable {
     var exercises: [String]
     var done: [Int]
     var kg: [Double]
+    /// Vežbe i kilaže od sutra: zamena vežbe važi samo za dan u kome je napravljena.
+    var plan: [String]
+    var planKg: [Double]
 
     static let key = "training.glance"
 
-    /// Nov dan počinje od nule, sa istim vežbama.
+    /// Nov dan počinje od nule, sa vežbama iz plana.
     func at(_ date: Date) -> TrainingGlance {
         let start = Calendar.current.startOfDay(for: date).timeIntervalSince1970
         guard start != day else { return self }
         var next = self
         next.day = start
-        next.done = Array(repeating: 0, count: exercises.count)
+        next.exercises = plan
+        next.kg = planKg
+        next.done = Array(repeating: 0, count: plan.count)
         return next
     }
 

@@ -46,6 +46,9 @@ struct ContentView: View {
     @State private var swipeLock = SwipeLock()
     @State private var sheetHeight: CGFloat = 0
     @State private var showAccount = false
+    /// Podaci se upravo brišu: Nalog mora da ostane otvoren.
+    @State private var erasing = false
+    @State private var showHabits = false
     /// Brza radnja sa donje trake koju stranica treba da otvori.
     @State private var quick: QuickRequest?
     /// Mesto na koje vodi dodir na vidžet. Čeka da se uvodni ekran skloni.
@@ -133,7 +136,7 @@ struct ContentView: View {
                         ZStack(alignment: .top) {
                             Pager(page: $page) { item in
                                 switch item {
-                                case .today: TodayView(health: health, calendar: calendar, detail: $detail)
+                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits)
                                 case .schedule: ScheduleView(calendar: calendar)
                                 case .meal: MealView(quick: quick, left: leftMeal)
                                 case .training: TrainingView(quick: quick)
@@ -274,7 +277,7 @@ struct ContentView: View {
         }
         .onOpenURL { url in
             // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.
-            guard onboardingDone, let target = AppLink(url) else { return }
+            guard onboardingDone, !erasing, let target = AppLink(url) else { return }
             if splashHidden {
                 follow(target)
             } else {
@@ -326,6 +329,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showAccount, onDismiss: {
+            erasing = false
             // Posle brisanja svih podataka aplikacija kreće od početka.
             guard erased else { return }
             erased = false
@@ -334,7 +338,7 @@ struct ContentView: View {
             AccountView(onErase: {
                 assistant.forget()
                 erased = true
-            })
+            }, busy: $erasing)
         }
         .sheet(isPresented: $showWeight) {
             WeightQuickSheet(current: WeightSync.current(health: health.weightLatest, measuredAt: health.weightLatestDate))
@@ -363,7 +367,11 @@ struct ContentView: View {
 
     /// Dodir na vidžet: skloni ono što je bilo otvoreno, pa ide na traženo mesto.
     private func follow(_ target: AppLink) {
-        let covered = showAccount || showWeight
+        // Otvoren list navika ostaje samo kad se ide baš na početnu.
+        let habits = showHabits && target != .today
+        let covered = showAccount || showWeight || habits || (assistantOpen && target == .camera)
+        if habits { showHabits = false }
+        if target != .assistant { assistantOpen = false }
         showAccount = false
         showWeight = false
         detail = nil
@@ -376,13 +384,9 @@ struct ContentView: View {
                 guard !assistantOpen else { return }
                 assistantStart = .idle
                 assistantOpen = true
-            case .camera, .training, .today:
-                assistantOpen = false
-                switch target {
-                case .camera: runQuick(.mealCamera)
-                case .training: runQuick(.trainingNext)
-                default: withAnimation(.snappy(duration: 0.3)) { page = .today }
-                }
+            case .camera: runQuick(.mealCamera)
+            case .training: runQuick(.trainingNext)
+            case .today: withAnimation(.snappy(duration: 0.3)) { page = .today }
             }
         }
     }

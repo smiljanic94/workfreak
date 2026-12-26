@@ -194,7 +194,7 @@ final class HabitStore {
         guard !waiting.isEmpty else { return false }
         var next = book
         for answer in waiting {
-            next.answers[answer.habit, default: [:]][Self.key(Date(timeIntervalSince1970: answer.day))] = answer.value
+            next.answers[answer.habit, default: [:]][Self.key(answer.noon)] = answer.value
         }
         book = next
         return true

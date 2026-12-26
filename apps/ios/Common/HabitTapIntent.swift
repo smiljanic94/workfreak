@@ -9,16 +9,19 @@ struct HabitTapIntent: AppIntent {
     @Parameter(title: "Habit") var habit: String
     /// 1 je desilo se, 0 nije, a −1 briše odgovor.
     @Parameter(title: "Answer") var answer: Int
+    /// Početak dana koji je dugme pokazivalo. Dodir pred ponoć može da se izvrši tek posle nje.
+    @Parameter(title: "Day") var day: Double
 
     init() {}
 
-    init(habit: String, answer: Bool?) {
+    init(habit: String, answer: Bool?, day: Double) {
         self.habit = habit
         self.answer = answer.map { $0 ? 1 : 0 } ?? -1
+        self.day = day
     }
 
     func perform() async throws -> some IntentResult {
-        await HabitAnswer.record(habit, answer < 0 ? nil : answer == 1)
+        await HabitAnswer.record(habit, answer < 0 ? nil : answer == 1, day: day)
         return .result()
     }
 }

@@ -119,6 +119,12 @@ struct MealView: View {
                 try? await Task.sleep(for: .milliseconds(250))
                 switch request.action {
                 case .mealCamera:
+                    // Započet unos se ne gubi: ostaje otvoren umesto kamere.
+                    guard editor == nil else { return }
+                    if showPicker {
+                        showPicker = false
+                        try? await Task.sleep(for: .milliseconds(600))
+                    }
                     if CameraPicker.isAvailable {
                         showCamera = true
                     } else {

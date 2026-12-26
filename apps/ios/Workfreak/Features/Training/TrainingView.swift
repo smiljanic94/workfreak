@@ -112,7 +112,8 @@ struct TrainingView: View {
                     switch request?.action {
                     case .trainingSet: quickSet()
                     case .trainingNext:
-                        guard let slot = unfinished else { return }
+                        // Ista vežba koju vidžet pokazuje, i kad je otvorena neka druga.
+                        guard let slot = firstUnfinished else { return }
                         show(slot)
                         withAnimation(.snappy(duration: 0.3)) {
                             // Uz prvu vežbu ostaje vidljiv i izbor treninga.
@@ -152,10 +153,12 @@ struct TrainingView: View {
 
     /// Vežba na kojoj se nastavlja: otvorena ako nije gotova, inače prva nezavršena.
     private var unfinished: Int? {
-        let slots = Array(type.list.indices)
-        let open = { (slot: Int) in done(slot) < exercise(slot).setCount }
-        return self.open.flatMap { slots.contains($0) && open($0) ? $0 : nil } ?? slots.first(where: open)
+        open.flatMap { type.list.indices.contains($0) && isUnfinished($0) ? $0 : nil } ?? firstUnfinished
     }
+
+    private var firstUnfinished: Int? { type.list.indices.first(where: isUnfinished) }
+
+    private func isUnfinished(_ slot: Int) -> Bool { done(slot) < exercise(slot).setCount }
 
     private func show(_ slot: Int) {
         withAnimation(.snappy(duration: 0.25)) {

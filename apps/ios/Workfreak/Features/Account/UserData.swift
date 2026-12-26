@@ -3,6 +3,7 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 import UserNotifications
+import WidgetKit
 
 /// Brisanje svega što aplikacija zna o korisniku, osim onoga u Apple Health-u.
 enum DataErase {
@@ -28,6 +29,7 @@ enum DataErase {
         HabitStore.shared.removeAll()
         // Navike i trening vidžeti dobiju prazne čim se promene, a termini tek posle novog čitanja kalendara.
         GlanceStore.save(SlotGlance?.none, SlotGlance.key)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.day)
         Reminders.disable()
         // Isporučeno obaveštenje nosi naziv navike.
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()

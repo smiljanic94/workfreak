@@ -101,7 +101,7 @@ struct HabitsWidgetView: View {
         if let glance, !glance.rows.isEmpty {
             VStack(spacing: 0) {
                 ForEach(glance.rows) { row in
-                    HabitWidgetRow(row: row, marks: glance.marks(row), today: glance.today)
+                    HabitWidgetRow(row: row, marks: glance.marks(row), today: glance.today, day: glance.day)
                         .frame(maxHeight: .infinity)
                 }
             }
@@ -127,6 +127,7 @@ struct HabitWidgetRow: View {
     let row: HabitGlance.Row
     let marks: [HabitMark]
     let today: Int
+    let day: Double
 
     var body: some View {
         HStack(spacing: 7) {
@@ -150,7 +151,7 @@ struct HabitWidgetRow: View {
                     .minimumScaleFactor(0.8)
                     .frame(width: 36)
             } else {
-                HabitAnswerButton(row: row, over: marks.indices.contains(today) && marks[today] == .miss)
+                HabitAnswerButton(row: row, day: day, over: marks.indices.contains(today) && marks[today] == .miss)
             }
         }
     }
@@ -178,6 +179,8 @@ struct MarkDot: View {
 /// Dugme za današnji odgovor. Svaki dodir ide na sledeći: prazno, „nije“, „jeste“, pa opet prazno.
 struct HabitAnswerButton: View {
     let row: HabitGlance.Row
+    /// Dan koji vidžet pokazuje.
+    let day: Double
     /// Današnje „jeste“ prelazi granicu.
     let over: Bool
     @Environment(\.widgetRenderingMode) private var mode
@@ -199,7 +202,7 @@ struct HabitAnswerButton: View {
     }
 
     var body: some View {
-        Button(intent: HabitTapIntent(habit: row.id, answer: next)) {
+        Button(intent: HabitTapIntent(habit: row.id, answer: next, day: day)) {
             Image(systemName: row.answer == true ? row.symbol : "checkmark")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(row.answer == nil ? Theme.navIdle : row.answer == false ? Color.white : Theme.ink)
@@ -244,12 +247,15 @@ struct TrainingEntry: TimelineEntry {
 struct TrainingProvider: TimelineProvider {
     private static func plan(_ done: [Int] = []) -> TrainingGlance {
         let list = TrainingPlan.types[0].list
+        let kg = list.map { TrainingPlan.exercise($0).startKg }
         return TrainingGlance(
             day: Calendar.current.startOfDay(for: .now).timeIntervalSince1970,
             type: TrainingPlan.types[0].key,
             exercises: list,
             done: list.indices.map { done.indices.contains($0) ? done[$0] : 0 },
-            kg: list.map { TrainingPlan.exercise($0).startKg }
+            kg: kg,
+            plan: list,
+            planKg: kg
         )
     }
 

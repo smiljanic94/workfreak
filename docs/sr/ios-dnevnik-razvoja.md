@@ -445,6 +445,13 @@ Provereno u simulatoru na karticama težine, unosa, navike i predloga, zatvaranj
 - Prečice idu preko `workfreak://` (`AppLink`). Pri hladnom startu se stranica namesti ispod uvodnog ekrana, da se ne vidi prelistavanje. Otvoren Nalog ili kamera se prvo sklone.
 - Kad je početni ekran obojen ili providan, iOS sve boje svede na jednu: podloge su tada providne, a dan preko granice je prsten.
 
+Posle pregleda je popravljeno:
+
+- Dodir na vidžet dok se podaci brišu ne zatvara Nalog, pa se greška sa servera vidi, a posle brisanja se otvara prvo pokretanje.
+- Odgovor na naviku nosi dan koji je vidžet pokazivao. Dodir pred ponoć ostaje u svom danu, a obrisan odgovor vraća večerašnji podsetnik.
+- Posle ponoći vidžet Trening pokazuje vežbe iz plana, ne jučerašnje zamene. Dodir otvara vežbu koju vidžet pokazuje.
+- Prečica sklanja otvoren list navika. Započet unos obroka ostaje otvoren.
+
 Provereno u simulatoru, na pravom početnom ekranu: izgled sva tri, upis i sa ugašenom aplikacijom, upis serije, sve prečice, nemački i obojen prikaz. Računica (nov dan, nova nedelja, granica, termini): 30 provera u privremenoj verziji, uklonjena. Nije provereno: telefon, Mac, slobodan termin iz pravog kalendara, Leganje sa pravim snom i skidanje pravog podsetnika.
 
 ## Šta još nije napravljeno

@@ -42,7 +42,7 @@ Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on 
 - Training: sets done and the next exercise
 - Day: intake, the next free slot, and shortcuts to the camera, training and the assistant
 
-The app writes small summaries to the App Group `group.me.workfreak.app` (`Common/DaySnapshot.swift`, `Common/Glances.swift`) and reloads only the widget whose data changed. Calendar data in the group is start and end times, never titles. The first build on a device registers that group with your signing team.
+The app writes small summaries to the App Group `group.me.workfreak.app` (`Common/DaySnapshot.swift`, `Common/Glances.swift`) and reloads only the widget whose data changed. The group also holds habit names, this week's answers and last night's bedtime. Calendar data in it is start and end times, never titles. The first build on a device registers that group with your signing team.
 
 A tap on a habit runs `HabitTapIntent` in the app's process, in the background, so the app can also cancel that evening's reminder. Shortcuts open the app through `workfreak://` links, listed in `AppLink`.
 

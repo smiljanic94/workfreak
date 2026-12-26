@@ -49,15 +49,16 @@ struct WidgetSync: View {
         let mine = logs.filter { $0.day == today && $0.type == type.key }
         let rows = type.list.indices.map { slot in mine.first { $0.slot == slot } }
         let items = zip(rows, type.list).map { TrainingPlan.exercise($0?.exercise ?? $1) }
+        let start = { (item: Exercise) in Lifts.startKg(item, last: LiftBook.shared.sessions(item.key, before: today, in: context).last) }
+        let kg = zip(rows, items).map { row, item in row?.entries.compactMap { $0 }.last?.kg ?? start(item) }
         return TrainingGlance(
             day: today.timeIntervalSince1970,
             type: type.key,
             exercises: items.map(\.key),
             done: zip(rows, items).map { min($0?.setsDone ?? 0, $1.setCount) },
-            kg: zip(rows, items).map { row, item in
-                row?.entries.compactMap { $0 }.last?.kg
-                    ?? Lifts.startKg(item, last: LiftBook.shared.sessions(item.key, before: today, in: context).last)
-            }
+            kg: kg,
+            plan: type.list,
+            planKg: type.list.indices.map { items[$0].key == type.list[$0] ? kg[$0] : start(TrainingPlan.exercise(type.list[$0])) }
         )
     }
 

@@ -5,6 +5,8 @@ import SwiftUI
 struct AccountView: View {
     /// Prazni otvoreni razgovor i posle zatvaranja Naloga vraća prvo pokretanje. Poziva se pre brisanja baze, da kartice ne drže obrisane obroke.
     var onErase: () -> Void = {}
+    /// Brisanje traje ili čeka odluku. Dotle dodir na vidžet ne sme da skloni Nalog.
+    @Binding var busy: Bool
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
@@ -87,6 +89,7 @@ struct AccountView: View {
             }
             // Dok se nalog na serveru briše, Nalog ostaje otvoren: inače se greška ne bi videla.
             .interactiveDismissDisabled(isErasing)
+            .onChange(of: isErasing || eraseProblem != nil) { _, now in busy = now }
             .confirmationDialog(L("Obrisati sve što Workfreak zna o tebi?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Obriši sve podatke"), role: .destructive) {
                     erase()

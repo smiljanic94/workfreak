@@ -51,6 +51,18 @@ enum Reminders {
         center.removePendingNotificationRequests(withIdentifiers: ids)
     }
 
+    /// Odgovor je na vidžetu obrisan: vrati podsetnik te navike za taj dan, ako još nije prošao.
+    static func restore(habit: String, on day: Date) async {
+        guard isOn else { return }
+        // Obrok i nedelja se ovde ne diraju, pa se od rasporeda uzima samo ta navika.
+        for item in schedule(now: .now, mealsToday: 1, weekReady: false, habits: HabitStore.shared)
+        where item.habit?.uuidString == habit && Calendar.current.isDate(item.date, inSameDayAs: day) {
+            // U međuvremenu je možda stigao nov odgovor.
+            guard let id = item.habit, HabitStore.shared.answer(id, on: day) == nil else { return }
+            try? await UNUserNotificationCenter.current().add(item.request)
+        }
+    }
+
     private static var lastMeals = 0
     private static var lastWeekReady = false
 
