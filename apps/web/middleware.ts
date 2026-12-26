@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { appStoreUrl } from "./app/components/links";
+
 const PREFERRED_HOSTNAME = "www.workfreak.me";
 
 // Stari linkovi prve web aplikacije otvaraju početnu stranicu.
@@ -21,6 +23,11 @@ export function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.hostname = PREFERRED_HOSTNAME;
     return NextResponse.redirect(url, 301);
+  }
+
+  // Adresa iz QR koda. Privremeno preusmerenje, da pregledač ne zapamti staru adresu.
+  if (request.nextUrl.pathname === "/app" && appStoreUrl) {
+    return NextResponse.redirect(appStoreUrl, 302);
   }
 
   if (request.nextUrl.pathname !== "/") {

@@ -1,11 +1,14 @@
 import Image from "next/image";
 
+import { appStoreUrl } from "./links";
+
 const links = [
   ["obrok", "Obroci"],
   ["trening", "Trening"],
   ["raspored", "Raspored"],
   ["asistent", "Asistent"],
   ["privatnost", "Privatnost"],
+  ["kod", "Kod"],
 ];
 
 export function SiteHeader({ signup }: { signup: boolean }) {
@@ -29,7 +32,11 @@ export function SiteHeader({ signup }: { signup: boolean }) {
           </a>
         ))}
       </nav>
-      {signup ? (
+      {appStoreUrl ? (
+        <a className="button small" href={appStoreUrl}>
+          Preuzmi
+        </a>
+      ) : signup ? (
         <a className="button small" href="#prijava">
           Zatraži poziv
         </a>

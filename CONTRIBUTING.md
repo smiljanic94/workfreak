@@ -1,0 +1,24 @@
+# Contributing
+
+Anyone can contribute. You can write issues and pull requests in Serbian or English.
+
+- **Found a bug?** Open an issue with what you did, what you expected and what happened. Leave out your real health data, invite codes and keys.
+- **Have an idea?** Open an issue before writing a large change, so we can agree on the direction first.
+- **Small fix?** Send the pull request straight away.
+- **Found a security problem?** Email support@workfreak.me and do not open a public issue.
+
+## Making a change
+
+1. Fork the repo and create a branch.
+2. Work in one folder: `apps/ios`, `apps/web` or `server`. Its README has the run and test commands.
+3. Run that folder's checks. The same ones run on your pull request.
+4. In the pull request, say what changed and how you checked it. Add a screenshot if the change is visible.
+
+## House rules
+
+- Interface text and code comments are in Serbian, Latin script. READMEs and commit messages are in English.
+- Never commit server addresses, signing teams or keys.
+- Use made-up numbers in screenshots and examples.
+- A change to what the assistant receives must also update the privacy section in `apps/web/app/page.tsx`.
+
+By contributing you agree that your work is released under the [MIT license](LICENSE).

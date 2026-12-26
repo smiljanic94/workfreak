@@ -11,6 +11,8 @@ Plan your day, meals and training, with an assistant that works from your own nu
 
 Each folder installs, builds and tests on its own. There is no root `package.json`, so you only need the tools for the part you are working on.
 
+Workfreak is free and open source. Anyone can read the code, run their own copy or contribute.
+
 The iPhone app keeps meals and training on the phone. There are no accounts or sync yet.
 
 ## Start here
@@ -19,3 +21,12 @@ The iPhone app keeps meals and training on the phone. There are no accounts or s
 - Web page: [apps/web/README.md](apps/web/README.md)
 - Server: [server/README.md](server/README.md)
 - Putting it online: [docs/deploy.md](docs/deploy.md)
+- App Store screenshots and the QR code: [docs/app-store](docs/app-store/README.md)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). The App Store badge in `apps/web/public` belongs to Apple.

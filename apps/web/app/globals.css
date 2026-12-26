@@ -191,6 +191,16 @@ small {
   background: var(--tile);
 }
 
+.button.light {
+  justify-self: start;
+  background: #fff;
+  color: var(--ink);
+}
+
+.button.light:hover {
+  background: var(--peach-soft);
+}
+
 .button.small {
   min-height: 44px;
   padding: 0 20px;
@@ -405,6 +415,39 @@ small {
   background: #fff;
   color: var(--ink);
   font-weight: 600;
+}
+
+/* Preuzimanje */
+.download {
+  display: flex;
+  align-items: center;
+  gap: 40px;
+}
+
+/* Apple traži prazan prostor od četvrtine visine oznake. */
+.store-badge {
+  display: block;
+  width: fit-content;
+  margin-bottom: 14px;
+  border-radius: 9px;
+}
+
+.store-badge img {
+  display: block;
+}
+
+.qr {
+  display: none;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.qr img {
+  display: block;
+  margin-bottom: 8px;
+  border-radius: 16px;
 }
 
 /* Uređaj: titanijumski okvir, crna ivica, pa ekran. */
@@ -1452,7 +1495,8 @@ small {
 }
 
 /* Privatnost */
-#privatnost {
+#privatnost,
+#kod {
   padding-bottom: var(--gap);
 }
 
@@ -1477,6 +1521,19 @@ small {
   padding-block: 13px;
   border-top: 1px solid var(--line-dark);
   color: var(--on-dark);
+}
+
+.privacy-grid p {
+  padding-block: 16px 6px;
+  border-top: 1px solid var(--line-dark);
+  color: var(--on-dark);
+}
+
+.privacy-grid a {
+  display: block;
+  width: fit-content;
+  line-height: 44px;
+  font-weight: 600;
 }
 
 /* Kraj */
@@ -1603,6 +1660,10 @@ small {
 }
 
 @media (min-width: 900px) {
+  .qr {
+    display: block;
+  }
+
   .wrap {
     padding-inline: 32px;
   }
