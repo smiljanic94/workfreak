@@ -6,6 +6,14 @@ The email form posts to the server in `server/`. Set `NEXT_PUBLIC_SERVER_URL` to
 
 The demos run in the browser on made-up numbers and never call the assistant. Colors, icons and exercise figures match the iPhone app: colors live in `app/globals.css` and `Theme.swift`, figures in `app/components/figures.ts` and `FigureData.swift`. Advertise only what the iPhone app already does.
 
+## When the app is on the App Store
+
+Set `NEXT_PUBLIC_APP_STORE_URL` to its App Store address and redeploy. The page then shows the App Store badge and the QR code in place of the email form. Apple's badge must stay unmodified.
+
+The QR code, `public/app-qr.svg`, points to `workfreak.me/app`. That address opens the home page now and redirects to the App Store once the variable is set, so a printed code keeps working.
+
+## Run
+
 ```bash
 npm ci
 npm run dev      # http://localhost:3000

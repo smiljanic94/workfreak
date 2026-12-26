@@ -2,7 +2,9 @@ import Image from "next/image";
 
 import { ChatDemo } from "./components/ChatDemo";
 import { DayTimeline } from "./components/DayTimeline";
+import { Download } from "./components/Download";
 import { Icon, type IconName } from "./components/Icon";
+import { appStoreUrl, sourceUrl } from "./components/links";
 import { MealDemo } from "./components/MealDemo";
 import { serverUrl } from "./components/serverUrl";
 import { SignupForm } from "./components/SignupForm";
@@ -14,7 +16,7 @@ const facts: { icon: IconName; title: string; text: string }[] = [
   { icon: "phone", title: "Za iPhone", text: "iOS 17 i noviji" },
   { icon: "heart", title: "Apple Health", text: "samo čita, ništa ne upisuje" },
   { icon: "lock", title: "Bez naloga", text: "ulaziš pozivnim kodom" },
-  { icon: "spark", title: "Claude", text: "model iza asistenta" },
+  { icon: "code", title: "Otvoren kod", text: "besplatno za sve" },
 ];
 
 const privacy: { icon: IconName; title: string; items: string[] }[] = [
@@ -43,6 +45,36 @@ const privacy: { icon: IconName; title: string; items: string[] }[] = [
   },
 ];
 
+const source: {
+  icon: IconName;
+  title: string;
+  text: string;
+  link: string;
+  path: string;
+}[] = [
+  {
+    icon: "check",
+    title: "Proveri",
+    text: "U jednom fajlu piše koje tvoje brojeve asistent dobija, od obroka do pulsa.",
+    link: "Šta se šalje asistentu",
+    path: "/blob/main/apps/ios/Workfreak/Features/Assistant/AssistantStore.swift",
+  },
+  {
+    icon: "bolt",
+    title: "Pokreni",
+    text: "Možeš da napraviš svoju verziju aplikacije i da je povežeš sa svojim serverom.",
+    link: "Uputstvo za server",
+    path: "/blob/main/docs/deploy.md",
+  },
+  {
+    icon: "plus",
+    title: "Doprinesi",
+    text: "Prijavi grešku, predloži izmenu ili je odmah pošalji. Iskustvo nije uslov.",
+    link: "Kako da pomogneš",
+    path: "/blob/main/CONTRIBUTING.md",
+  },
+];
+
 // Stranica ponavlja slojeve aplikacije: svetli list leži preko tamne podloge, a asistent je ispod njega.
 export default function Home() {
   return (
@@ -58,7 +90,9 @@ export default function Home() {
                   Obroci, trening, san i raspored u jednoj iPhone aplikaciji.
                   Asistent svaki predlog računa iz tvojih brojeva.
                 </p>
-                {serverUrl ? (
+                {appStoreUrl ? (
+                  <Download />
+                ) : serverUrl ? (
                   <SignupForm id="email" />
                 ) : (
                   <>
@@ -185,7 +219,36 @@ export default function Home() {
           </div>
         </section>
 
-        {serverUrl && (
+        <section id="kod" className="under">
+          <div className="wrap">
+            <div className="section-head">
+              <h2>Ne moraš da nam veruješ na reč.</h2>
+              <div className="copy">
+                <p className="lead">
+                  Workfreak je besplatan i otvorenog koda. Kod aplikacije,
+                  servera i ovog sajta je javan, pa svako može da vidi šta se
+                  šalje i kome.
+                </p>
+                <a className="button light" href={sourceUrl}>
+                  Pogledaj kod na GitHub-u
+                </a>
+              </div>
+            </div>
+            <div className="privacy-grid">
+              {source.map((s) => (
+                <div key={s.title}>
+                  <h3>
+                    <Icon name={s.icon} size={22} /> {s.title}
+                  </h3>
+                  <p>{s.text}</p>
+                  <a href={sourceUrl + s.path}>{s.link}</a>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {serverUrl && !appStoreUrl && (
           <section id="prijava" className="under wrap">
             <div className="signup-panel">
               <h2>Uđi u testiranje.</h2>
