@@ -71,6 +71,10 @@ struct AccountView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.ground.ignoresSafeArea())
+            .disabled(isErasing)
+            .overlay {
+                if isErasing { ProgressView().controlSize(.large) }
+            }
             // Stanje veze se čita iznova pri povratku sa ekrana Asistent.
             .onAppear { link = AssistantLink.current }
             .navigationTitle(L("Nalog"))
@@ -78,8 +82,11 @@ struct AccountView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Gotovo")) { dismiss() }
+                        .disabled(isErasing)
                 }
             }
+            // Dok se nalog na serveru briše, Nalog ostaje otvoren: inače se greška ne bi videla.
+            .interactiveDismissDisabled(isErasing)
             .confirmationDialog(L("Obrisati sve što Workfreak zna o tebi?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Obriši sve podatke"), role: .destructive) {
                     erase()
@@ -222,7 +229,8 @@ struct AccountView: View {
     // MARK: Asistent
 
     private var assistant: some View {
-        NavigationLink {
+        let _ = linkVersion
+        return NavigationLink {
             editor(L("Asistent")) { AssistantConnectionPanel() }
         } label: {
             row(

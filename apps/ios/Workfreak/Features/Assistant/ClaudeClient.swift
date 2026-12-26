@@ -171,6 +171,13 @@ enum ClaudeClient {
         guard AssistantConsent.given else { throw ClaudeError.noConsent }
     }
 
+    /// Zahtevi ka Claudeu imaju svoju sesiju, da povlačenje pristanka prekine baš njih.
+    private static let session = URLSession(configuration: .default)
+
+    static func cancelAll() {
+        session.getAllTasks { $0.forEach { $0.cancel() } }
+    }
+
     /// Jedino mesto odakle podaci odlaze sa telefona ka Claudeu, pa se pristanak proverava ovde, pre svakog zahteva.
     private static func post(_ body: [String: Any]) async throws -> [String: Any] {
         try checkAccess()
@@ -197,13 +204,16 @@ enum ClaudeClient {
         let data: Data
         let response: URLResponse
         do {
-            (data, response) = try await URLSession.shared.data(for: request)
+            (data, response) = try await session.data(for: request)
         } catch {
+            try checkAccess()
             if viaServer {
                 throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
             }
             throw error
         }
+        // Pristanak povučen dok je odgovor stizao: odgovor se odbacuje.
+        try checkAccess()
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let json else {

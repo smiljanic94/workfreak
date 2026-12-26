@@ -2,6 +2,7 @@ import CoreTransferable
 import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
+import UserNotifications
 
 /// Brisanje svega što aplikacija zna o korisniku, osim onoga u Apple Health-u.
 enum DataErase {
@@ -14,6 +15,9 @@ enum DataErase {
     /// Nalog na serveru se briše pre ovoga, dok telefon još ima token.
     @MainActor
     static func erasePhone(_ context: ModelContext) {
+        // Prvo pristanak: prekida zahteve u toku, da zakasneli odgovor ne upiše nešto posle brisanja.
+        AssistantConsent.withdraw()
+        FamilyServer.round += 1
         // Zapis po zapis: grupno brisanje ne javlja ekranima promenu, pa bi vidžet zadržao obrisane brojeve.
         ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).forEach(context.delete)
         ((try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []).forEach(context.delete)
@@ -22,6 +26,8 @@ enum DataErase {
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()
         Reminders.disable()
+        // Isporučeno obaveštenje nosi naziv navike.
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         KeychainStore.deleteToken()
         KeychainStore.deleteKey()
         AppLanguage.shared.chosen = nil

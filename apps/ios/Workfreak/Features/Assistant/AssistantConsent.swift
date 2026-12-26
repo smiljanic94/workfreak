@@ -24,6 +24,7 @@ enum AssistantConsent {
     static func withdraw() {
         defaults.removeObject(forKey: versionKey)
         defaults.removeObject(forKey: dateKey)
+        ClaudeClient.cancelAll()
         KeychainStore.noteChange()
     }
 }

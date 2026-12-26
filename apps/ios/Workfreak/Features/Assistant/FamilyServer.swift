@@ -27,11 +27,15 @@ enum FamilyServer {
         UserDefaults.standard.string(forKey: memberKey)
     }
 
+    /// Raste pri brisanju svih podataka, da povezivanje koje je tada u toku ne ostavi nov nalog.
+    static var round = 0
+
     /// Zamenjuje pozivni kod tokenom. Kod važi jednom.
     static func redeem(code: String) async throws -> String {
         guard let base = baseURL else {
             throw ClaudeError.proxy(L("Adresa servera nije podešena."))
         }
+        let started = round
         var request = URLRequest(url: base.appendingPathComponent("v1/redeem"))
         request.httpMethod = "POST"
         request.timeoutInterval = 30
@@ -50,6 +54,10 @@ enum FamilyServer {
         guard status == 200, let token = json?["token"] as? String, !token.isEmpty else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
             throw ClaudeError.proxy(problem(status: status, serverText: message, redeeming: true))
+        }
+        guard round == started else {
+            try? await deleteAccount(token: token)
+            throw CancellationError()
         }
         guard KeychainStore.saveToken(token) else {
             throw ClaudeError.proxy(L("Token nije mogao da se sačuva na telefonu."))
@@ -79,6 +87,10 @@ enum FamilyServer {
     /// Briše nalog na serveru: ime, token, pozivnicu i potrošnju. Ako server više ne zna token (401), nalog je već obrisan.
     static func deleteAccount() async throws {
         guard let token = KeychainStore.readToken() else { return }
+        try await deleteAccount(token: token)
+    }
+
+    private static func deleteAccount(token: String) async throws {
         guard let base = baseURL else {
             throw ClaudeError.proxy(L("Adresa servera nije podešena."))
         }
@@ -203,6 +215,9 @@ struct AssistantConnectionPanel: View {
         .animation(.snappy(duration: 0.25), value: link)
         .animation(.snappy(duration: 0.25), value: mode)
         .animation(.snappy(duration: 0.25), value: consent)
+        // Ishod povezivanja i prekida mora da se vidi, pa se ekran dotle ne napušta.
+        .navigationBarBackButtonHidden(isBusy)
+        .interactiveDismissDisabled(isBusy)
     }
 
     // MARK: Stanje
@@ -414,7 +429,10 @@ struct AssistantConnectionPanel: View {
         link = AssistantLink.current
         hasKey = KeychainStore.hasKey
         // Posle prekida veze pristanak se povlači; za novu vezu se daje ponovo.
-        if !link.isConnected { consent = false }
+        if !link.isConnected {
+            AssistantConsent.withdraw()
+            consent = false
+        }
     }
 
     private func disconnect() {

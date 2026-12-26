@@ -165,6 +165,8 @@ final class HabitStore {
     }
 
     func setAnswer(_ id: UUID, _ value: Bool?, on day: Date = .now) {
+        // Odgovor sa starog obaveštenja može da stigne i kad navike više nema.
+        guard book.habits.contains(where: { $0.id == id }) else { return }
         book.answers[id.uuidString, default: [:]][Self.key(day)] = value
         save()
     }

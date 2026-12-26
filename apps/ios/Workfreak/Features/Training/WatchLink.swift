@@ -82,6 +82,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     /// Svi podaci su obrisani: ni sat više ne sme da vrati stare serije.
     func erase() {
         erasedStamp = Date.now.timeIntervalSince1970
+        receivedStamps = [:]
         push(force: true)
     }
 
