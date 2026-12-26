@@ -5,7 +5,7 @@ import { after, afterEach, before, beforeEach, test } from 'node:test';
 
 import { deriveMailbox, newSecret, openChange, openSnapshot, sealChange, sealSnapshot } from '../../mcp/src/crypto.js';
 import { loadConfig } from '../src/config.js';
-import { createPool, createStore, MAILBOX_CHANGES, migrate } from '../src/db.js';
+import { createPool, createStore, MAILBOX_CHANGES, MAILBOX_TOTAL, migrate } from '../src/db.js';
 import { createApp } from '../src/server.js';
 
 // Testovi traže praznu Postgres bazu: TEST_DATABASE_URL=postgres://... npm test
@@ -335,25 +335,24 @@ test('neispravna adresa zahteva ne obara server', async () => {
   }
 });
 
-// Server ovde dobija isto što i u stvarnosti: samo oznaku, token i zaključane zapise.
+// Server ovde dobija isto što i u stvarnosti: samo token i zaključane zapise.
+const BOX = '/v1/mailbox';
 async function pairedMailbox() {
   const { token: member } = await memberToken();
   const box = deriveMailbox(newSecret());
-  const created = await call('POST', '/v1/mailboxes', { token: member, body: { id: box.id, token: box.token } });
-  assert.equal(created.status, 201);
-  const path = `/v1/mailboxes/${box.id}`;
+  assert.equal((await call('POST', BOX, { token: member, body: { token: box.token } })).status, 201);
+  let revision = 0;
   return {
     box,
     member,
-    path,
-    read: () => call('GET', path, { token: box.token }),
-    save: (value, applied) =>
-      call('PUT', `${path}/snapshot`, {
+    read: () => call('GET', BOX, { token: box.token }),
+    save: (value, applied, asRevision = (revision += 1)) =>
+      call('PUT', `${BOX}/snapshot`, {
         token: box.token,
-        body: { data: sealSnapshot(box, value).toString('base64'), applied },
+        body: { data: sealSnapshot(box, value).toString('base64'), applied, revision: asRevision },
       }),
     change: (id, value) =>
-      call('POST', `${path}/changes`, {
+      call('POST', `${BOX}/changes`, {
         token: box.token,
         body: { id, data: sealChange(box, id, value).toString('base64') },
       }),
@@ -395,90 +394,136 @@ test('u bazi nema čitljivih podataka ni veze između člana i sandučića', { s
   const text = rows.flatMap((row) =>
     Object.values(row).map((value) => (Buffer.isBuffer(value) ? value.toString('latin1') : String(value))),
   );
-  for (const secret of ['Piletina', '91.4', 'Mama', member, box.token]) {
+  for (const secret of ['Piletina', '91.4', 'Mama', member, box.token, box.id]) {
     assert.ok(!text.some((value) => value.includes(secret)), secret);
   }
   const columns = await pool.query(
     `select column_name from information_schema.columns where table_name = 'mailboxes' order by ordinal_position`,
   );
-  assert.deepEqual(columns.rows.map((row) => row.column_name), ['id', 'token_hash', 'snapshot', 'seen_at']);
+  assert.deepEqual(columns.rows.map((row) => row.column_name), ['token_hash', 'snapshot', 'revision', 'seen_at']);
 });
 
-test('tuđ, pogrešan i istekao sandučić daju isti odgovor', { skip }, async () => {
+test('zakasneli stariji presek ne menja ništa', { skip }, async () => {
+  const { box, read, save, change } = await pairedMailbox();
+  await change('prva', {});
+  assert.equal((await save({ meals: ['Piletina'] }, ['prva'], 2)).status, 200);
+  await change('druga', {});
+  assert.equal((await save({ meals: [] }, ['druga'], 1)).status, 409);
+  const { snapshot, changes } = (await read()).json;
+  assert.deepEqual(openSnapshot(box, Buffer.from(snapshot, 'base64')), { meals: ['Piletina'] });
+  assert.deepEqual(changes.map((item) => item.id), ['druga']);
+  // Isti presek poslat ponovo, jer prvi odgovor nije stigao.
+  assert.equal((await save({ meals: ['Piletina'] }, [], 2)).status, 200);
+});
+
+test('bez tokena, sa tuđim tokenom i posle isteka odgovor je isti', { skip }, async () => {
   const mine = await pairedMailbox();
   const other = await pairedMailbox();
   await mine.save({ meals: [] });
-  const wrong = await call('GET', mine.path, { token: other.box.token });
+  assert.equal((await other.read()).json.snapshot, null);
+  const wrong = await call('GET', BOX);
   assert.equal(wrong.status, 404);
-  assert.deepEqual(await call('GET', mine.path), wrong);
-  assert.deepEqual(await call('GET', mine.path, { token: mine.member }), wrong);
-  assert.deepEqual(await call('GET', `/v1/mailboxes/${'a'.repeat(22)}`, { token: mine.box.token }), wrong);
-  assert.equal((await call('DELETE', mine.path, { token: other.box.token })).status, 404);
+  assert.deepEqual(await call('GET', BOX, { token: mine.member }), wrong);
+  assert.deepEqual(await call('DELETE', BOX, { token: 'a'.repeat(43) }), wrong);
 
-  await pool.query(`update mailboxes set seen_at = now() - interval '15 days' where id = $1`, [mine.box.id]);
+  await pool.query(`update mailboxes set seen_at = now() - interval '15 days' where snapshot is not null`);
   assert.deepEqual(await mine.read(), wrong);
   assert.equal((await mine.save({ meals: [] })).status, 404);
   assert.equal((await mine.change('prva', {})).status, 404);
   await createStore(pool, { dayTimeZone: 'Europe/Belgrade' }).purgeMailboxes();
-  assert.deepEqual((await pool.query('select id from mailboxes')).rows, [{ id: other.box.id }]);
+  assert.equal((await pool.query('select 1 from mailboxes')).rowCount, 1);
+  assert.equal((await other.read()).status, 200);
+});
+
+test('bez važećeg sandučića server ne čeka telo zahteva', { skip }, async () => {
+  const { port } = server.address();
+  const answer = await new Promise((resolve, reject) => {
+    const socket = net.connect(port, '127.0.0.1', () =>
+      // Najavljuje dva megabajta, a ne šalje ništa.
+      socket.write(
+        `PUT ${BOX}/snapshot HTTP/1.1\r\nHost: test\r\nAuthorization: Bearer ${'a'.repeat(43)}\r\nContent-Length: 2000000\r\n\r\n`,
+      ),
+    );
+    socket.setTimeout(3000, () => reject(new Error('server čeka telo')));
+    socket.once('data', (chunk) => {
+      socket.destroy();
+      resolve(chunk.toString());
+    });
+    socket.on('error', reject);
+  });
+  assert.match(answer, /^HTTP\/1\.1 404/);
 });
 
 test('prekid veze odmah briše sve iz sandučića', { skip }, async () => {
-  const { box, path, read, save, change } = await pairedMailbox();
+  const { box, read, save, change } = await pairedMailbox();
   await save({ meals: [] });
   await change('prva', {});
-  assert.equal((await call('DELETE', path, { token: box.token })).status, 200);
+  assert.equal((await call('DELETE', BOX, { token: box.token })).status, 200);
   assert.equal((await read()).status, 404);
   assert.equal((await pool.query('select 1 from mailbox_changes')).rowCount, 0);
 });
 
 test('nezaključani, preveliki i neispravni podaci se odbijaju', { skip }, async () => {
-  const { box, path } = await pairedMailbox();
-  const put = (data, applied) => call('PUT', `${path}/snapshot`, { token: box.token, body: { data, applied } });
+  const { box } = await pairedMailbox();
+  const put = (data, applied, revision = 1) =>
+    call('PUT', `${BOX}/snapshot`, { token: box.token, body: { data, applied, revision } });
   const plain = Buffer.from(JSON.stringify({ meals: ['Piletina'] }));
   assert.equal((await put(plain.toString('base64'))).status, 400);
   assert.equal((await put(plain.toString('utf8'))).status, 400);
   assert.equal((await put(undefined)).status, 400);
   assert.equal((await put(sealSnapshot(box, 'a'.repeat(1024 * 1024)).toString('base64'))).status, 400);
   assert.equal((await put(sealSnapshot(box, {}).toString('base64'), 'prva')).status, 400);
+  assert.equal((await put(sealSnapshot(box, {}).toString('base64'), [], 'prva')).status, 400);
+  assert.equal((await put(sealSnapshot(box, {}).toString('base64'), [], 0)).status, 400);
   const change = (id) =>
-    call('POST', `${path}/changes`, {
+    call('POST', `${BOX}/changes`, {
       token: box.token,
       body: { id, data: sealChange(box, String(id), {}).toString('base64') },
     });
   assert.equal((await change('razmak nije dozvoljen')).status, 400);
   assert.equal((await change(['prva'])).status, 400);
-  assert.equal((await call('GET', `${path}/changes`, { token: box.token })).status, 404);
-  assert.equal((await call('GET', `${path}/changes/prva`, { token: box.token })).status, 404);
+  assert.equal((await call('GET', `${BOX}/changes`, { token: box.token })).status, 404);
+  assert.equal((await call('GET', `${BOX}/changes/prva`, { token: box.token })).status, 404);
 });
 
 test('sandučić koji telefon ne prazni prestaje da prima izmene', { skip }, async () => {
-  const { box, change } = await pairedMailbox();
+  const { change } = await pairedMailbox();
   assert.equal((await change('prva', {})).status, 200);
   await pool.query(
-    `insert into mailbox_changes (mailbox_id, id, data) select $1, 'n' || n, 'x' from generate_series(2, $2::int) n`,
-    [box.id, MAILBOX_CHANGES],
+    `insert into mailbox_changes (mailbox, id, data)
+     select token_hash, 'n' || n, 'x' from mailboxes, generate_series(2, $1::int) n`,
+    [MAILBOX_CHANGES],
   );
   assert.equal((await change('nova', {})).status, 429);
   // Ponovljena stara izmena i dalje uspeva, jer je već upisana.
   assert.equal((await change('prva', {})).status, 200);
 });
 
-test('sandučić otvara samo aktivan član, najviše deset na sat', { skip }, async () => {
+test('sandučić otvara samo aktivan član, najviše deset na dan', { skip }, async () => {
   const { token } = await memberToken();
   const box = deriveMailbox(newSecret());
-  const body = { id: box.id, token: box.token };
-  const create = (extra, as = token) => call('POST', '/v1/mailboxes', { token: as, body: { ...body, ...extra } });
-  assert.equal((await call('POST', '/v1/mailboxes', { body })).status, 401);
+  const create = (body = { token: box.token }, as = token) => call('POST', BOX, { token: as, body });
+  assert.equal((await call('POST', BOX, { body: { token: box.token } })).status, 401);
   await call('POST', '/admin/members/1/disable', { token: ADMIN });
-  assert.equal((await create({})).status, 403);
+  assert.equal((await create()).status, 403);
   await call('POST', '/admin/members/1/enable', { token: ADMIN });
 
-  assert.equal((await create({})).status, 201);
-  // Isti telefon sme da ponovi zahtev, a drugi token ne može da preuzme sandučić.
-  assert.equal((await create({})).status, 201);
-  assert.equal((await create({ token: 'b'.repeat(43) })).status, 409);
-  let last;
-  for (let index = 0; index < 10; index += 1) last = await create({ id: 'kratko' });
-  assert.equal(last.status, 429);
+  assert.equal((await create()).status, 201);
+  // Isti telefon sme da ponovi zahtev.
+  assert.equal((await create()).status, 201);
+  assert.equal((await pool.query('select 1 from mailboxes')).rowCount, 1);
+  for (let index = 0; index < 8; index += 1) assert.equal((await create({ token: 'kratko' })).status, 400);
+  assert.equal((await create()).status, 429);
+  // Drugi član sa iste adrese ima svoj broj.
+  const { token: second } = await memberToken('Tata');
+  assert.equal((await create({ token: deriveMailbox(newSecret()).token }, second)).status, 201);
+});
+
+test('kad je mesta ponestalo, novi se odbijaju, a postojeći rade', { skip }, async () => {
+  const { box, member, save } = await pairedMailbox();
+  await pool.query(`insert into mailboxes (token_hash) select 'n' || n from generate_series(2, $1::int) n`, [MAILBOX_TOTAL]);
+  const fresh = deriveMailbox(newSecret());
+  assert.equal((await call('POST', BOX, { token: member, body: { token: fresh.token } })).status, 503);
+  assert.equal((await call('POST', BOX, { token: member, body: { token: box.token } })).status, 201);
+  assert.equal((await save({ meals: [] })).status, 200);
 });

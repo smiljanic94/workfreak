@@ -48,7 +48,7 @@ The code is shown once, in the reply to `pozovi`.
 | `POST /v1/redeem` | new person | swaps a code for a token, ten wrong tries an hour per address |
 | `POST /v1/waitlist` | anyone | saves an email from the website, ten tries an hour per address |
 | `POST /v1/messages` | person with a token | forwards the request to Claude and counts usage |
-| `/v1/mailboxes` | phone and computer | passes encrypted data between them, see [docs/mailbox.md](../docs/mailbox.md) |
+| `/v1/mailbox` | phone and computer | passes encrypted data between them, see [docs/mailbox.md](../docs/mailbox.md) |
 | `POST /admin/invites` | admin | creates an invite code |
 | `GET /admin/members` | admin | lists people, usage and unused codes |
 | `GET /admin/waitlist` | admin | lists the emails left on the website |

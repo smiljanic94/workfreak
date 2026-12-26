@@ -35,17 +35,17 @@ create table if not exists waitlist (
   created_at timestamptz not null default now()
 );
 create table if not exists mailboxes (
-  id text primary key,
-  token_hash text not null,
+  token_hash text primary key,
   snapshot bytea,
+  revision bigint not null default 0,
   seen_at timestamptz not null default now()
 );
 create table if not exists mailbox_changes (
   seq bigserial primary key,
-  mailbox_id text not null references mailboxes(id) on delete cascade,
+  mailbox text not null references mailboxes(token_hash) on delete cascade,
   id text not null,
   data bytea not null,
-  unique (mailbox_id, id)
+  unique (mailbox, id)
 );
 `;
 
@@ -53,6 +53,8 @@ create table if not exists mailbox_changes (
 export const MAILBOX_DAYS = 14;
 /** Najviše izmena koje čekaju da ih telefon preuzme. */
 export const MAILBOX_CHANGES = 200;
+/** Najviše sandučića ukupno, da ne popune bazu od koje zavisi i asistent. */
+export const MAILBOX_TOTAL = 500;
 
 /** `disable`: bez SSL-a, `require`: SSL bez provere sertifikata, `verify`: SSL sa proverom. Prazno: po adresi baze. */
 export function sslOptions(databaseUrl, mode = '') {
@@ -78,7 +80,7 @@ export async function migrate(pool) {
 export function createStore(pool, { dayTimeZone }) {
   const today = `(now() at time zone $1)::date`;
   // Istekao sandučić ne važi ni pre nego što ga čišćenje obriše.
-  const openMailbox = `id = $1 and token_hash = $2 and seen_at > now() - interval '${MAILBOX_DAYS} days'`;
+  const openMailbox = `token_hash = $1 and seen_at > now() - interval '${MAILBOX_DAYS} days'`;
 
   return {
     async createInvite({ name, codeHash, dailyLimit, days }) {
@@ -206,67 +208,73 @@ export function createStore(pool, { dayTimeZone }) {
       return result.rowCount > 0;
     },
 
-    // Ponovljen zahtev istog telefona uspeva, a tuđ sandučić se ne može preuzeti.
-    async createMailbox({ id, tokenHash }) {
+    // Ponovljen zahtev istog telefona uspeva. Vraća `false` kad je dostignut ukupan broj.
+    async createMailbox(tokenHash) {
       const result = await pool.query(
-        `insert into mailboxes (id, token_hash) values ($1, $2)
-         on conflict (id) do update set seen_at = now() where mailboxes.token_hash = excluded.token_hash
-         returning id`,
-        [id, tokenHash],
+        `insert into mailboxes (token_hash)
+         select $1 where (select count(*) from mailboxes) < $2 or exists (select 1 from mailboxes where token_hash = $1)
+         on conflict (token_hash) do update set seen_at = now()
+         returning 1`,
+        [tokenHash, MAILBOX_TOTAL],
       );
       return result.rowCount > 0;
     },
 
+    async hasMailbox(tokenHash) {
+      const result = await pool.query(`select 1 from mailboxes where ${openMailbox}`, [tokenHash]);
+      return result.rowCount > 0;
+    },
+
     // Jedan upit, da presek stanja i izmene koje čekaju uvek budu iz istog trenutka.
-    async readMailbox({ id, tokenHash }) {
+    async readMailbox(tokenHash) {
       const result = await pool.query(
         `select snapshot, coalesce((
            select json_agg(json_build_object('id', c.id, 'data', translate(encode(c.data, 'base64'), E'\\n', '')) order by c.seq)
-           from mailbox_changes c where c.mailbox_id = mailboxes.id
+           from mailbox_changes c where c.mailbox = mailboxes.token_hash
          ), '[]') as changes
          from mailboxes where ${openMailbox}`,
-        [id, tokenHash],
+        [tokenHash],
       );
       return result.rows[0] ?? null;
     },
 
     // Izmene se brišu tek zajedno sa presekom koji ih već sadrži, pa računar ni u jednom trenutku ne vidi stanje bez njih.
-    async saveSnapshot({ id, tokenHash, data, applied }) {
+    // Zakasneli stariji presek ne sme da pregazi noviji: vraća `false` i ništa ne menja.
+    async saveSnapshot({ tokenHash, revision, data, applied }) {
       const result = await pool.query(
         `with saved as (
-           update mailboxes set snapshot = $3, seen_at = now() where ${openMailbox} returning id
+           update mailboxes set snapshot = $2, revision = $3, seen_at = now()
+           where ${openMailbox} and revision <= $3 returning token_hash
          ), removed as (
-           delete from mailbox_changes c using saved where c.mailbox_id = saved.id and c.id = any($4::text[])
+           delete from mailbox_changes c using saved where c.mailbox = saved.token_hash and c.id = any($4::text[])
          )
-         select id from saved`,
-        [id, tokenHash, data, applied],
+         select 1 from saved`,
+        [tokenHash, data, revision, applied],
       );
       return result.rowCount > 0;
     },
 
-    /** Vraća `missing`, `full` ili `ok`. Izmena sa istom oznakom upisuje se jednom. */
-    async addChange({ id, tokenHash, changeId, data }) {
+    /** Izmena sa istom oznakom upisuje se jednom. Vraća `false` kad je sandučić pun. */
+    async addChange({ tokenHash, changeId, data }) {
       const result = await pool.query(
         `with box as (
-           select id from mailboxes where ${openMailbox}
+           select token_hash from mailboxes where ${openMailbox}
          ), state as (
-           select count(*) as waiting, coalesce(bool_or(c.id = $3), false) as known
-           from mailbox_changes c join box on c.mailbox_id = box.id
+           select count(*) as waiting, coalesce(bool_or(c.id = $2), false) as known
+           from mailbox_changes c join box on c.mailbox = box.token_hash
          ), added as (
-           insert into mailbox_changes (mailbox_id, id, data)
-           select box.id, $3, $4 from box, state where state.waiting < $5 and not state.known
-           on conflict (mailbox_id, id) do nothing
+           insert into mailbox_changes (mailbox, id, data)
+           select box.token_hash, $2, $3 from box, state where state.waiting < $4 and not state.known
+           on conflict (mailbox, id) do nothing
          )
-         select state.waiting::int as waiting, state.known from box, state`,
-        [id, tokenHash, changeId, data, MAILBOX_CHANGES],
+         select 1 from state where state.waiting < $4 or state.known`,
+        [tokenHash, changeId, data, MAILBOX_CHANGES],
       );
-      const row = result.rows[0];
-      if (!row) return 'missing';
-      return row.waiting >= MAILBOX_CHANGES && !row.known ? 'full' : 'ok';
+      return result.rowCount > 0;
     },
 
-    async deleteMailbox({ id, tokenHash }) {
-      const result = await pool.query(`delete from mailboxes where ${openMailbox} returning id`, [id, tokenHash]);
+    async deleteMailbox(tokenHash) {
+      const result = await pool.query(`delete from mailboxes where ${openMailbox} returning 1`, [tokenHash]);
       return result.rowCount > 0;
     },
 

@@ -12,12 +12,12 @@ Both sides derive the same four values with HKDF-SHA256, using an empty salt and
 
 | Name | Bytes | Who knows it |
 | --- | --- | --- |
-| `id` | 16 | phone, computer, server |
+| `id` | 16 | phone, computer |
 | `token` | 32 | phone, computer. The server stores its SHA-256 hash |
 | `snapshot-key` | 32 | phone, computer |
 | `change-key` | 32 | phone, computer |
 
-`id` and `token` are written as base64url without padding. Each computer gets its own secret, so you can disconnect one without affecting the others.
+`id` and `token` are written as base64url without padding. The token alone finds the mailbox, so no ID appears in a web address or in the host's request logs. Each computer gets its own secret, so you can disconnect one without affecting the others.
 
 ## Encrypted data
 
@@ -39,13 +39,13 @@ All of them take `Authorization: Bearer <token>`. Opening a mailbox takes the me
 
 | Route | Who | What it does |
 | --- | --- | --- |
-| `POST /v1/mailboxes` | phone | opens a mailbox from `id` and `token`, ten an hour per address |
-| `GET /v1/mailboxes/:id` | both | returns the snapshot and the waiting changes |
-| `PUT /v1/mailboxes/:id/snapshot` | phone | replaces the snapshot with `data`, up to 1 MB, and removes the changes listed in `applied` |
-| `POST /v1/mailboxes/:id/changes` | computer | adds a change from `id` and `data`, up to 16 KB. Sending the same `id` again adds nothing |
-| `DELETE /v1/mailboxes/:id` | both | deletes the mailbox and everything in it |
+| `POST /v1/mailbox` | phone | opens a mailbox from `token`, ten a day per member |
+| `GET /v1/mailbox` | both | returns the snapshot and the waiting changes |
+| `PUT /v1/mailbox/snapshot` | phone | replaces the snapshot with `data`, up to 1 MB, and removes the changes listed in `applied`. Needs a `revision` that grows with every save. An older one gets a 409 and changes nothing |
+| `POST /v1/mailbox/changes` | computer | adds a change from `id` and `data`, up to 8 KB. Sending the same `id` again adds nothing |
+| `DELETE /v1/mailbox` | both | deletes the mailbox and everything in it |
 
-A mailbox holds up to 200 waiting changes. The server deletes it 14 days after the phone last saved a snapshot, so the phone must save one now and then even when nothing changed.
+A mailbox holds up to 200 waiting changes, and the server holds up to 500 mailboxes. A mailbox stops working 14 days after the phone last opened or saved to it, and the server deletes it within an hour of that. The phone must save now and then even when nothing changed.
 
 ## What the phone must check
 
@@ -55,6 +55,12 @@ A mailbox holds up to 200 waiting changes. The server deletes it 14 days after t
 
 ## What the server can see
 
-The server sees the mailbox ID, the size in 4 KB steps, the change IDs, when the phone last saved, and the caller's IP address during a request. The database has no link between a mailbox and a person. Opening one takes a member's token, so someone who changed the server code could record that link.
+- The size of the data in 4 KB steps, the change IDs and the revision number.
+- When the phone saves, when changes arrive and how often the computer checks.
+- The IP address of each request. The hosting company can keep it in its own logs with the time and the route. The same address also calls the assistant, so those logs could tie a person's phone to mailbox use.
+
+The database has no link between a mailbox and a person. The server keeps only how many mailboxes each member opened that day, in memory. Someone who changed the server code could record more.
+
+Because of that, switching a person off stops them from opening mailboxes but doesn't close the ones they have. Those last as long as the phone keeps saving.
 
 An agent passes what it reads to the company that runs its model. Encryption doesn't cover that step.
