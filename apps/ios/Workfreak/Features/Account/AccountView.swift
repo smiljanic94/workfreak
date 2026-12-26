@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Nalog iza avatara: ista podešavanja kao pri prvom pokretanju, asistent, prekidači i podaci.
 struct AccountView: View {
-    /// Prazni otvoreni razgovor; poziva se pre brisanja baze, da kartice ne drže obrisane obroke.
+    /// Prazni otvoreni razgovor i posle zatvaranja Naloga vraća prvo pokretanje. Poziva se pre brisanja baze, da kartice ne drže obrisane obroke.
     var onErase: () -> Void = {}
 
     @Environment(\.dismiss) private var dismiss
@@ -19,6 +19,11 @@ struct AccountView: View {
     @AppStorage("today.showBurn") private var showBurn = true
 
     @State private var link = AssistantLink.current
+    /// Čita se da se red Asistent osveži i kad se promeni samo pristanak.
+    @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
+    @State private var isErasing = false
+    /// Zašto nalog na serveru nije obrisan.
+    @State private var eraseProblem: String?
     @State private var confirmDelete = false
     @State private var showMemoryInfo = false
     /// Poslednja obrisana beleška i mesto gde je bila, za jedno vraćanje.
@@ -66,6 +71,10 @@ struct AccountView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.ground.ignoresSafeArea())
+            .disabled(isErasing)
+            .overlay {
+                if isErasing { ProgressView().controlSize(.large) }
+            }
             // Stanje veze se čita iznova pri povratku sa ekrana Asistent.
             .onAppear { link = AssistantLink.current }
             .navigationTitle(L("Nalog"))
@@ -73,29 +82,46 @@ struct AccountView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Gotovo")) { dismiss() }
+                        .disabled(isErasing)
                 }
             }
-            .confirmationDialog(L("Obrisati sve obroke, treninge, navike, razgovore i beleške asistenta sa ovog telefona?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            // Dok se nalog na serveru briše, Nalog ostaje otvoren: inače se greška ne bi videla.
+            .interactiveDismissDisabled(isErasing)
+            .confirmationDialog(L("Obrisati sve što Workfreak zna o tebi?"), isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("Obriši sve podatke"), role: .destructive) {
-                    onErase()
-                    try? context.delete(model: Meal.self)
-                    try? context.delete(model: ExerciseLog.self)
-                    try? context.save()
-                    removedNote = nil
-                    AssistantMemory.shared.removeAll()
-                    HabitStore.shared.removeAll()
-                    MinimalDay.declared = false
-                    SuggestionStore.clearCache()
-                    WatchLink.shared.erase()
+                    erase()
                 }
                 Button(L("Otkaži"), role: .cancel) {}
             } message: {
-                Text(L("Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti."))
+                Text(L("Brišu se obroci, treninzi, navike, razgovori, beleške, profil, podešavanja i veza sa asistentom. Ako imaš nalog na našem serveru, briše se i on. Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti."))
             }
+            .serverProblemAlert($eraseProblem, phoneOnly: L("Obriši samo sa telefona"), retry: erase, onPhoneOnly: erasePhone)
         }
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
         .preferredColorScheme(.light)
+    }
+
+    // MARK: Brisanje
+
+    /// Prvo nalog na serveru, dok telefon ima token, pa telefon.
+    private func erase() {
+        isErasing = true
+        Task {
+            do {
+                try await FamilyServer.deleteAccount()
+                erasePhone()
+            } catch {
+                eraseProblem = error.localizedDescription
+            }
+            isErasing = false
+        }
+    }
+
+    private func erasePhone() {
+        onErase()
+        DataErase.erasePhone(context)
+        dismiss()
     }
 
     // MARK: Ti i cilj
@@ -203,12 +229,13 @@ struct AccountView: View {
     // MARK: Asistent
 
     private var assistant: some View {
-        NavigationLink {
+        let _ = linkVersion
+        return NavigationLink {
             editor(L("Asistent")) { AssistantConnectionPanel() }
         } label: {
             row(
-                symbol: link.isConnected ? "checkmark" : "sparkles",
-                tint: link.isConnected ? Theme.sage : Theme.butter,
+                symbol: link.symbol,
+                tint: link.tint(idle: Theme.butter),
                 title: L("Asistent"),
                 value: link.summary
             )
@@ -377,12 +404,26 @@ struct AccountView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(L("Obriši sve podatke"), role: .destructive) {
-                    confirmDelete = true
+                Text(L("Predlozi su procene i ne zamenjuju savet lekara. Workfreak je za osobe od 18 godina i starije."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 0) {
+                    ShareLink(L("Izvezi podatke"), item: DataExport(container: context.container), preview: SharePreview("workfreak.json"))
+                        .frame(minHeight: 44)
+                    Link(L("Politika privatnosti"), destination: LegalLink.privacy)
+                        .frame(minHeight: 44)
+                    Link(L("Uslovi korišćenja"), destination: LegalLink.terms)
+                        .frame(minHeight: 44)
+                    Button(L("Obriši sve podatke"), role: .destructive) {
+                        confirmDelete = true
+                    }
+                    .foregroundStyle(Color.red)
+                    .frame(minHeight: 44)
+                    .disabled(isErasing)
+                    .opacity(isErasing ? 0.35 : 1)
                 }
                 .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Color.red)
-                .frame(minHeight: 44)
             }
         }
     }

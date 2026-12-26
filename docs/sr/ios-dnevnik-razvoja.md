@@ -391,6 +391,16 @@ Provereno u simulatoru: predlog, upis jedne i više serija, ispravka jedne, graf
 
 Provereno za korake 26–29: 24 provere računice u privremenoj probnoj verziji (uklonjena; probni podaci su bili ograđeni na simulator), početna, kartica navike, izbor, kartica nedelje i izgled vidžeta u simulatoru, i jedan razgovor sa Claudeom koji je dodao cigarete i uključio minimalni dan. Nije provereno: stvarna obaveštenja i odgovori na njima, provera u pozadini, vidžet postavljen na ekran, leganje iz pravog Health-a, telefon.
 
+## Korak 30: pristanak, izvoz i potpuno brisanje (26. decembar 2026)
+
+- **Pristanak:** prekidač na ekranu veze, uvek isključen na početku. Bez njega nema povezivanja i `ClaudeClient` ne šalje ništa. Ko je već bio povezan vidi „Čeka tvoj pristanak“ dok ga ne uključi. Povlačenje odmah zaustavlja slanje.
+- **Brisanje:** „Obriši sve podatke“ briše nalog na serveru, pa sve na telefonu, i vraća na prvo pokretanje. Ako server ne odgovara, nudi ponovni pokušaj ili brisanje samo sa telefona. „Prekini vezu“ takođe briše nalog na serveru.
+- **Izvoz:** `workfreak.json` sa svime što aplikacija pamti, bez ključa i tokena.
+- Veze ka politici i uslovima, napomena da predlozi nisu savet lekara i da je aplikacija za 18+, i `PrivacyInfo.xcprivacy` za telefon, sat i vidžet.
+- Keychain preživi brisanje aplikacije, a pristanak ne. Posle ponovne instalacije veza zato čeka nov pristanak.
+
+Provereno u simulatoru, sa pravim serverom na računaru i lažnim Claudeom koji beleži zahteve: povezivanje, slanje pre i posle povlačenja pristanka, izvoz, brisanje sa ugašenim serverom i bez naloga (početna i vidžet posle pokazuju 0), prekid veze i nadogradnja sa stare verzije. Nije provereno: pravi telefon i brisanje sa povezanim satom.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch je na čekanju (korak 16).

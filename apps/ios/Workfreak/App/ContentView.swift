@@ -36,6 +36,8 @@ struct ContentView: View {
     @State private var health = HealthStore()
     @State private var calendar = CalendarStore()
     @AppStorage("onboarding.v2.done") private var onboardingDone = false
+    /// Korisnik je u Nalogu upravo obrisao sve podatke.
+    @State private var erased = false
     @State private var page: Page = .today
     @State private var assistant = AssistantStore()
     @State private var assistantOpen = false
@@ -283,8 +285,16 @@ struct ContentView: View {
                 onboardingDone = true
             }
         }
-        .sheet(isPresented: $showAccount) {
-            AccountView(onErase: { assistant.forget() })
+        .sheet(isPresented: $showAccount, onDismiss: {
+            // Posle brisanja svih podataka aplikacija kreće od početka.
+            guard erased else { return }
+            erased = false
+            onboardingDone = false
+        }) {
+            AccountView(onErase: {
+                assistant.forget()
+                erased = true
+            })
         }
         .sheet(isPresented: $showWeight) {
             WeightQuickSheet(current: WeightSync.current(health: health.weightLatest, measuredAt: health.weightLatestDate))
