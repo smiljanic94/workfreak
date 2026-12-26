@@ -89,13 +89,13 @@ final class HabitStore {
     static let limit = 3
     private static let key = "habits.v1"
 
-    private struct Book: Codable {
+    struct Book: Codable {
         var habits: [Habit] = []
         /// Odgovori po navici i danu: `true` je desilo se, `false` je izričito nije.
         var answers: [String: [String: Bool]] = [:]
     }
 
-    private var book = Book()
+    private(set) var book = Book()
     /// Kada je korisnik zaspao, po večeri kojoj leganje pripada; stiže iz Apple Health-a.
     var bedtimes: [Date: Date] = [:]
 

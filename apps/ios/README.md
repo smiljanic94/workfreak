@@ -27,6 +27,14 @@ Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfi
 
 Swift files placed in these folders show up in Xcode without editing the project.
 
+## Consent and data
+
+The assistant sends nothing until the person turns on the consent switch on its connection screen. `ClaudeClient` checks this before every request. If what the app sends, or who gets it, changes, raise `version` in `AssistantConsent.swift` so the app asks again.
+
+The Account screen exports everything to `workfreak.json`, without the API key and the server token. "Delete all data" first deletes the account on the server, then everything on the phone, and starts the app over. Anything new that you store has to be added to `Features/Account/UserData.swift`, for both. `UserDefaults` keys are deleted without a list, except `watch.*`, which stops the watch from sending deleted sets back.
+
+Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on the website.
+
 ## Widget
 
 The widget shows the calories and protein left for today. The app writes daily totals to the App Group `group.me.workfreak.app` and reloads the widget when they change. The first build on a device registers that group with your signing team.

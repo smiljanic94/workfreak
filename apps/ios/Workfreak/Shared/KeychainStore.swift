@@ -79,10 +79,10 @@ enum KeychainStore {
     /// Asistent ima put do Claudea: preko porodičnog servera ili sopstvenim ključem.
     static var isConnected: Bool { hasToken || hasKey }
 
-    /// Brojač promena veze. Ekrani ga čitaju, pa se predlog na početnoj napravi iznova čim se asistent poveže ili odveže.
+    /// Brojač promena veze i pristanka. Ekrani ga čitaju, pa se predlog na početnoj napravi iznova čim se asistent poveže ili odveže.
     static let changeKey = "assistant.linkVersion"
 
-    private static func noteChange() {
+    static func noteChange() {
         let defaults = UserDefaults.standard
         defaults.set(defaults.integer(forKey: changeKey) + 1, forKey: changeKey)
     }

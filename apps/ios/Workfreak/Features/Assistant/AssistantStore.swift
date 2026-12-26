@@ -96,6 +96,11 @@ enum ChatArchive {
         return items.isEmpty ? nil : (found, items)
     }
 
+    /// Svi sačuvani razgovori po danu, za izvoz podataka.
+    static func all() -> [String: [StoredChatItem]] {
+        Dictionary(uniqueKeysWithValues: days().map { (dayName.string(from: $0), load($0)) })
+    }
+
     static func prune() {
         for old in days().dropLast(keepDays) {
             if let url = file(old) {
