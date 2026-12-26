@@ -97,6 +97,11 @@ final class LiftBook {
         version += 1
     }
 
+    /// Promenjen je zapis za `day`. Današnji se ovde ne čuva, a raniji jeste, na primer kad se kartica od sinoć menja posle ponoći.
+    func changed(on day: Date) {
+        if day < self.day { invalidate() }
+    }
+
     /// Dani u kojima je vežba rađena pre datog dana, od najstarijeg.
     func sessions(_ key: String, before day: Date, in context: ModelContext) -> [LiftSession] {
         open(day)

@@ -29,9 +29,10 @@ final class ExerciseLog {
         return #Predicate { $0.day >= from }
     }
 
-    /// Zapisi od danas. Posle ponoći upit može da vrati i jučerašnje, pa ko čita proverava i sam dan.
+    /// Današnji zapisi, sa dva dana zalihe: granica ostaje ista dok prikaz živi, a promena vremenske zone
+    /// pomera početak dana unazad. Zato ko čita proverava i sam dan.
     static var today: Predicate<ExerciseLog> {
-        let from = Calendar.current.startOfDay(for: .now)
+        let from = Calendar.current.startOfDay(for: .now).addingTimeInterval(-2 * 86400)
         return #Predicate { $0.day >= from }
     }
 

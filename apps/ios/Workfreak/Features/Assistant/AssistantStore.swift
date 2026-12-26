@@ -776,6 +776,7 @@ final class AssistantStore {
                         let reps = known?.reps ?? TrainingPlan.exercise(card.exercise).repRange.lowerBound
                         log.write(log.entries.map { SetEntry(kg: clamped, reps: $0?.reps ?? reps) })
                     }
+                    LiftBook.shared.changed(on: log.day)
                 }
             case .note:
                 break
@@ -821,6 +822,7 @@ final class AssistantStore {
                 card.detailAfter = log.detail
                 log.setsDone = card.setsBefore
                 log.detail = card.detailBefore
+                LiftBook.shared.changed(on: log.day)
             }
             card.status = .deleted
             Haptics.warning()
@@ -828,6 +830,7 @@ final class AssistantStore {
             if let log = card.log, log.modelContext != nil {
                 log.setsDone = Int(card.rows.first?.amount ?? 0)
                 log.detail = card.detailAfter
+                LiftBook.shared.changed(on: log.day)
             }
             card.status = .saved
             confirm(id)
@@ -1203,6 +1206,7 @@ enum AssistantActions {
                 entry.exercise = old.0
                 entry.setsDone = old.1
                 entry.detail = old.2
+                LiftBook.shared.changed(on: entry.day)
             })
 
         case "postavi_profil":

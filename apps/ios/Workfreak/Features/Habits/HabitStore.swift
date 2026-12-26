@@ -163,7 +163,9 @@ final class HabitStore {
     private static func key(_ day: Date) -> String {
         let parts = Calendar.current.dateComponents([.year, .month, .day], from: day)
         let two = { (value: Int) in value < 10 ? "0\(value)" : "\(value)" }
-        return "\(parts.year ?? 0)-\(two(parts.month ?? 0))-\(two(parts.day ?? 0))"
+        // Godina uvek ima četiri cifre, kao u ranije sačuvanim odgovorima: po japanskom kalendaru je sada 8.
+        let year = String(parts.year ?? 0)
+        return "\(String(repeating: "0", count: max(0, 4 - year.count)))\(year)-\(two(parts.month ?? 0))-\(two(parts.day ?? 0))"
     }
 
     /// Odgovor za dan: desilo se, nije, ili još nije upisano.

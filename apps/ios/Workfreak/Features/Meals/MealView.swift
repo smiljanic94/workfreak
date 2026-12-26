@@ -32,7 +32,7 @@ struct MealView: View {
     var quick: QuickRequest?
 
     @Environment(\.modelContext) private var context
-    /// Dovoljno za današnji dan i za poslednje različite obroke, koliko god stari bili.
+    /// Poslednjih 80 obroka: dovoljno za današnji dan i za predloge za ponavljanje.
     @Query(MealView.latest) private var meals: [Meal]
 
     // Čitaju se da se stranica osveži kad se plan promeni u Nalogu.

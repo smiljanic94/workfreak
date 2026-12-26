@@ -85,6 +85,7 @@ struct ContentView: View {
 
     /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
     private var dimmed: Bool { detail != nil }
+    private var ground: Color { dimmed ? DetailDim.ground : Theme.ground }
 
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
     private func refresh() async {
@@ -135,7 +136,7 @@ struct ContentView: View {
                                 }
                             }
 
-                            TopFade(ground: dimmed ? DetailDim.ground : Theme.ground)
+                            TopFade(ground: ground)
                                 .animation(DetailDim.fade, value: dimmed)
                             // Naslov potamni sa stranicom; dodir na njega tada zatvara karticu.
                             PageHeader(page: page, dimmed: dimmed) { showAccount = true }
@@ -146,7 +147,7 @@ struct ContentView: View {
                             // Sadržaj pod njom izbledi, da crtica ne stoji preko teksta.
                             ZStack(alignment: .bottom) {
                                 LinearGradient(
-                                    colors: [Theme.ground.opacity(0), Theme.ground],
+                                    colors: [ground.opacity(0), ground],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
@@ -219,9 +220,9 @@ struct ContentView: View {
                     Group {
                         LinearGradient(
                             stops: [
-                                .init(color: Theme.ground, location: 0),
-                                .init(color: Theme.ground, location: 0.7),
-                                .init(color: Theme.ground.opacity(0), location: 1),
+                                .init(color: ground, location: 0),
+                                .init(color: ground, location: 0.7),
+                                .init(color: ground.opacity(0), location: 1),
                             ],
                             startPoint: .top,
                             endPoint: .bottom
