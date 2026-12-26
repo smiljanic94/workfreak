@@ -5,6 +5,7 @@ extension HabitMark {
         switch self {
         case .ok: return Theme.ink
         case .miss: return Theme.accent
+        case .open: return .clear
         case .none: return Theme.navIdle.opacity(0.35)
         }
     }
@@ -13,6 +14,7 @@ extension HabitMark {
         switch self {
         case .ok: return L("po dogovoru")
         case .miss: return L("preko granice")
+        case .open: return L("nije urađeno")
         case .none: return "–"
         }
     }
@@ -26,6 +28,12 @@ extension Habit {
         case .smoking, .bed: return .lilac
         case .soda: return .sage
         case .custom: return .sky
+        case .training: return .sky
+        case .walk: return .butter
+        case .stretch: return .sage
+        case .water: return .sky
+        case .greens: return .sage
+        case .prep: return .peach
         }
     }
 
@@ -39,9 +47,10 @@ struct HabitFace: View {
     var body: some View {
         let store = HabitStore.shared
         // Granica se broji nedeljno, a prekid i leganje kao niz dana.
-        let counted = !habit.isAuto && habit.limit > 0
-        // Bez podataka o snu niz se ne zna, pa ne piše nula.
-        let unknown = habit.isAuto && store.bedtimes.isEmpty
+        let counted = habit.isKeep || (!habit.isAuto && habit.limit > 0)
+        // Bez podataka iz Health-a broj se ne zna, pa ne piše nula.
+        let unknown = !store.isKnown(habit)
+        let used = counted && !unknown ? store.used(habit) : 0
 
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
@@ -49,8 +58,21 @@ struct HabitFace: View {
                     .font(.system(size: 13, weight: .semibold))
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(habit.tint))
+                    // Ispunjena nedelja: ista kvačica kao na gotovoj vežbi.
+                    .overlay(alignment: .bottomTrailing) {
+                        if habit.isKeep, !unknown, used >= habit.limit {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 7, weight: .black))
+                                .foregroundStyle(Color.white)
+                                .frame(width: 14, height: 14)
+                                .background(Circle().fill(Theme.ink))
+                                .overlay(Circle().stroke(Theme.card, lineWidth: 1.5))
+                                .offset(x: 4, y: 3)
+                                .transition(.scale.combined(with: .opacity))
+                        }
+                    }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(counted ? "\(store.used(habit)) / \(habit.limit)" : (unknown ? "–" : "\(store.streak(habit))"))
+                    Text(unknown ? "–" : (counted ? "\(used) / \(habit.limit)" : "\(store.streak(habit))"))
                         .font(.system(size: 19, weight: .heavy))
                         .monospacedDigit()
                         .contentTransition(.numericText())
@@ -62,15 +84,28 @@ struct HabitFace: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             }
-            Text(habit.name)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(1)
+            HStack(spacing: 3) {
+                Image(systemName: habit.side.symbol)
+                    .font(.system(size: 9, weight: .black))
+                Text(habit.name)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+            }
+            .foregroundStyle(Theme.muted)
+            // „Smanji“ su dani, a „održi“ polja koja se pune: 1 / 1 i 1 / 3 ne smeju da liče.
             HStack(spacing: 4) {
-                ForEach(store.thisWeek(), id: \.self) { day in
-                    Circle()
-                        .fill(store.mark(habit, on: day).color)
-                        .frame(width: 8, height: 8)
+                if habit.isKeep {
+                    ForEach(0..<habit.limit, id: \.self) { index in
+                        Capsule()
+                            .fill(index < used ? Theme.ink : Theme.navIdle.opacity(0.35))
+                            .frame(height: 8)
+                    }
+                } else {
+                    ForEach(store.thisWeek(), id: \.self) { day in
+                        Circle()
+                            .fill(store.mark(habit, on: day).color)
+                            .frame(width: 8, height: 8)
+                    }
                 }
             }
         }
@@ -80,6 +115,10 @@ struct HabitFace: View {
 
     static func spoken(_ habit: Habit) -> String {
         let store = HabitStore.shared
+        if habit.isKeep {
+            guard store.isKnown(habit) else { return L("Navika \(habit.name): još nema podataka. Prikaži detalje.") }
+            return L("Navika \(habit.name): \(store.used(habit)) od najmanje \(habit.limit) ove nedelje. Prikaži detalje.")
+        }
         if !habit.isAuto, habit.limit > 0 {
             return L("Navika \(habit.name): \(store.used(habit)) od \(habit.limit) ove nedelje. Prikaži detalje.")
         }
@@ -126,7 +165,7 @@ struct HabitCard: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(summary(days))
 
-                DetailStats(items: stats(days), boxFill: Theme.ground)
+                DetailStats(items: habit.isKeep ? store.weekStats(habit) : stats(days), boxFill: Theme.ground)
 
                 HStack(spacing: 8) {
                     Text(note)
@@ -140,6 +179,8 @@ struct HabitCard: View {
                             .foregroundStyle(Theme.muted)
                             .frame(width: 44, height: 44)
                             .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
+                    } else if habit.isKeep {
+                        done
                     } else {
                         today
                     }
@@ -156,15 +197,47 @@ struct HabitCard: View {
 
     private func dot(_ day: Date) -> some View {
         let isToday = Calendar.current.isDateInToday(day)
+        let mark = store.mark(habit, on: day)
         return Circle()
-            .fill(store.mark(habit, on: day).color)
+            .fill(mark.color)
             .frame(width: 16, height: 16)
+            .overlay {
+                if mark == .open {
+                    Circle().strokeBorder(Theme.navIdle.opacity(0.6), lineWidth: 1.5)
+                }
+            }
             .overlay {
                 if isToday {
                     Circle().strokeBorder(Theme.accent, lineWidth: 2).frame(width: 24, height: 24)
                 }
             }
             .frame(height: 24)
+    }
+
+    /// Jedno dugme: danas urađeno. Isti dodir ga i vraća.
+    private var done: some View {
+        let on = store.answer(habit.id) == true
+        return Button {
+            if on { Haptics.select() } else { Haptics.success() }
+            withAnimation(.snappy(duration: 0.2)) {
+                store.setAnswer(habit.id, on ? nil : true)
+            }
+        } label: {
+            Image(systemName: "checkmark")
+                .font(.system(size: 18, weight: .heavy))
+                .foregroundStyle(on ? Theme.card : Theme.navIdle)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(on ? Theme.ink : .clear))
+                .overlay {
+                    if !on {
+                        Circle().strokeBorder(Theme.navIdle, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L("Danas urađeno"))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     /// Odgovor za danas: levo nije, desno desilo se. Isti dodir ga i vraća.
@@ -208,6 +281,15 @@ struct HabitCard: View {
     }
 
     private var note: String {
+        if habit.isKeep {
+            guard store.isKnown(habit) else { return L("Još nema podataka.") }
+            switch store.weekState(habit) {
+            case .met: return L("Dogovor za ovu nedelju je ispunjen")
+            case .open(let need, _): return L("Još \(need)× ove nedelje")
+            case .tight(let need): return need == 1 ? L("Danas zatvara nedelju") : L("Još \(need)×, svaki dan do kraja nedelje")
+            case .lost: return store.isNew(habit) ? L("Puna nedelja kreće od ponedeljka") : L("Ponedeljak kreće od nule")
+            }
+        }
         if habit.isAuto { return L("Cilj: \(habit.rule)") }
         if store.mark(habit, on: .now) == .miss { return L("Preko granice. Od sutra po dogovoru.") }
         if habit.limit == 0 { return L("Dogovor: \(habit.rule)") }
@@ -233,7 +315,24 @@ struct HabitCard: View {
 
     private func summary(_ days: [Date]) -> String {
         let marks = days.map { store.mark(habit, on: $0) }
+        if habit.isKeep { return L("Četiri nedelje: urađeno \(marks.filter { $0 == .ok }.count) dana") }
         let good = marks.filter { $0 == .ok }.count, bad = marks.filter { $0 == .miss }.count
         return L("Četiri nedelje: \(good) dana po dogovoru, \(bad) preko granice")
+    }
+}
+
+extension HabitStore {
+    /// Tri broja za naviku koja se održava: tekuća nedelja, niz nedelja i ispunjene od poslednje četiri.
+    func weekStats(_ habit: Habit) -> [DetailStat] {
+        let known = isKnown(habit)
+        let four = weeks(habit)
+        let run = streak(habit)
+        // Health se čita četiri nedelje unazad, pa duži niz piše sa plusom.
+        let row = habit.isAuto && run >= 4 ? "4+" : "\(run)"
+        return [
+            DetailStat(label: L("Ove nedelje"), value: known ? "\(used(habit)) / \(habit.limit)" : "–"),
+            DetailStat(label: L("Ned. zaredom"), value: known ? row : "–"),
+            DetailStat(label: L("Ispunjeno"), value: known && four.of > 0 ? "\(four.met) / \(four.of)" : "–"),
+        ]
     }
 }

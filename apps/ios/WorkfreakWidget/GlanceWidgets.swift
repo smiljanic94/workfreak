@@ -56,7 +56,7 @@ struct HabitsProvider: TimelineProvider {
         let day = Calendar.current.date(byAdding: .day, value: 3, to: week) ?? week
         return HabitGlance(week: week.timeIntervalSince1970, day: day.timeIntervalSince1970, rows: [
             .init(id: "1", name: L("Alkohol"), symbol: "wineglass", tint: .butter, limit: 1, start: 0, happened: [], answer: nil),
-            .init(id: "2", name: L("Slatkiši"), symbol: "birthday.cake", tint: .peach, limit: 2, start: 0, happened: [1], answer: false),
+            .init(id: "2", name: L("Istezanje"), symbol: "figure.flexibility", tint: .sage, limit: 3, start: 0, happened: [0, 3], answer: true, keep: true),
             .init(id: "3", name: L("Leganje"), symbol: "bed.double", tint: .lilac, limit: 0, start: 0, happened: [], answer: nil,
                   auto: .init(marks: [.ok, .miss, .ok, .none, .none, .none, .none], text: "23:20")),
         ])
@@ -135,14 +135,35 @@ struct HabitWidgetRow: View {
                 .frame(width: 28, height: 28)
                 .background(Plate(shape: Circle(), color: row.tint.color))
                 .accessibilityLabel(row.name)
-            HStack(spacing: 0) {
-                ForEach(Array(marks.enumerated()), id: \.offset) { index, mark in
-                    if index > 0 { Spacer(minLength: 0) }
-                    MarkDot(mark: mark).frame(width: 6, height: 6)
+            if row.keep == true {
+                // Navika koja se održava: polja koja se pune do dogovora.
+                HStack(spacing: 3) {
+                    ForEach(0..<max(1, row.limit), id: \.self) { index in
+                        if index < row.used ?? 0 {
+                            Capsule().fill(Theme.ink).frame(height: 6)
+                        } else {
+                            Plate(shape: Capsule(), color: Theme.navIdle.opacity(0.4)).frame(height: 6)
+                        }
+                    }
                 }
+                .accessibilityHidden(true)
+            } else {
+                HStack(spacing: 0) {
+                    ForEach(Array(marks.enumerated()), id: \.offset) { index, mark in
+                        if index > 0 { Spacer(minLength: 0) }
+                        MarkDot(mark: mark).frame(width: 6, height: 6)
+                    }
+                }
+                .accessibilityHidden(true)
             }
-            .accessibilityHidden(true)
-            if let auto = row.auto {
+            if row.keep == true, row.auto != nil {
+                Text(row.used.map { "\($0) / \(row.limit)" } ?? "–")
+                    .font(.system(size: 12, weight: .heavy))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .frame(width: 36)
+            } else if let auto = row.auto {
                 Text(auto.text)
                     .font(.system(size: 12, weight: .heavy))
                     .monospacedDigit()
@@ -170,7 +191,7 @@ struct MarkDot: View {
             } else {
                 Circle().strokeBorder(Color.white, lineWidth: 1.5)
             }
-        case .none: Plate(shape: Circle(), color: Theme.navIdle.opacity(0.4))
+        case .none, .open: Plate(shape: Circle(), color: Theme.navIdle.opacity(0.4))
         }
     }
 }
@@ -183,6 +204,8 @@ struct HabitAnswerButton: View {
     @Environment(\.widgetRenderingMode) private var mode
 
     private var next: Bool? {
+        // Navika koja se održava ima samo „urađeno“: nije urađena dok se ne uradi.
+        if row.keep == true { return row.answer == true ? nil : true }
         switch row.answer {
         case nil: return false
         case false?: return true
@@ -191,6 +214,9 @@ struct HabitAnswerButton: View {
     }
 
     private var spoken: String {
+        if row.keep == true {
+            return (row.answer == true ? L("\(row.name): danas urađeno") : L("\(row.name): danas još nije")) + ", \(row.used ?? 0) / \(row.limit)"
+        }
         switch row.answer {
         case nil: return L("\(row.name): za danas još nije upisano")
         case false?: return L("\(row.name): danas nije")
@@ -200,11 +226,11 @@ struct HabitAnswerButton: View {
 
     var body: some View {
         Button(intent: HabitTapIntent(habit: row.id, answer: next)) {
-            Image(systemName: row.answer == true ? row.symbol : "checkmark")
+            Image(systemName: row.answer == true && row.keep != true ? row.symbol : "checkmark")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(row.answer == nil ? Theme.navIdle : row.answer == false ? Color.white : Theme.ink)
+                .foregroundStyle(isEmpty ? Theme.navIdle : isDark ? Color.white : Theme.ink)
                 // Bez boja prazan odgovor mora da bude bleđi od datog.
-                .opacity(row.answer == nil && mode != .fullColor ? 0.4 : 1)
+                .opacity(isEmpty && mode != .fullColor ? 0.4 : 1)
                 .frame(width: 36, height: 36)
                 .background { plate }
                 .contentShape(Circle())
@@ -216,14 +242,17 @@ struct HabitAnswerButton: View {
         .accessibilityHint(L("Dodir menja odgovor."))
     }
 
+    private var isEmpty: Bool { row.answer == nil || (row.keep == true && row.answer == false) }
+    /// Tamnoplavo dugme sa kvačicom je dobar dan: „nije“ kod navike koja se smanjuje, „urađeno“ kod one koja se održava.
+    private var isDark: Bool { row.keep == true ? row.answer == true : row.answer == false }
+
     @ViewBuilder
     private var plate: some View {
-        switch row.answer {
-        case nil:
+        if isEmpty {
             Circle().strokeBorder(Theme.navIdle, style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 3]))
-        case false?:
+        } else if isDark {
             Plate(shape: Circle(), color: Theme.ink)
-        case true?:
+        } else {
             if over {
                 Plate(shape: Circle(), color: Theme.accent)
             } else {

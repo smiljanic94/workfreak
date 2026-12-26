@@ -47,6 +47,8 @@ enum HabitMark: String, Codable {
     case ok
     /// Preko granice.
     case miss
+    /// Navika koja se održava, a tog dana nije urađena. Nije promašaj: gleda se cela nedelja.
+    case open
     /// Još se ne zna: dan je u toku, u budućnosti, pre početka ili bez podatka.
     case none
 }
@@ -73,7 +75,7 @@ struct HabitGlance: Codable, Equatable {
         var name: String
         var symbol: String
         var tint: HabitTint
-        /// Koliko puta nedeljno sme da se desi.
+        /// Koliko puta nedeljno sme da se desi, a kod navike koja se održava koliko puta treba.
         var limit: Int
         /// Početak praćenja, u sekundama od 1970.
         var start: Double
@@ -83,6 +85,14 @@ struct HabitGlance: Codable, Equatable {
         var answer: Bool?
         /// Leganje se prati samo iz Apple Health-a: gotove oznake i sinoćno vreme. Kod ostalih je `nil`.
         var auto: Auto?
+        /// Navika koja se održava: broji se do dogovora, a ne do granice.
+        var keep: Bool?
+        /// Koliko je puta urađeno ove nedelje kad to broji Apple Health; `nil` kad se ne zna.
+        var counted: Int?
+
+        /// Koliko je puta urađeno ove nedelje.
+        var used: Int? { auto == nil ? happened.count : counted }
+        var isMet: Bool { keep == true && (used ?? 0) >= limit }
     }
 
     struct Auto: Codable, Equatable {
@@ -124,6 +134,7 @@ struct HabitGlance: Codable, Equatable {
             next.rows[index].auto?.text = "–"
             if week != self.week {
                 next.rows[index].happened = []
+                if next.rows[index].counted != nil { next.rows[index].counted = 0 }
                 next.rows[index].auto?.marks = Array(repeating: .none, count: 7)
             }
         }
@@ -137,12 +148,13 @@ struct HabitGlance: Codable, Equatable {
         return (0..<7).map { index in
             guard index <= today else { return .none }
             if row.happened.contains(index) {
-                return row.happened.filter { $0 <= index }.count <= row.limit ? .ok : .miss
+                return row.keep == true || row.happened.filter { $0 <= index }.count <= row.limit ? .ok : .miss
             }
             let date = Calendar.current.date(byAdding: .day, value: index, to: first) ?? first
             if date.timeIntervalSince1970 < row.start { return .none }
             // Današnji dan bez odgovora još traje.
-            return index == today && row.answer == nil ? .none : .ok
+            if index == today, row.answer == nil || row.keep == true { return .none }
+            return row.keep == true ? .open : .ok
         }
     }
 
