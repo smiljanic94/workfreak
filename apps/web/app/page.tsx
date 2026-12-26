@@ -6,6 +6,7 @@ import { Download } from "./components/Download";
 import { Icon, type IconName } from "./components/Icon";
 import { appStoreUrl, sourceUrl } from "./components/links";
 import { MealDemo } from "./components/MealDemo";
+import { NotesDemo } from "./components/NotesDemo";
 import { serverUrl } from "./components/serverUrl";
 import { SignupForm } from "./components/SignupForm";
 import { SiteHeader } from "./components/SiteHeader";
@@ -15,7 +16,11 @@ import { TrainingDemo } from "./components/TrainingDemo";
 const facts: { icon: IconName; title: string; text: string }[] = [
   { icon: "phone", title: "Za iPhone", text: "iOS 17 i noviji" },
   { icon: "heart", title: "Apple Health", text: "samo čita, ništa ne upisuje" },
-  { icon: "lock", title: "Bez naloga", text: "samo asistent traži pozivni kod" },
+  {
+    icon: "lock",
+    title: "Bez naloga",
+    text: "samo asistent traži pozivni kod",
+  },
   { icon: "code", title: "Open source", text: "besplatno za sve" },
 ];
 
@@ -35,7 +40,8 @@ const privacy: { icon: IconName; title: string; items: string[] }[] = [
     items: [
       "Tvoje poruke, obroci i treninzi",
       "Težina, kalorije, san, koraci i puls kao brojevi",
-      "Zauzeti sati i slika tanjira bez lokacije",
+      "Beleške koje sačuvaš o sebi",
+      "Zauzeti i slobodni sati, slika tanjira bez lokacije",
     ],
   },
   {
@@ -167,8 +173,8 @@ export default function Home() {
               <h2>Vidi gde trening staje između sastanaka.</h2>
               <p className="lead">
                 Aplikacija čita kalendar sa telefona i pokazuje slobodne termine
-                do 23:00. Asistent dobija samo zauzete sate, bez naziva
-                sastanaka.
+                do 23:00. Asistent dobija samo zauzete i slobodne sate, bez
+                naziva sastanaka.
               </p>
             </div>
             <DayTimeline />
@@ -188,6 +194,28 @@ export default function Home() {
               </p>
             </div>
             <ChatDemo />
+          </div>
+        </section>
+
+        <section id="beleske" className="under">
+          <div className="wrap split">
+            <div className="copy">
+              <h2>Jednom kažeš da ne jedeš ribu.</h2>
+              <p className="lead">
+                Kad pomeneš naviku, povredu ili hranu koju ne jedeš, asistent
+                ponudi da to zapamti. Beleška nastaje samo kad je potvrdiš ili
+                zatražiš.
+              </p>
+              <p className="lead">
+                Posle toga beleške poštuje u svakom predlogu. Ako treniraš
+                ujutru, a jutro prođe bez treninga, predloži sledeći slobodan
+                termin.
+              </p>
+              <p className="lead">
+                Sve beleške vidiš na jednom mestu i brišeš dodirom.
+              </p>
+            </div>
+            <NotesDemo />
           </div>
         </section>
 

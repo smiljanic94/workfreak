@@ -10,6 +10,7 @@
   --sky: #d3e4ee;
   --sage: #dce7cc;
   --butter: #f4e7b4;
+  --lilac: #e7d9ee;
   --accent: #f0894a;
   --deep: #050f35;
   --tile: #172e76;
@@ -1442,6 +1443,107 @@ small {
   color: #e3e7f4;
 }
 
+/* Šta asistent zna */
+#beleske {
+  padding-bottom: var(--gap);
+}
+
+#beleske .chat-log {
+  min-height: 0;
+}
+
+.offer {
+  background: var(--lilac);
+}
+
+.offer[data-state="draft"] {
+  background: var(--peach-soft);
+  outline: 1.5px dashed var(--accent);
+  outline-offset: -1.5px;
+}
+
+.offer[data-state="draft"] button {
+  background: var(--ink);
+  color: #fff;
+}
+
+.offer[data-state="deleted"] {
+  background: var(--tile);
+  color: #fff;
+}
+
+.offer[data-state="deleted"] small {
+  color: var(--on-dark);
+}
+
+.offer[data-state="deleted"] strong {
+  text-decoration: line-through;
+}
+
+.offer[data-state="deleted"] button {
+  color: var(--ink);
+}
+
+.known {
+  background: #fff;
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.known-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.known-head .round {
+  margin-left: auto;
+}
+
+.known-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.known-count {
+  min-width: 28px;
+  padding: 2px 8px;
+  border-radius: 14px;
+  background: var(--ground);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Visina za dva reda, da kartica ne skače kad se beleška doda ili obriše. */
+.known ul {
+  min-height: 96px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+}
+
+.known li button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 22px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -1619,6 +1721,10 @@ small {
 }
 
 @media (max-width: 519px) {
+  .known ul {
+    min-height: 148px;
+  }
+
   .chips {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1685,6 +1791,15 @@ small {
   .split {
     grid-template-columns: 1fr 1.1fr;
     gap: clamp(48px, 7vw, 104px);
+  }
+
+  /* Primer je levo, da dva razgovora ne stoje jedan ispod drugog. */
+  #beleske .split {
+    grid-template-columns: 1.1fr 1fr;
+  }
+
+  #beleske .chat {
+    order: -1;
   }
 
   .section-head {
