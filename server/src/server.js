@@ -139,7 +139,11 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     const recent = (who) => (times.get(who) ?? []).filter((time) => now() - time < period);
     return {
       blocked: (who) => recent(who).length >= 10,
-      note: (who) => times.set(who, [...recent(who), now()]),
+      note(who) {
+        times.set(who, [...recent(who), now()]);
+        // Adresa ne ostaje u memoriji kad joj istekne rok.
+        setTimeout(() => recent(who).length === 0 && times.delete(who), period + 1000).unref();
+      },
     };
   }
   // Kod kodova se broje samo pogrešni, a kod prijava za poziv svi pokušaji.
@@ -195,12 +199,24 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     send(response, 200, { ok: true });
   }
 
-  async function requireMember(request) {
+  async function memberFromToken(request) {
     const token = bearer(request);
     const member = token ? await store.memberByToken(sha256(token)) : null;
     if (!member) {
       throw new HttpError(401, 'authentication_error', 'Pristup nije odobren. Unesi pozivni kod ponovo.');
     }
+    return member;
+  }
+
+  // I isključen član sme da obriše svoje podatke.
+  async function deleteOwnAccount(request, response) {
+    const member = await memberFromToken(request);
+    await store.deleteMember(member.id);
+    send(response, 200, { deleted: true });
+  }
+
+  async function requireMember(request) {
+    const member = await memberFromToken(request);
     if (!member.active) {
       throw new HttpError(403, 'permission_error', 'Pristup je isključen. Javi se onome ko ti je dao kod.');
     }
@@ -393,6 +409,13 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
       send(response, 200, { id: Number(signup[1]), deleted: true });
       return;
     }
+    const removed = path.match(/^\/admin\/members\/(\d+)$/);
+    if (request.method === 'DELETE' && removed) {
+      const found = await store.deleteMember(Number(removed[1]));
+      if (!found) throw new HttpError(404, 'not_found_error', 'Nema člana sa tim brojem.');
+      send(response, 200, { id: Number(removed[1]), deleted: true });
+      return;
+    }
     const toggle = path.match(/^\/admin\/members\/(\d+)\/(disable|enable)$/);
     if (request.method === 'POST' && toggle) {
       const found = await store.setActive(Number(toggle[1]), toggle[2] === 'enable');
@@ -417,6 +440,8 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
         await joinWaitlist(request, response);
       } else if (request.method === 'POST' && path === '/v1/messages') {
         await messages(request, response);
+      } else if (request.method === 'DELETE' && path === '/v1/member') {
+        await deleteOwnAccount(request, response);
       } else if (path === '/v1/mailbox' || path.startsWith('/v1/mailbox/')) {
         await mailbox(request, response, `${request.method} ${path}`);
       } else if (path.startsWith('/admin/')) {

@@ -6,7 +6,16 @@ export type Lang = (typeof langs)[number];
 export const isLang = (value: string): value is Lang =>
   (langs as readonly string[]).includes(value);
 
-export const langPath = (lang: Lang) => (lang === "sr" ? "/" : `/${lang}`);
+/** Strane sajta, bez jezika. Prazna je početna. */
+export const pages = ["", "privacy", "terms"] as const;
+
+export type Page = (typeof pages)[number];
+
+export const isPage = (value: string): value is Page =>
+  (pages as readonly string[]).includes(value);
+
+export const langPath = (lang: Lang, page: Page = "") =>
+  "/" + [lang === "sr" ? "" : lang, page].filter(Boolean).join("/");
 
 /** Kolačić sa jezikom koji je posetilac sam izabrao. Ima prednost nad jezikom pregledača. */
 export const langCookie = "lang";
