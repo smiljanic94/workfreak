@@ -4,7 +4,7 @@ import WidgetKit
 
 /// Nevidljivi pratilac: kad se promeni unos, cilj ili jezik, vidžet dobija nove zbirove.
 struct WidgetSync: View {
-    @Query private var meals: [Meal]
+    @Query(filter: Meal.recent) private var meals: [Meal]
     @AppStorage("plan.kcal") private var goal = 2300
     @AppStorage("plan.protein") private var proteinGoal = 200
     @Environment(\.scenePhase) private var phase

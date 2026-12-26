@@ -190,6 +190,7 @@ struct Pager<Content: View>: View {
                         .frame(width: width)
                         .allowsHitTesting(item == page)
                         .accessibilityHidden(item != page)
+                        .environment(\.pageVisible, item == page || dragging)
                 }
             }
             .scrollDisabled(dragging)

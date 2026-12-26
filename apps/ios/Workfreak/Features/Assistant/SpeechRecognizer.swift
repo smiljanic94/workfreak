@@ -34,7 +34,8 @@ final class SpeechRecognizer {
         }
         return recognizerReady
     }
-    private let engine = AVAudioEngine()
+    /// Pravi se tek kad se mikrofon prvi put uključi: samo otvaranje razgovora ne sme da čeka zvuk.
+    @ObservationIgnored private lazy var engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     /// Broj slušanja. Prekinuto slušanje javi se još jednom sa zakašnjenjem, pa se po ovome zna da nije od sadašnjeg.

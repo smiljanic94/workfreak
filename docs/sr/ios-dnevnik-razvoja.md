@@ -401,6 +401,40 @@ Provereno za korake 26–29: 24 provere računice u privremenoj probnoj verziji 
 
 Provereno u simulatoru, sa pravim serverom na računaru i lažnim Claudeom koji beleži zahteve: povezivanje, slanje pre i posle povlačenja pristanka, izvoz, brisanje sa ugašenim serverom i bez naloga (početna i vidžet posle pokazuju 0), prekid veze i nadogradnja sa stare verzije. Nije provereno: pravi telefon i brisanje sa povezanim satom.
 
+## Korak 31: brzina sa godinom podataka (26. decembar 2026)
+
+Mereno u simulatoru, probna (Debug) verzija, zasebna baza sa 1.460 obroka, 1.196 zapisa vežbi i tri navike; koliko dugo glavna nit ne odgovara posle jedne izmene (sredina od 12):
+
+| Izmena | Pre, mesec | Pre, godina | Posle, godina |
+| --- | --- | --- | --- |
+| Upis serije | 168 ms | 1.316 ms | 56–61 ms |
+| Odgovor na naviku | 109 ms | 693 ms | 37–40 ms |
+| Upis obroka | 44 ms | 184 ms | 43 ms |
+
+- **Uzrok:** pet prikaza je pri svakom upisu ponovo učitavalo celu istoriju, a Trening je za svaki red više puta prolazio kroz nju.
+- **Upiti:** početna, asistent i pratioci čitaju poslednjih pet nedelja (`Meal.recent`, `ExerciseLog.recent`), Trening samo današnje zapise, a Obrok poslednjih 80 obroka.
+- **Ranije kilaže:** `LiftBook` ih čita iz baze jednom po vežbi. Ko promeni zapis nekog **ranijeg** dana mora da pozove `LiftBook.shared.invalidate()`; to rade prijem sa sata i brisanje svih podataka.
+- **Navike:** niz se pamti dok se ne promeni navika, odgovor ili dan.
+- **Baterija:** figure stoje dok stranica Trening nije na ekranu (`pageVisible`); u mirovanju na početnoj procesor je pao sa oko 8–10% na 3%.
+- **Asistent:** audio se pravi tek kad se uključi mikrofon; prvo otvaranje razgovora 189 → 125 ms, svako sledeće oko 48 ms.
+
+Stabilnost: oko 70 uzastopnih radnji (listanje, kartice, upis serija, otvaranje i zatvaranje asistenta, poruka) bez pada; memorija 50–57 MB. Od dodira ikone do prvog ekrana oko 1,5 s, a uvodni znak je zatim stajao 1,4 s (skraćeno u koraku 32). Nova računica daje isto što i stara: 36 od 36 provera. Probni kod je uklonjen. Nije mereno: telefon, mikrofon, kamera, Apple Health.
+
+## Korak 32: kraći uvodni ekran (26. decembar 2026)
+
+- Uvodni ekran stoji 0,5 s umesto 1,4 s, pa se za 0,35 s skloni; stranica ispod prima dodir čim krene da se sklanja.
+- Umesto širenja prstena i tri tačke: svetlost jednom opiše tanak krug oko znaka, sa toplim vrhom, repom koji bledi i blagim oreolom. Crta je Core Animation, pa teče i dok se aplikacija podiže.
+- Ime i slogan se vide samo pri prvom pokretanju. Sa uključenim „Reduce Motion“ ostaje samo znak.
+
+Provereno u simulatoru na usporenoj verziji (ulaz, krug, izlaz) i pokretanjem prave. Nije gledano: prvo pokretanje sa imenom u aplikaciji, telefon.
+
+## Korak 33: zatamnjena pozadina iza kartica (26. decembar 2026)
+
+- Dok je otvorena kartica sa detaljima, zatamni se sve iza nje: stranica, vrh ekrana, naslov i donji meni, jednako 40%. Boja je neutralno crna, kao senka; teget sloj (prva verzija) je celu stranicu bojio u plavo i odbačen je.
+- Jačina i prelaz su na jednom mestu (`DetailDim`), jer se crta iz dva dela i između njih ne sme da se vidi šav. Dodir na naslov dok je kartica otvorena zatvara karticu; donji meni i dalje menja stranicu.
+
+Provereno u simulatoru na karticama težine, unosa, navike i predloga, zatvaranje dodirom sa strane i prelazak na drugu stranicu. Nije gledano na telefonu.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch je na čekanju (korak 16).

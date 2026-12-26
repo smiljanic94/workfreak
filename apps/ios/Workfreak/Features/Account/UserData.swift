@@ -22,6 +22,7 @@ enum DataErase {
         ((try? context.fetch(FetchDescriptor<Meal>())) ?? []).forEach(context.delete)
         ((try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []).forEach(context.delete)
         try? context.save()
+        LiftBook.shared.invalidate()
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()

@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Jedan dan u kom je vežba rađena sa poznatom kilažom.
@@ -75,6 +76,63 @@ enum Lifts {
         guard reps != 0 else { return (L("ista kilaža · \(time)"), false) }
         let unit = item.repUnit.isEmpty ? L("pon.") : item.repUnit
         return ("\(sign(Double(reps)))\(abs(reps)) \(unit) · \(time)", reps > 0)
+    }
+}
+
+/// Ranije kilaže po vežbi. Prošli dani se ne menjaju dok se trenira, pa se svaka vežba čita iz baze jednom,
+/// a ne pri svakom dodiru. Ko promeni zapis nekog ranijeg dana mora da pozove `invalidate()`.
+@Observable
+final class LiftBook {
+    static let shared = LiftBook()
+
+    /// Prikaz koji čita knjigu osveži se kad se ona isprazni.
+    private var version = 0
+    @ObservationIgnored private var day = Date.distantPast
+    @ObservationIgnored private var sessions: [String: [LiftSession]] = [:]
+    @ObservationIgnored private var lastDays: [String: Date?] = [:]
+
+    func invalidate() {
+        sessions = [:]
+        lastDays = [:]
+        version += 1
+    }
+
+    /// Promenjen je zapis za `day`. Današnji se ovde ne čuva, a raniji jeste, na primer kad se kartica od sinoć menja posle ponoći.
+    func changed(on day: Date) {
+        if day < self.day { invalidate() }
+    }
+
+    /// Dani u kojima je vežba rađena pre datog dana, od najstarijeg.
+    func sessions(_ key: String, before day: Date, in context: ModelContext) -> [LiftSession] {
+        open(day)
+        if let known = sessions[key] { return known }
+        let rows = (try? context.fetch(FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.exercise == key && $0.day < day && $0.setsDone > 0 }))) ?? []
+        let result = Lifts.sessions(key, logs: rows)
+        sessions[key] = result
+        return result
+    }
+
+    /// Kad je taj tip treninga poslednji put rađen pre datog dana.
+    func lastDay(of type: String, before day: Date, in context: ModelContext) -> Date? {
+        open(day)
+        if let known = lastDays[type] { return known }
+        var descriptor = FetchDescriptor<ExerciseLog>(
+            predicate: #Predicate { $0.type == type && $0.day < day && $0.setsDone > 0 },
+            sortBy: [SortDescriptor(\.day, order: .reverse)]
+        )
+        descriptor.fetchLimit = 1
+        let result = (try? context.fetch(descriptor))?.first?.day
+        lastDays[type] = .some(result)
+        return result
+    }
+
+    /// Novi dan: jučerašnji trening postaje „prošli put“.
+    private func open(_ day: Date) {
+        _ = version
+        guard day != self.day else { return }
+        self.day = day
+        sessions = [:]
+        lastDays = [:]
     }
 }
 

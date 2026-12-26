@@ -163,6 +163,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
             }
         }
         try? context.save()
+        // Trening od sinoć menja ono što važi kao „prošli put“.
+        LiftBook.shared.invalidate()
         guard incoming.isToday else { return }
         // Stranica Trening prati isti tip koji je izabran na satu.
         defaults.set(plan.key, forKey: "training.type")
@@ -222,7 +224,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
 /// Nevidljivi pratilac: javlja satu svaku promenu današnjeg treninga, sa koje god stranice da je nastala
 /// (stranica Trening, brza radnja, asistent).
 struct WatchSync: View {
-    @Query private var logs: [ExerciseLog]
+    @Query(filter: ExerciseLog.today) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
     @Environment(\.scenePhase) private var phase
 

@@ -32,7 +32,8 @@ struct MealView: View {
     var quick: QuickRequest?
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
+    /// Poslednjih 80 obroka: dovoljno za današnji dan i za predloge za ponavljanje.
+    @Query(MealView.latest) private var meals: [Meal]
 
     // Čitaju se da se stranica osveži kad se plan promeni u Nalogu.
     @AppStorage("plan.kcal") private var planKcal = 2300
@@ -46,6 +47,12 @@ struct MealView: View {
     @State private var cameraMissing = false
     @State private var deleted: DeletedMeal?
     @Environment(SwipeLock.self) private var swipeLock
+
+    static var latest: FetchDescriptor<Meal> {
+        var descriptor = FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.date, order: .reverse)])
+        descriptor.fetchLimit = 80
+        return descriptor
+    }
 
     private var today: [Meal] { meals.eatenToday }
 

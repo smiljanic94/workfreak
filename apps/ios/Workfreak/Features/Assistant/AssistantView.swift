@@ -16,8 +16,8 @@ struct AssistantView: View {
     var onClose: () -> Void
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
-    @Query(sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
+    @Query(filter: Meal.recent, sort: \Meal.date, order: .reverse) private var meals: [Meal]
+    @Query(filter: ExerciseLog.recent, sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
 
     @State private var speech = SpeechRecognizer()
     @State private var draft = ""
@@ -849,7 +849,7 @@ struct AssistantView: View {
 
     private func deliver(text: String, image: UIImage?) {
         // Stanje aplikacije se čita u trenutku slanja, pa i poruka iz reda nosi sveže brojeve.
-        let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, busy: calendar.busyLine, minimal: MinimalDay.line(MinimalDay.reason(sleep: health.today(.sleep), busyMinutes: calendar.busyMinutes)))
+        let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, context: context, busy: calendar.busyLine, minimal: MinimalDay.line(MinimalDay.reason(sleep: health.today(.sleep), busyMinutes: calendar.busyMinutes)))
         Task {
             await store.send(text: text, image: image, snapshot: snapshot, context: context, navigate: navigate)
         }

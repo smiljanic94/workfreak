@@ -22,13 +22,27 @@ enum HomeDetail: Hashable {
     }
 }
 
+/// Zatamnjenje pozadine dok je otvorena kartica sa detaljima. Crta se iz dva dela (stranica ovde, vrh ekrana u ljusci),
+/// pa oba uzimaju istu jačinu i isti prelaz, da se između njih ne vidi šav.
+enum DetailDim {
+    /// Neutralno crna, kao senka: teget bi celu stranicu obojio u plavo.
+    static let level = 0.4
+    static let color = Color.black.opacity(level)
+    /// Isto zatamnjenje za delove koji se ne pokrivaju nego menjaju sami (donja traka i podloga ispod nje).
+    static let shade = Color(white: 1 - level)
+    static let fade = Animation.easeOut(duration: 0.28)
+    /// Podloga stranice kad je zatamnjena.
+    static let ground = Color(hex: 0x918F8C)
+}
+
 /// Ekran Danas: gornja kartica, kockice i predlog. Sve što se dodirne poraste u karticu sa detaljima, iznad stranice.
 /// Potrošnja i telo stižu iz Apple Health-a, a unos sa stranice Obrok.
 struct TodayView: View {
     let health: HealthStore
     let calendar: CalendarStore
-    @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
-    @Query private var logs: [ExerciseLog]
+    @Query(filter: Meal.recent, sort: \Meal.date, order: .reverse) private var meals: [Meal]
+    @Query(filter: ExerciseLog.recent) private var logs: [ExerciseLog]
+    @Environment(\.modelContext) private var context
     @State private var suggestions = SuggestionStore()
     /// Šta je otvoreno. Ljuska ga zatvara kad se promeni stranica ili otvori asistent.
     @Binding var detail: HomeDetail?
@@ -87,6 +101,21 @@ struct TodayView: View {
             .scrollDisabled(shown != nil)
             .underFloatingHeader()
             .refreshable { await health.load() }
+
+            DetailDim.color.opacity(detail == nil ? 0 : 1)
+                .ignoresSafeArea()
+                .animation(DetailDim.fade, value: detail == nil)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            if shown != nil {
+                // Prima dodir i dok se kartica vraća, da se ispod nje ne otvori druga.
+                Color.clear
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { detail = nil }
+                    .accessibilityLabel(L("Zatvori detalje"))
+                    .accessibilityAddTraits(.isButton)
+            }
 
             detailLayer
         }
@@ -253,13 +282,6 @@ struct TodayView: View {
                 let same = item == .intake || item == .suggestion
                 let sourceRadius: CGFloat = item == .intake || item == .suggestion ? 28 : 22
                 let radius: CGFloat = open ? 30 : sourceRadius
-
-                Theme.ink.opacity(open ? 0.3 : 0)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { detail = nil }
-                    .accessibilityLabel(L("Zatvori detalje"))
-                    .accessibilityAddTraits(.isButton)
 
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -738,7 +760,7 @@ struct TodayView: View {
     }
 
     private var snapshot: String {
-        AssistantContext.snapshot(health: health, meals: meals, logs: logs, busy: calendar.busyLine, minimal: MinimalDay.line(minimalReason))
+        AssistantContext.snapshot(health: health, meals: meals, logs: logs, context: context, busy: calendar.busyLine, minimal: MinimalDay.line(minimalReason))
     }
 
     /// Opšta pravila za ovaj trenutak, sastavljena na telefonu. Prvo se vidi dok Claudeov predlog ne stigne.

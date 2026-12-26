@@ -191,7 +191,7 @@ enum Reminders {
         let calendar = CalendarStore()
         await calendar.load(askIfNeeded: false)
         // I serije upisane u aplikaciji su trening.
-        let logs = (try? container.mainContext.fetch(FetchDescriptor<ExerciseLog>())) ?? []
+        let logs = (try? container.mainContext.fetch(FetchDescriptor(predicate: ExerciseLog.recent))) ?? []
         let logged = Set(logs.filter { $0.setsDone > 0 }.map(\.day))
         let facts = TrainingFacts(
             now: .now,
@@ -277,7 +277,7 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
 
 /// Nevidljivi pratilac: kad se promeni nešto od čega podsetnici zavise, raspored se pravi iznova.
 struct ReminderSync: View {
-    @Query private var meals: [Meal]
+    @Query(filter: Meal.recent) private var meals: [Meal]
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
