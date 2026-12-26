@@ -26,9 +26,9 @@ struct ScheduleView: View {
 
     private var frame: some View {
         HStack(spacing: 6) {
-            anchor(symbol: "sunrise", title: "Ustajanje", value: "08:00–09:30", tint: Theme.butter)
-            anchor(symbol: "dumbbell", title: "Trening", value: "pre posla", tint: Theme.sage)
-            anchor(symbol: "moon", title: "Ekrani", value: "do 23:00", tint: Theme.lilac)
+            anchor(symbol: "sunrise", title: L("Ustajanje"), value: "08:00–09:30", tint: Theme.butter)
+            anchor(symbol: "dumbbell", title: L("Trening"), value: L("pre posla"), tint: Theme.sage)
+            anchor(symbol: "moon", title: L("Ekrani"), value: L("do 23:00"), tint: Theme.lilac)
         }
     }
 
@@ -36,6 +36,8 @@ struct ScheduleView: View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
+                // Ikone nisu iste visine; stalna visina drži sve tri pločice jednakim.
+                .frame(height: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(size: 12, weight: .semibold))
@@ -43,7 +45,7 @@ struct ScheduleView: View {
                 Text(value)
                     .font(.system(size: 14, weight: .heavy))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(12)
@@ -56,17 +58,17 @@ struct ScheduleView: View {
 
     @ViewBuilder
     private var eventsSection: some View {
-        sectionTitle("Danas u kalendaru")
+        sectionTitle(L("Danas u kalendaru"))
         switch calendar.status {
         case .unknown:
             VStack(alignment: .leading, spacing: 10) {
-                Text("Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka.")
+                Text(L("Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka."))
                     .font(.system(size: 14))
                     .foregroundStyle(Theme.muted)
                 Button {
                     Task { await calendar.load(askIfNeeded: true) }
                 } label: {
-                    Text("Dozvoli kalendar")
+                    Text(L("Dozvoli kalendar"))
                         .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(Theme.ground)
                         .padding(.horizontal, 18)
@@ -79,10 +81,10 @@ struct ScheduleView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
         case .denied:
-            note("Čitanje kalendara nije dozvoljeno. Uključi ga u Settings → Workfreak → Calendars.")
+            note(L("Čitanje kalendara nije dozvoljeno. Uključi ga u Settings → Workfreak → Calendars."))
         case .ready:
             if calendar.events.isEmpty {
-                note("Nema sastanaka danas.")
+                note(L("Nema sastanaka danas."))
             } else {
                 VStack(spacing: 0) {
                     ForEach(Array(calendar.events.enumerated()), id: \.element.id) { index, event in
@@ -106,7 +108,7 @@ struct ScheduleView: View {
         let live = event.start <= now && event.end >= now && !event.allDay
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
-                Text(event.allDay ? "Ceo dan" : Fmt.time(event.start))
+                Text(event.allDay ? L("Ceo dan") : Fmt.time(event.start))
                     .font(.system(size: 15, weight: .heavy))
                 if !event.allDay {
                     Text(Fmt.time(event.end))
@@ -120,7 +122,7 @@ struct ScheduleView: View {
                 .lineLimit(2)
             Spacer(minLength: 0)
             if live {
-                Text("sada")
+                Text(L("sada"))
                     .font(.system(size: 11, weight: .bold))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
@@ -137,10 +139,10 @@ struct ScheduleView: View {
 
     @ViewBuilder
     private var freeSection: some View {
-        sectionTitle("Slobodno do 23:00")
+        sectionTitle(L("Slobodno do 23:00"))
         let slots = calendar.freeSlots
         if slots.isEmpty {
-            note("Nema slobodnog termina dužeg od 45 minuta.")
+            note(L("Nema slobodnog termina dužeg od 45 minuta."))
         } else {
             VStack(spacing: 6) {
                 ForEach(slots) { slot in

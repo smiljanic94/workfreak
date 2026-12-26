@@ -4,4 +4,12 @@
 SERVER_HOST =
 DEVELOPMENT_TEAM =
 
+// TEMPORARY, for testing: an Anthropic API key that Debug builds save to the Keychain at launch,
+// so a fresh install is connected without an invite code. Set it in Local.xcconfig only.
+DEV_ANTHROPIC_KEY =
+
 #include? "Local.xcconfig"
+
+// Release builds never carry the key.
+DEV_KEY_IN_BUILD = $(DEV_ANTHROPIC_KEY)
+DEV_KEY_IN_BUILD[config=Release] =

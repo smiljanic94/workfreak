@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Nalog iza avatara: ista podešavanja kao pri prvom pokretanju, asistent, prekidači i podaci.
 struct AccountView: View {
+    /// Prazni otvoreni razgovor; poziva se pre brisanja baze, da kartice ne drže obrisane obroke.
+    var onErase: () -> Void = {}
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
@@ -17,6 +20,10 @@ struct AccountView: View {
 
     @State private var link = AssistantLink.current
     @State private var confirmDelete = false
+    @State private var showMemoryInfo = false
+    /// Poslednja obrisana beleška i mesto gde je bila, za jedno vraćanje.
+    @State private var removedNote: MemoryNote?
+    @State private var removedIndex = 0
 
     /// Znak, ime i verzija na dnu Naloga.
     private var brand: some View {
@@ -47,6 +54,7 @@ struct AccountView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     profile
                     assistant
+                    memory
                     switches
                     data
                     brand
@@ -60,22 +68,28 @@ struct AccountView: View {
             .background(Theme.ground.ignoresSafeArea())
             // Stanje veze se čita iznova pri povratku sa ekrana Asistent.
             .onAppear { link = AssistantLink.current }
-            .navigationTitle("Nalog")
+            .navigationTitle(L("Nalog"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Gotovo") { dismiss() }
+                    Button(L("Gotovo")) { dismiss() }
                 }
             }
-            .confirmationDialog("Obrisati sve obroke i treninge sa ovog telefona?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Obriši sve podatke", role: .destructive) {
+            .confirmationDialog(L("Obrisati sve obroke, treninge, navike, razgovore i beleške asistenta sa ovog telefona?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(L("Obriši sve podatke"), role: .destructive) {
+                    onErase()
                     try? context.delete(model: Meal.self)
                     try? context.delete(model: ExerciseLog.self)
                     try? context.save()
+                    removedNote = nil
+                    AssistantMemory.shared.removeAll()
+                    HabitStore.shared.removeAll()
+                    MinimalDay.declared = false
+                    SuggestionStore.clearCache()
                 }
-                Button("Otkaži", role: .cancel) {}
+                Button(L("Otkaži"), role: .cancel) {}
             } message: {
-                Text("Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti.")
+                Text(L("Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti."))
             }
         }
         .foregroundStyle(Theme.ink)
@@ -89,9 +103,9 @@ struct AccountView: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 0) {
                 NavigationLink {
-                    editor("O tebi") { ProfileFields() }
+                    editor(L("O tebi")) { ProfileFields() }
                 } label: {
-                    row(symbol: "figure.stand", tint: Theme.sky, title: "O tebi", value: "\(short(weight)) kg · \(height) cm")
+                    row(symbol: "figure.stand", tint: Theme.sky, title: L("O tebi"), value: "\(short(weight)) kg · \(height) cm")
                 }
                 .buttonStyle(.plain)
                 Rectangle()
@@ -99,17 +113,34 @@ struct AccountView: View {
                     .frame(height: 1)
                     .padding(.horizontal, 14)
                 NavigationLink {
-                    editor("Cilj i plan") { GoalFields() }
+                    editor(L("Cilj i plan")) { GoalFields() }
                 } label: {
-                    row(symbol: "flag.fill", tint: Theme.peach, title: "Cilj i plan", value: "\(short(target)) kg za \(weeks) nedelja")
+                    row(symbol: "flag.fill", tint: Theme.peach, title: L("Cilj i plan"), value: L("\(short(target)) kg za \(weeks) nedelja"))
                 }
                 .buttonStyle(.plain)
+                Rectangle()
+                    .fill(Theme.ground)
+                    .frame(height: 1)
+                    .padding(.horizontal, 14)
+                NavigationLink {
+                    editor(L("Navike")) { HabitsPanel() }
+                } label: {
+                    row(symbol: "target", tint: Theme.butter, title: L("Navike"), value: HabitStore.shared.habits.isEmpty ? L("još nijedna") : HabitStore.shared.habits.map(\.name).joined(separator: ", "))
+                }
+                .buttonStyle(.plain)
+                Rectangle()
+                    .fill(Theme.ground)
+                    .frame(height: 1)
+                    .padding(.horizontal, 14)
+                LanguageMenu {
+                    row(symbol: "globe", tint: Theme.lilac, title: L("Jezik"), value: AppLanguage.shared.current.nativeName)
+                }
             }
             .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
 
             HStack(spacing: 8) {
-                planTile(Fmt.number(planKcal), "kcal na dan treninga")
-                planTile("\(planProtein) g", "proteina dnevno")
+                planTile(Fmt.number(planKcal), L("kcal na dan treninga"))
+                planTile("\(planProtein) g", L("proteina dnevno"))
             }
         }
     }
@@ -140,6 +171,7 @@ struct AccountView: View {
                 Text(value)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
+                    .lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
@@ -171,17 +203,130 @@ struct AccountView: View {
 
     private var assistant: some View {
         NavigationLink {
-            editor("Asistent") { AssistantConnectionPanel() }
+            editor(L("Asistent")) { AssistantConnectionPanel() }
         } label: {
             row(
                 symbol: link.isConnected ? "checkmark" : "sparkles",
                 tint: link.isConnected ? Theme.sage : Theme.butter,
-                title: "Asistent",
+                title: L("Asistent"),
                 value: link.summary
             )
         }
         .buttonStyle(.plain)
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+    }
+
+    // MARK: Šta asistent zna
+
+    /// Beleške o korisniku kao balončići. Dodir briše, strelica vraća poslednju obrisanu.
+    private var memory: some View {
+        let notes = AssistantMemory.shared.notes
+        return settingsCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Theme.ink))
+                        .accessibilityHidden(true)
+                    Text(L("Asistent zna"))
+                        .font(.system(size: 16, weight: .heavy))
+                    Text("\(notes.count)")
+                        .font(.system(size: 13, weight: .heavy))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                        .padding(.horizontal, 8)
+                        .frame(minWidth: 26, minHeight: 26)
+                        .background(Capsule().fill(Theme.ground))
+                        .accessibilityLabel(L("Beleški: \(notes.count)"))
+                    Spacer(minLength: 0)
+                    // Dugme je uvek tu, samo nevidljivo, da zaglavlje ne skače kad se pojavi.
+                    memoryButton(symbol: "arrow.uturn.backward", label: L("Vrati obrisanu belešku"), active: false) {
+                        if let note = removedNote {
+                            withAnimation(.snappy(duration: 0.25)) {
+                                AssistantMemory.shared.restore(note, at: removedIndex)
+                                removedNote = nil
+                            }
+                            Haptics.success()
+                        }
+                    }
+                    .opacity(removedNote == nil ? 0 : 1)
+                    .allowsHitTesting(removedNote != nil)
+                    .accessibilityHidden(removedNote == nil)
+                    memoryButton(symbol: "info", label: L("Šta su ove beleške"), active: showMemoryInfo) {
+                        withAnimation(.snappy(duration: 0.25)) { showMemoryInfo.toggle() }
+                    }
+                }
+
+                if showMemoryInfo {
+                    Text(L("Kratke beleške iz razgovora. Idu asistentu uz svaku poruku, bez imena, adresa i kontakata. Dodir na belešku je briše."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(.opacity)
+                }
+
+                if notes.isEmpty {
+                    Text(L("Još ništa. Kad u razgovoru kažeš nešto što te opisuje, asistent ponudi da to zapamti."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    FlowLayout(spacing: 8) {
+                        ForEach(notes) { note in
+                            Button {
+                                removedIndex = notes.firstIndex(of: note) ?? notes.count
+                                withAnimation(.snappy(duration: 0.25)) {
+                                    removedNote = note
+                                    AssistantMemory.shared.remove(note.id)
+                                }
+                                Haptics.warning()
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: note.symbol)
+                                        .font(.system(size: 12, weight: .bold))
+                                    Text(note.text)
+                                        .font(.system(size: 14, weight: .bold))
+                                        .lineLimit(1)
+                                }
+                                .padding(.horizontal, 12)
+                                .frame(height: 44)
+                                .background(Capsule().fill(noteTint(note)))
+                                .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(note.text)
+                            .accessibilityHint(L("Briše belešku"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func memoryButton(symbol: String, label: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(active ? Theme.ground : Theme.ink)
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(active ? Theme.ink : Theme.ground))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func noteTint(_ note: MemoryNote) -> Color {
+        switch note.kind {
+        case "hrana": return Theme.peach
+        case "trening": return Theme.sage
+        case "zdravlje": return Theme.sky
+        case "ritam": return Theme.lilac
+        default: return Theme.butter
+        }
     }
 
     // MARK: Prekidači
@@ -190,7 +335,7 @@ struct AccountView: View {
         settingsCard {
             VStack(spacing: 4) {
                 Toggle(isOn: $remindersOn) {
-                    toggleText("Podsetnici", "Tri dnevno: 9:30, 15:00 i 22:30.")
+                    toggleText(L("Podsetnici"), L("Samo kad imaju razlog. Posle 23:00 je tišina."))
                 }
                 .onChange(of: remindersOn) { _, isOn in
                     if isOn {
@@ -204,7 +349,7 @@ struct AccountView: View {
                     .frame(height: 1)
                     .padding(.vertical, 6)
                 Toggle(isOn: $showBurn) {
-                    toggleText("Potrošnja na početnoj", "Red sa potrošenim kalorijama iz koraka i treninga.")
+                    toggleText(L("Potrošnja na početnoj"), L("Red sa potrošenim kalorijama iz koraka i treninga."))
                 }
             }
             .tint(Theme.accent)
@@ -226,12 +371,12 @@ struct AccountView: View {
     private var data: some View {
         settingsCard {
             VStack(alignment: .leading, spacing: 10) {
-                settingsLabel("Podaci")
-                Text("Apple Health: koraci, potrošnja, težina, san i puls. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak.")
+                settingsLabel(L("Podaci"))
+                Text(L("Apple Health: koraci, potrošnja, težina, san i puls. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak."))
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Obriši sve podatke", role: .destructive) {
+                Button(L("Obriši sve podatke"), role: .destructive) {
                     confirmDelete = true
                 }
                 .font(.system(size: 15, weight: .bold))
@@ -239,5 +384,49 @@ struct AccountView: View {
                 .frame(minHeight: 44)
             }
         }
+    }
+}
+
+/// Balončići u redovima koji se prelamaju kad ne staju u širinu.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        let result = arrange(subviews, width: width)
+        return CGSize(width: proposal.width ?? result.width, height: result.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let result = arrange(subviews, width: bounds.width)
+        for (index, point) in result.points.enumerated() {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            subviews[index].place(
+                at: CGPoint(x: bounds.minX + point.x, y: bounds.minY + point.y),
+                proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
+            )
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (points: [CGPoint], width: CGFloat, height: CGFloat) {
+        var points: [CGPoint] = []
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var widest: CGFloat = 0
+        for subview in subviews {
+            let natural = subview.sizeThatFits(.unspecified)
+            let itemWidth = min(natural.width, width)
+            if x > 0, x + itemWidth > width {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            points.append(CGPoint(x: x, y: y))
+            x += itemWidth + spacing
+            rowHeight = max(rowHeight, natural.height)
+            widest = max(widest, x - spacing)
+        }
+        return (points, widest, y + rowHeight)
     }
 }

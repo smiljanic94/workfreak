@@ -3,35 +3,102 @@ import Foundation
 /// Jedna vežba iz plana: šta se radi, sa čim, i čime može da se zameni.
 struct Exercise {
     let key: String
-    let name: String
     /// Ključ crteža u FigureData; "none" znači da crteža nema.
     let figure: String
     let prescription: String
-    let load: String
-    let equipment: String
     let alternatives: [String]
     /// Zahtevnost za ceo sistem: 3 složena vežba sa slobodnim teretom, 2 složena uz oslonac ili mašinu, 1 izolacija.
     let demand: Int
-    /// Mišići koje vežba najviše angažuje.
-    let muscles: String
+
+    // Naziv, teret, oprema, mišići i razlog su upisani na srpskom, a čitaju se na jeziku aplikacije.
+    private let nameText: String
+    private let loadText: String
+    private let equipmentText: String
+    private let musclesText: String
+    private let whyText: String?
+
+    init(key: String, name: String, figure: String, prescription: String, load: String, equipment: String, alternatives: [String], demand: Int, muscles: String, why: String?) {
+        self.key = key
+        self.figure = figure
+        self.prescription = prescription
+        self.alternatives = alternatives
+        self.demand = demand
+        nameText = name
+        loadText = load
+        equipmentText = equipment
+        musclesText = muscles
+        whyText = why
+    }
+
+    var name: String { L(key: nameText) }
+    /// „100 kg“ ostaje kako jeste; prevodi se samo „težina tela“.
+    var load: String { L(key: loadText) }
+    var equipment: String { L(key: equipmentText) }
+    /// Mišići koje vežba najviše angažuje; svaki se prevodi zasebno.
+    var muscles: String {
+        musclesText.components(separatedBy: ", ").map { L(key: $0) }.joined(separator: ", ")
+    }
     /// Zašto je prva zamena dobar izbor.
-    let why: String?
+    var why: String? { whyText.map { L(key: $0) } }
 
     var demandName: String {
         switch demand {
-        case 3: return "visoka"
-        case 2: return "srednja"
-        default: return "niska"
+        case 3: return L("visoka")
+        case 2: return L("srednja")
+        default: return L("niska")
         }
     }
 
     /// Kratko objašnjenje zahtevnosti, da se zna zašto vežba umara više ili manje.
     var demandNote: String {
         switch demand {
-        case 3: return "Radi ceo sistem: više zglobova, slobodan teret i core."
-        case 2: return "Više mišića, ali uz oslonac ili mašinu."
-        default: return "Izolacija: jedan zglob, malo umara ostatak tela."
+        case 3: return L("Radi ceo sistem: više zglobova, slobodan teret i core.")
+        case 2: return L("Više mišića, ali uz oslonac ili mašinu.")
+        default: return L("Izolacija: jedan zglob, malo umara ostatak tela.")
         }
+    }
+
+    /// Polazna kilaža iz plana; kod para bučica je to jedna bučica. Bez tereta je 0.
+    var startKg: Double {
+        let number = (isPair ? String(loadText.drop { $0 != "×" }.dropFirst()) : loadText).filter { $0.isNumber }
+        return Double(number) ?? 0
+    }
+
+    /// Teret su dve bučice: „2 × 16 kg“.
+    var isPair: Bool { loadText.contains("×") }
+
+    /// Radi se svojom težinom; kilaža je onda samo dodat teret.
+    var isBodyweight: Bool { !loadText.contains("kg") }
+
+    /// Najmanji korak kilaže na toj opremi: bučice po 2, mašina po 5, šipka i kabl po 2,5 kg.
+    var kgStep: Double {
+        if equipmentText.contains("bučic") { return 2 }
+        return equipmentText.contains("mašina") ? 5 : 2.5
+    }
+
+    /// Ponavljanja iz plana: „4 × 6–8“ je 6...8, a „6 × 20 m“ je 20...20.
+    var repRange: ClosedRange<Int> {
+        let numbers = repText.split { !$0.isNumber }.compactMap { Int($0) }
+        let low = numbers.first ?? 10
+        return low...max(low, numbers.last ?? low)
+    }
+
+    /// Jedinica umesto ponavljanja: „m“ ili „s“, prazno kad se broje ponavljanja.
+    var repUnit: String {
+        repText.hasSuffix(" m") ? "m" : (repText.hasSuffix(" s") ? "s" : "")
+    }
+
+    private var repText: String {
+        prescription.components(separatedBy: "×").last?.trimmingCharacters(in: .whitespaces) ?? ""
+    }
+
+    /// Kilaža kako se čita: „100 kg“, „2 × 16 kg“, „težina tela“ ili „+5 kg“ kad se težini tela doda teret.
+    func loadLabel(_ kg: Double) -> String {
+        let text = Fmt.kilos(kg)
+        if isBodyweight {
+            return kg > 0 ? "+\(text) kg" : load
+        }
+        return (isPair ? "2 × " : "") + "\(text) kg"
     }
 
     /// Broj serija: prvi broj u zapisu „4 × 5", najviše šest.
@@ -44,9 +111,17 @@ struct Exercise {
 /// Šta se može raditi danas: tip treninga i vežbe koje idu uz njega.
 struct TrainingType: Identifiable {
     let key: String
-    let name: String
     let list: [String]
+    private let nameText: String
     var id: String { key }
+    /// Naziv je upisan na srpskom, a čita se na jeziku aplikacije.
+    var name: String { L(key: nameText) }
+
+    init(key: String, name: String, list: [String]) {
+        self.key = key
+        self.list = list
+        nameText = name
+    }
 }
 
 /// Vežbe i tipovi sa platna. Kilaže su polazne vrednosti iz plana.

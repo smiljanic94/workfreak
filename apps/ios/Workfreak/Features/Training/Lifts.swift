@@ -1,0 +1,192 @@
+import SwiftUI
+
+/// Jedan dan u kom je vežba rađena sa poznatom kilažom.
+struct LiftSession: Identifiable, Equatable {
+    let day: Date
+    let sets: [SetEntry]
+    /// Najjača serija tog dana.
+    let best: SetEntry
+    /// Koliko je serija bilo ukupno, i one bez kilaže.
+    let count: Int
+    var id: Date { day }
+}
+
+/// Računica iza kilaža: šta je rađeno prošli put, sa čim se počinje i kada ima smisla dodati.
+enum Lifts {
+    /// Dani u kojima je vežba rađena, od najstarijeg. `before` izostavlja taj dan i sve posle njega.
+    static func sessions(_ key: String, logs: [ExerciseLog], before: Date? = nil) -> [LiftSession] {
+        let item = TrainingPlan.exercise(key)
+        let mine = logs.filter { $0.exercise == key && $0.setsDone > 0 && (before == nil || $0.day < before!) }
+        return Dictionary(grouping: mine, by: \.day).compactMap { day, rows -> LiftSession? in
+            let sets = rows.sorted { $0.type < $1.type }.flatMap { $0.entries.compactMap { $0 } }
+            guard let best = sets.max(by: { strength($0, item) < strength($1, item) }) else { return nil }
+            return LiftSession(day: day, sets: sets, best: best, count: rows.reduce(0) { $0 + $1.setsDone })
+        }
+        .sorted { $0.day < $1.day }
+    }
+
+    /// Snaga serije kao jedan broj, da se 100 × 6 i 102,5 × 5 mogu uporediti (Eplijeva procena jednog ponavljanja).
+    static func strength(_ set: SetEntry, _ item: Exercise) -> Double {
+        // Metri i sekunde: presuđuje kilaža, a dužina samo razdvaja iste kilaže.
+        if !item.repUnit.isEmpty {
+            return item.isBodyweight && set.kg == 0 ? Double(set.reps) : set.kg * (1 + Double(set.reps) / 300)
+        }
+        // Svojom težinom: stalnih 100 kg umesto prave težine, da mršavljenje ne izgleda kao pad snage.
+        let kg = item.isBodyweight ? 100 + set.kg : set.kg
+        return kg * (1 + Double(set.reps) / 30)
+    }
+
+    /// Kilaža sa kojom se počinje: ona iz poslednje serije prošlog puta, a prvi put ona iz plana.
+    static func startKg(_ item: Exercise, last: LiftSession?) -> Double {
+        last?.sets.last?.kg ?? item.startKg
+    }
+
+    /// Kada dodati: prošli put su sve serije iz plana urađene istom kilažom i do gornje granice ponavljanja.
+    /// Posle tri nedelje pauze se ne dodaje.
+    static func raise(_ item: Exercise, last: LiftSession?) -> Double? {
+        guard let last, !item.isBodyweight, let kg = last.sets.first?.kg, kg > 0,
+              last.sets.count == last.count, last.sets.count >= item.setCount,
+              last.sets.allSatisfy({ $0.kg == kg && $0.reps >= item.repRange.upperBound }),
+              (Calendar.current.dateComponents([.day], from: last.day, to: Date.now).day ?? 99) <= 21
+        else { return nil }
+        return kg + item.kgStep
+    }
+
+    /// „100 kg · 5, 5, 5, 4“; kad kilaža nije ista kroz trening, svaka serija nosi svoju.
+    static func line(_ session: LiftSession, _ item: Exercise) -> String {
+        let unit = item.repUnit.isEmpty ? "" : " " + item.repUnit
+        if Set(session.sets.map(\.kg)).count <= 1 {
+            return item.loadLabel(session.best.kg) + " · " + session.sets.map { "\($0.reps)" }.joined(separator: ", ") + unit
+        }
+        return session.sets.map { "\(Fmt.kilos($0.kg))×\($0.reps)" }.joined(separator: "  ") + unit
+    }
+
+    /// Promena od prvog do poslednjeg zapisa: „+10 kg · 6 ned.“. Bez promene kilaže gleda ponavljanja.
+    static func change(_ sessions: [LiftSession], _ item: Exercise) -> (text: String, up: Bool)? {
+        guard let first = sessions.first, let last = sessions.last, first.day != last.day else { return nil }
+        let days = Calendar.current.dateComponents([.day], from: first.day, to: last.day).day ?? 0
+        let time = days >= 14 ? L("\(days / 7) ned.") : (days == 1 ? L("1 dan") : L("\(days) dana"))
+        let kg = last.best.kg - first.best.kg
+        let sign = { (value: Double) in value > 0 ? "+" : "−" }
+        if kg != 0 {
+            return ("\(sign(kg))\(Fmt.kilos(abs(kg))) kg · \(time)", kg > 0)
+        }
+        let reps = last.best.reps - first.best.reps
+        guard reps != 0 else { return (L("ista kilaža · \(time)"), false) }
+        let unit = item.repUnit.isEmpty ? L("pon.") : item.repUnit
+        return ("\(sign(Double(reps)))\(abs(reps)) \(unit) · \(time)", reps > 0)
+    }
+}
+
+/// Broj sa minusom i plusom. Širina broja je stalna, pa se dugmad ne pomeraju.
+struct StepTile: View {
+    let label: String
+    let value: String
+    let unit: String
+    let less: () -> Void
+    let more: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            button("minus", L("\(label): manje"), action: less)
+            VStack(spacing: 0) {
+                Text(value)
+                    .font(.system(size: 20, weight: .heavy))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText())
+                Text(unit)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.muted)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(label): \(value) \(unit)")
+            button("plus", L("\(label): više"), action: more)
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 60)
+        .background(Capsule().fill(Theme.ground))
+    }
+
+    private func button(_ symbol: String, _ name: String, action: @escaping () -> Void) -> some View {
+        Button {
+            Haptics.select()
+            withAnimation(.snappy(duration: 0.2)) { action() }
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .bold))
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(Theme.card))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .buttonRepeatBehavior(.enabled)
+        .accessibilityLabel(name)
+    }
+}
+
+/// Napredak jedne vežbe: linija snage kroz vreme. Stoji u istom polju u kom je figura.
+struct LiftGraph: View {
+    let sessions: [LiftSession]
+    let item: Exercise
+
+    private var recent: [LiftSession] { Array(sessions.suffix(16)) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            GeometryReader { box in
+                let dots = points(in: box.size)
+                if let first = dots.first, let last = dots.last {
+                    Path { path in
+                        path.move(to: CGPoint(x: first.x, y: box.size.height))
+                        dots.forEach { path.addLine(to: $0) }
+                        path.addLine(to: CGPoint(x: last.x, y: box.size.height))
+                    }
+                    .fill(Theme.sage.opacity(0.7))
+                    Path { $0.addLines(dots) }
+                        .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    ForEach(Array(dots.dropLast().enumerated()), id: \.offset) { _, dot in
+                        Circle().fill(Theme.ink).frame(width: 7, height: 7).position(dot)
+                    }
+                    Circle()
+                        .fill(Theme.accent)
+                        .overlay(Circle().stroke(Theme.card, lineWidth: 2.5))
+                        .frame(width: 15, height: 15)
+                        .position(last)
+                }
+            }
+            if let last = recent.last {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("\(item.loadLabel(last.best.kg)) · \(last.best.reps)" + (item.repUnit.isEmpty ? "" : " \(item.repUnit)"))
+                        .font(.system(size: 18, weight: .heavy))
+                    if let change = Lifts.change(recent, item) {
+                        Text(change.text)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(change.up ? Color(hex: 0x2C6E3F) : Theme.muted)
+                    }
+                }
+                .monospacedDigit()
+                .padding(.leading, 16)
+                .padding(.top, 12)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L("Napredak: \(item.name)"))
+    }
+
+    /// Vodoravno je datum, uspravno snaga. Gornji deo ostaje slobodan za brojeve.
+    private func points(in size: CGSize) -> [CGPoint] {
+        guard let first = recent.first, let last = recent.last else { return [] }
+        let values = recent.map { Lifts.strength($0.best, item) }
+        let low = values.min() ?? 0, high = values.max() ?? 0
+        let span = max(1, last.day.timeIntervalSince(first.day))
+        let top = 74.0, bottom = size.height - 26, left = 22.0, right = size.width - 22
+        return zip(recent, values).map { session, value in
+            let x = left + (right - left) * session.day.timeIntervalSince(first.day) / span
+            let y = high - low < 0.01 ? (top + bottom) / 2 : bottom - (bottom - top) * (value - low) / (high - low)
+            return CGPoint(x: x, y: y)
+        }
+    }
+}

@@ -28,6 +28,9 @@ struct DeletedMeal {
 
 /// Stranica Obrok: zbir dana, šta je uneto danas, ponavljanje i novi unos.
 struct MealView: View {
+    /// Brza radnja sa donje trake: slikaj, galerija ili ručni unos.
+    var quick: QuickRequest?
+
     @Environment(\.modelContext) private var context
     @Query(sort: \Meal.date, order: .reverse) private var meals: [Meal]
 
@@ -37,6 +40,7 @@ struct MealView: View {
 
     @State private var editor: EditorRequest?
     @State private var showCamera = false
+    @State private var showPicker = false
     @State private var pendingImage: UIImage?
     @State private var pickerItem: PhotosPickerItem?
     @State private var cameraMissing = false
@@ -94,10 +98,32 @@ struct MealView: View {
                 pickerItem = nil
             }
         }
-        .alert("Kamera nije dostupna", isPresented: $cameraMissing) {
-            Button("U redu", role: .cancel) {}
+        .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
+        .onChange(of: quick) { _, request in
+            guard let request else { return }
+            Task {
+                // Stranica prvo doklizi, pa se otvara unos.
+                try? await Task.sleep(for: .milliseconds(250))
+                switch request.action {
+                case .mealCamera:
+                    if CameraPicker.isAvailable {
+                        showCamera = true
+                    } else {
+                        cameraMissing = true
+                    }
+                case .mealGallery:
+                    showPicker = true
+                case .mealManual:
+                    editor = EditorRequest(mode: .manual)
+                default:
+                    break
+                }
+            }
+        }
+        .alert(L("Kamera nije dostupna"), isPresented: $cameraMissing) {
+            Button(L("U redu"), role: .cancel) {}
         } message: {
-            Text("Na ovom uređaju nema kamere. Izaberi sliku iz galerije ili unesi ručno.")
+            Text(L("Na ovom uređaju nema kamere. Izaberi sliku iz galerije ili unesi ručno."))
         }
     }
 
@@ -126,12 +152,12 @@ struct MealView: View {
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(Theme.peachInk)
                 Spacer(minLength: 8)
-                Text(left >= 0 ? "ostaje " + Fmt.number(left) : "preko za " + Fmt.number(-left))
+                Text(left >= 0 ? L("ostaje ") + Fmt.number(left) : L("preko za ") + Fmt.number(-left))
                     .font(.system(size: 14, weight: .bold))
                     .lineLimit(1)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Uneto \(eaten) od \(planKcal) kcal.")
+            .accessibilityLabel(L("Uneto \(eaten) od \(planKcal) kcal."))
 
             Capsule()
                 .fill(Theme.peachSoft)
@@ -146,9 +172,9 @@ struct MealView: View {
                 .accessibilityHidden(true)
 
             HStack(spacing: 6) {
-                macro("Proteini", value: today.totalProtein, goal: planProtein)
-                macro("Ugljeni h.", value: today.totalCarbs, goal: nil)
-                macro("Masti", value: today.totalFat, goal: nil)
+                macro(L("Proteini"), value: today.totalProtein, goal: planProtein)
+                macro(L("Ugljeni h."), value: today.totalCarbs, goal: nil)
+                macro(L("Masti"), value: today.totalFat, goal: nil)
             }
         }
         .padding(.vertical, 14)
@@ -179,9 +205,9 @@ struct MealView: View {
 
     private var todaySection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionTitle("Uneto danas")
+            sectionTitle(L("Uneto danas"))
             if today.isEmpty {
-                Text("Još ništa. Slikaj tanjir ili unesi ručno.")
+                Text(L("Još ništa. Slikaj tanjir ili unesi ručno."))
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.muted)
                     .padding(16)
@@ -190,8 +216,8 @@ struct MealView: View {
             } else {
                 ForEach(today) { meal in
                   SwipeRow(
-                    leading: SwipeAction(symbol: "plus", label: "Ponovi obrok", tint: Theme.sage) { repeatMeal(meal) },
-                    trailing: SwipeAction(symbol: "trash", label: "Obriši obrok", tint: Theme.peach) { remove(meal) }
+                    leading: SwipeAction(symbol: "plus", label: L("Ponovi obrok"), tint: Theme.sage) { repeatMeal(meal) },
+                    trailing: SwipeAction(symbol: "trash", label: L("Obriši obrok"), tint: Theme.peach) { remove(meal) }
                   ) {
                     Button {
                         swipeLock.tap { editor = EditorRequest(mode: .edit(meal)) }
@@ -202,7 +228,7 @@ struct MealView: View {
                                     .font(.system(size: 16, weight: .bold))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
-                                Text("P \(meal.protein) g · UH \(meal.carbs) g · M \(meal.fat) g")
+                                Text(L("P \(meal.protein) g · UH \(meal.carbs) g · M \(meal.fat) g"))
                                     .font(.system(size: 13))
                                     .foregroundStyle(Theme.muted)
                             }
@@ -225,7 +251,7 @@ struct MealView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(meal.name), \(meal.kcal) kcal. Izmeni.")
+                    .accessibilityLabel(L("\(meal.name), \(meal.kcal) kcal. Izmeni."))
                   }
                 }
             }
@@ -236,7 +262,7 @@ struct MealView: View {
 
     private var repeatSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionTitle("Ponovi obrok")
+            sectionTitle(L("Ponovi obrok"))
             ForEach(repeats) { meal in
                 HStack(spacing: 12) {
                     Text(meal.name)
@@ -255,7 +281,7 @@ struct MealView: View {
                             .background(Circle().fill(Theme.sage))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Dodaj ponovo: \(meal.name)")
+                    .accessibilityLabel(L("Dodaj ponovo: \(meal.name)"))
                 }
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
@@ -328,7 +354,7 @@ struct MealView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Button("Poništi") { restore() }
+                Button(L("Poništi")) { restore() }
                     .font(.system(size: 14, weight: .heavy))
                     .frame(minHeight: 44)
                     .buttonStyle(.plain)
@@ -346,7 +372,7 @@ struct MealView: View {
                     cameraMissing = true
                 }
             } label: {
-                Label("Slikaj", systemImage: "camera.fill")
+                Label(L("Slikaj"), systemImage: "camera.fill")
                     .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(Theme.ground)
                     .frame(maxWidth: .infinity, minHeight: 52)
@@ -358,7 +384,7 @@ struct MealView: View {
                 roundAction(symbol: "photo")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Izaberi sliku iz galerije")
+            .accessibilityLabel(L("Izaberi sliku iz galerije"))
 
             Button {
                 editor = EditorRequest(mode: .manual)
@@ -366,7 +392,7 @@ struct MealView: View {
                 roundAction(symbol: "pencil")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Unesi ručno")
+            .accessibilityLabel(L("Unesi ručno"))
         }
       }
         .padding(.horizontal, 18)

@@ -3,10 +3,33 @@ import SwiftUI
 
 @main
 struct WorkfreakApp: App {
+    /// Jedna baza za ekrane i za vezu sa satom, koja upisuje serije i kad stranica Trening nije otvorena.
+    private let container: ModelContainer
+
+    init() {
+        do {
+            container = try ModelContainer(for: Meal.self, ExerciseLog.self)
+        } catch {
+            fatalError("Baza obroka i treninga nije mogla da se otvori: \(error)")
+        }
+        // Privremeno, samo u probnim verzijama: ključ iz Local.xcconfig povezuje asistenta.
+        DevAccess.connect()
+        WatchLink.shared.start(container: container)
+        NotificationReceiver.shared.start()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                // Sat saznaje za svaku promenu treninga, sa koje god stranice da je nastala.
+                .background(WatchSync())
+                // Podsetnici prate ono što je upisano, pa se otkažu čim im nestane razlog.
+                .background(ReminderSync())
+                .background(WidgetSync())
         }
-        .modelContainer(for: [Meal.self, ExerciseLog.self])
+        .modelContainer(container)
+        .backgroundTask(.appRefresh(Reminders.checkID)) {
+            await Reminders.check(container: container)
+        }
     }
 }

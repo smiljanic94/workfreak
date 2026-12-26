@@ -30,7 +30,7 @@ enum FamilyServer {
     /// Zamenjuje pozivni kod tokenom. Kod važi jednom.
     static func redeem(code: String) async throws -> String {
         guard let base = baseURL else {
-            throw ClaudeError.proxy("Adresa servera nije podešena.")
+            throw ClaudeError.proxy(L("Adresa servera nije podešena."))
         }
         var request = URLRequest(url: base.appendingPathComponent("v1/redeem"))
         request.httpMethod = "POST"
@@ -43,20 +43,37 @@ enum FamilyServer {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            throw ClaudeError.proxy("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo.")
+            throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
         }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let token = json?["token"] as? String, !token.isEmpty else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
-            throw ClaudeError.proxy(message ?? "Server je odbio kod (\(status)).")
+            throw ClaudeError.proxy(problem(status: status, serverText: message, redeeming: true))
         }
         guard KeychainStore.saveToken(token) else {
-            throw ClaudeError.proxy("Token nije mogao da se sačuva na telefonu.")
+            throw ClaudeError.proxy(L("Token nije mogao da se sačuva na telefonu."))
         }
         let name = json?["name"] as? String ?? ""
         UserDefaults.standard.set(name, forKey: memberKey)
         return name
+    }
+
+    /// Server piše samo na srpskom. Na ostalim jezicima poruka se bira po vrsti greške.
+    static func problem(status: Int, serverText: String?, redeeming: Bool) -> String {
+        if AppLanguage.shared.current == .sr, let serverText {
+            return serverText
+        }
+        switch status {
+        case 400 where redeeming: return L("Kod ima osam znakova.")
+        case 404 where redeeming: return L("Kod ne važi ili je već iskorišćen.")
+        case 401: return L("Pristup nije odobren. Unesi pozivni kod ponovo.")
+        case 403: return L("Pristup je isključen. Javi se onome ko ti je dao kod.")
+        case 413: return L("Zahtev je prevelik.")
+        case 429: return L("Previše zahteva za sada. Pokušaj ponovo kasnije.")
+        case 502: return L("Claude trenutno nije dostupan. Pokušaj ponovo.")
+        default: return redeeming ? L("Server je odbio kod (\(status)).") : L("Server je vratio grešku (\(status)).")
+        }
     }
 
     static func disconnect() {
@@ -81,26 +98,26 @@ enum AssistantLink: Equatable {
 
     var title: String {
         switch self {
-        case .family: return "Povezan"
-        case .ownKey: return "Svoj ključ"
-        case .none: return "Nije povezan"
+        case .family: return L("Povezan")
+        case .ownKey: return L("Svoj ključ")
+        case .none: return L("Nije povezan")
         }
     }
 
     var detail: String {
         switch self {
-        case .family(let name): return name.isEmpty ? "Porodični server" : "Porodični server · \(name)"
-        case .ownKey: return "Pravo ka Anthropic-u"
-        case .none: return "Pozivni kod ili svoj ključ"
+        case .family(let name): return name.isEmpty ? L("Porodični server") : L("Porodični server · \(name)")
+        case .ownKey: return L("Pravo ka Anthropic-u")
+        case .none: return L("Pozivni kod ili svoj ključ")
         }
     }
 
     /// Jedan red za spisak u Nalogu.
     var summary: String {
         switch self {
-        case .family(let name): return name.isEmpty ? "Povezan" : "Povezan · \(name)"
-        case .ownKey: return "Svoj ključ"
-        case .none: return "Nije povezan"
+        case .family(let name): return name.isEmpty ? L("Povezan") : L("Povezan · \(name)")
+        case .ownKey: return L("Svoj ključ")
+        case .none: return L("Nije povezan")
         }
     }
 }
@@ -176,12 +193,12 @@ struct AssistantConnectionPanel: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Šta ide Claudeu")
+                    .accessibilityLabel(L("Šta ide Claudeu"))
                 }
                 .accessibilityElement(children: .contain)
 
                 if showInfo {
-                    Text("Claudeu idu poruke, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(ClaudeClient.model).")
+                    Text(L("Claudeu idu poruke, beleške, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(ClaudeClient.model)."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -189,30 +206,30 @@ struct AssistantConnectionPanel: View {
                 }
 
                 if case .family = link {
-                    removeButton("Prekini vezu") { confirmDisconnect = true }
+                    removeButton(L("Prekini vezu")) { confirmDisconnect = true }
                 } else if hasKey {
-                    removeButton("Obriši ključ") { confirmKeyRemoval = true }
+                    removeButton(L("Obriši ključ")) { confirmKeyRemoval = true }
                 }
             }
             .animation(.snappy(duration: 0.25), value: showInfo)
         }
-        .confirmationDialog("Obrisati API ključ sa ovog telefona?", isPresented: $confirmKeyRemoval, titleVisibility: .visible) {
-            Button("Obriši ključ", role: .destructive) {
+        .confirmationDialog(L("Obrisati API ključ sa ovog telefona?"), isPresented: $confirmKeyRemoval, titleVisibility: .visible) {
+            Button(L("Obriši ključ"), role: .destructive) {
                 KeychainStore.deleteKey()
                 refresh()
             }
-            Button("Otkaži", role: .cancel) {}
+            Button(L("Otkaži"), role: .cancel) {}
         } message: {
-            Text("Ključ se ne može vratiti; moraćeš ponovo da ga nalepiš.")
+            Text(L("Ključ se ne može vratiti; moraćeš ponovo da ga nalepiš."))
         }
-        .confirmationDialog("Prekinuti vezu sa porodičnim serverom?", isPresented: $confirmDisconnect, titleVisibility: .visible) {
-            Button("Prekini vezu", role: .destructive) {
+        .confirmationDialog(L("Prekinuti vezu sa porodičnim serverom?"), isPresented: $confirmDisconnect, titleVisibility: .visible) {
+            Button(L("Prekini vezu"), role: .destructive) {
                 FamilyServer.disconnect()
                 refresh()
             }
-            Button("Otkaži", role: .cancel) {}
+            Button(L("Otkaži"), role: .cancel) {}
         } message: {
-            Text("Za ponovno povezivanje treba nov pozivni kod.")
+            Text(L("Za ponovno povezivanje treba nov pozivni kod."))
         }
     }
 
@@ -233,8 +250,8 @@ struct AssistantConnectionPanel: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
-                    segment("Pozivni kod", symbol: "person.2.fill", value: .code)
-                    segment("Svoj ključ", symbol: "key.fill", value: .key)
+                    segment(L("Pozivni kod"), symbol: "person.2.fill", value: .code)
+                    segment(L("Svoj ključ"), symbol: "key.fill", value: .key)
                 }
                 .padding(4)
                 .background(Capsule().fill(Theme.ground))
@@ -242,7 +259,7 @@ struct AssistantConnectionPanel: View {
                 if mode == .code {
                     if !FamilyServer.hasBuiltInURL {
                         field {
-                            TextField("Adresa servera", text: $serverURL)
+                            TextField(L("Adresa servera"), text: $serverURL)
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
@@ -255,27 +272,27 @@ struct AssistantConnectionPanel: View {
                             .autocorrectionDisabled()
                             .font(.system(size: 22, weight: .heavy, design: .monospaced))
                             .multilineTextAlignment(.center)
-                            .accessibilityLabel("Pozivni kod")
+                            .accessibilityLabel(L("Pozivni kod"))
                             .onChange(of: code) { _, typed in
                                 let formatted = Self.format(typed)
                                 if formatted != typed { code = formatted }
                                 problem = nil
                             }
                     }
-                    action("Poveži", enabled: codeReady) { connect() }
+                    action(L("Poveži"), enabled: codeReady) { connect() }
                 } else {
                     field {
-                        SecureField(hasKey ? "Nalepi novi ključ" : "Nalepi API ključ", text: $newKey)
+                        SecureField(hasKey ? L("Nalepi novi ključ") : L("Nalepi API ključ"), text: $newKey)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(.system(size: 15))
                     }
-                    action("Sačuvaj", enabled: !cleanKey.isEmpty) {
+                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty) {
                         if KeychainStore.saveKey(cleanKey) {
                             newKey = ""
                             refresh()
                         } else {
-                            problem = "Ključ nije mogao da se sačuva."
+                            problem = L("Ključ nije mogao da se sačuva.")
                         }
                     }
                 }

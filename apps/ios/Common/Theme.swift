@@ -36,9 +36,9 @@ extension Color {
     }
 }
 
-/// Brojevi i datumi u srpskom zapisu: 6.420 i 129,4.
+/// Brojevi i datumi u zapisu izabranog jezika: na srpskom 6.420 i 129,4.
 enum Fmt {
-    static let locale = Locale(identifier: "sr_Latn_RS")
+    static var locale: Locale { AppLanguage.shared.current.locale }
 
     static func number(_ value: Double, digits: Int = 0) -> String {
         value.formatted(.number.locale(locale).precision(.fractionLength(digits)))
@@ -46,6 +46,11 @@ enum Fmt {
 
     static func number(_ value: Int) -> String {
         number(Double(value))
+    }
+
+    /// Kilaža tega: 100 ili 102,5, bez nule iza zareza.
+    static func kilos(_ value: Double) -> String {
+        number(value, digits: value == value.rounded() ? 0 : 1)
     }
 
     private static let clock: DateFormatter = {
@@ -65,9 +70,16 @@ enum Fmt {
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
-    /// Jedno slovo za dan u nedelji: N, P, U, S, Č, P, S.
+    /// Jedno slovo za dan u nedelji, od nedelje: na srpskom N, P, U, S, Č, P, S.
     static func dayLetter(_ date: Date) -> String {
-        let letters = ["N", "P", "U", "S", "Č", "P", "S"]
+        let letters: [String]
+        switch AppLanguage.shared.current {
+        case .sr: letters = ["N", "P", "U", "S", "Č", "P", "S"]
+        case .en: letters = ["S", "M", "T", "W", "T", "F", "S"]
+        case .de: letters = ["S", "M", "D", "M", "D", "F", "S"]
+        case .es: letters = ["D", "L", "M", "X", "J", "V", "S"]
+        case .fr: letters = ["D", "L", "M", "M", "J", "V", "S"]
+        }
         let index = Calendar.current.component(.weekday, from: date) - 1
         return letters.indices.contains(index) ? letters[index] : ""
     }
