@@ -10,7 +10,17 @@ Serbian is at `/`, the others at `/en`, `/de`, `/es` and `/fr`, the same languag
 
 The home page `/` opens in the visitor's language. It uses the language picked in the header, which a cookie remembers for a year, then the browser's language. Croatian, Bosnian and Montenegrin open in Serbian, other unsupported languages in English. Without a browser language, as with search engines, it stays in Serbian. An address with a language, such as `/de`, always opens in that language.
 
-For a new language, add it to `app/i18n/langs.ts`, `app/i18n/index.ts` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.
+## Privacy policy and terms
+
+The policy is at `/privacy`, and at `/en/privacy` and so on for the other languages. The terms of use are at `/terms`. The texts are in `app/i18n/privacy` and `app/i18n/terms`. `app/legal.ts` holds the name of the person or company responsible for the data, the date of the last change and the support address. A production build on Vercel fails while the name is empty.
+
+Change the policy whenever the app sends something new to the assistant (`AssistantStore.swift`), the server's retention periods change (`server/src/db.js`) or a new company handles the data.
+
+`next.config.ts` sets the security headers. The browser may only connect to this site and `NEXT_PUBLIC_SERVER_URL`, so add any new outside service there.
+
+## Adding a language
+
+Add it to `app/i18n/langs.ts`, `app/i18n/index.ts`, `app/i18n/privacy`, `app/i18n/terms` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.
 
 The demos run in the browser on made-up numbers and never call the assistant. Colors, icons and exercise figures match the iPhone app: colors live in `app/globals.css` and `Theme.swift`, figures in `app/components/figures.ts` and `FigureData.swift`. Advertise only what the iPhone app already does.
 

@@ -42,7 +42,7 @@ export const en: Dict = {
   },
   download: {
     badge: "Download on the App Store",
-    note: "The app is free. The assistant needs an invite code.",
+    note: "The app is free. The assistant needs an invite code or your own Anthropic key.",
     qr: "QR code for downloading the app",
     scan: "Scan with your phone",
   },
@@ -308,8 +308,9 @@ export const en: Dict = {
     },
   },
   privacy: {
+    policy: "Privacy policy",
     title: "You know what leaves your phone.",
-    lead: "Messages pass through our server, which counts them for the daily limit and does not store their content. The answers come from Claude, a model by Anthropic. Apple turns speech into text.",
+    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. With your own Anthropic key, they go straight from your phone. The answers come from Claude, a model by Anthropic. Apple turns speech into text.",
     stays: {
       title: "Stays on your phone",
       items: [
@@ -357,6 +358,7 @@ export const en: Dict = {
     link: "get the source code on GitHub",
   },
   footer: {
+    terms: "Terms of use",
     note: "The numbers in the examples are made up. The assistant's suggestions are estimates and do not replace advice from a doctor or dietitian.",
     contact: "Questions and removing your email from the list",
   },

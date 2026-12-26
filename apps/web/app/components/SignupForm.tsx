@@ -6,7 +6,15 @@ import type { Dict } from "../i18n";
 import { serverUrl } from "./serverUrl";
 
 /** Prijava za rani pristup, dok aplikacije nema na App Store-u. Email ide pravo na server, bez posrednika. */
-export function SignupForm({ id, t }: { id: string; t: Dict["signup"] }) {
+export function SignupForm({
+  id,
+  t,
+  policy,
+}: {
+  id: string;
+  t: Dict["signup"];
+  policy: { href: string; label: string };
+}) {
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState("");
 
@@ -72,6 +80,9 @@ export function SignupForm({ id, t }: { id: string; t: Dict["signup"] }) {
       <p id={`${id}-note`} className="note" role={error ? "alert" : undefined}>
         {error || t.note}
       </p>
+      <a className="note" href={policy.href}>
+        {policy.label}
+      </a>
     </form>
   );
 }

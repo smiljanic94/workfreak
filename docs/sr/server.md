@@ -25,6 +25,7 @@ scripts/admin.sh pozovi "Brat" 50     # isto, sa ličnim limitom od 50 poruka dn
 scripts/admin.sh spisak               # članovi, potrošnja danas i ovog meseca, kodovi koji čekaju
 scripts/admin.sh iskljuci 3           # član broj 3 gubi pristup
 scripts/admin.sh ukljuci 3
+scripts/admin.sh obrisi-clana 3       # trajno briše člana i sve što server zna o njemu
 ```
 
 Kod se vidi samo jednom, u odgovoru na `pozovi`. Ako se izgubi, napravi nov.
@@ -42,8 +43,10 @@ Kod se vidi samo jednom, u odgovoru na `pozovi`. Ako se izgubi, napravi nov.
 | `GET /health` | svako | provera da server radi |
 | `POST /v1/redeem` `{code}` | novi član | menja kod za token; deset pogrešnih pokušaja na sat po adresi |
 | `POST /v1/messages` | član (`Authorization: Bearer <token>`) | prosleđuje zahtev Claudeu i broji potrošnju |
+| `DELETE /v1/member` | član, i kad je isključen | briše njegovo ime, token, pozivnicu i potrošnju |
 | `POST /admin/invites` `{name, daily_limit?}` | admin | pravi pozivni kod |
 | `GET /admin/members` | admin | članovi, potrošnja, kodovi koji čekaju |
+| `DELETE /admin/members/:id` | admin | briše člana i sve o njemu |
 | `POST /admin/members/:id/disable` i `/enable` | admin | isključuje i uključuje člana |
 
 Greške imaju isti oblik kao Anthropic-ove (`{"type":"error","error":{"type","message"}}`), pa ih aplikacija prikazuje istim kodom.

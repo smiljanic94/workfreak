@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 import type { Dict } from "../i18n";
-import type { Lang } from "../i18n/langs";
+import { langPath, type Lang, type Page } from "../i18n/langs";
 import { LanguagePicker } from "./LanguagePicker";
 import { appStoreUrl } from "./links";
 
@@ -16,16 +16,20 @@ const links = [
 
 export function SiteHeader({
   lang,
+  page = "",
   t,
   signup,
 }: {
   lang: Lang;
+  page?: Page;
   t: Dict["header"];
   signup: boolean;
 }) {
+  // Delovi su na početnoj, pa linkovi sa drugih strana prvo vode tamo.
+  const home = page ? langPath(lang) : "";
   return (
     <header className="site-header">
-      <a className="brand" href="#danas">
+      <a className="brand" href={`${home}#danas`}>
         <Image
           src="/workfreak-mark.png"
           alt=""
@@ -38,15 +42,15 @@ export function SiteHeader({
       </a>
       <nav aria-label={t.sections}>
         {links.map(([id, key]) => (
-          <a key={id} href={`#${id}`}>
+          <a key={id} href={`${home}#${id}`}>
             {t[key]}
           </a>
         ))}
       </nav>
       <div className="header-end">
-        <LanguagePicker lang={lang} label={t.language} />
+        <LanguagePicker lang={lang} page={page} label={t.language} />
         {appStoreUrl || signup ? (
-          <a className="button small" href={appStoreUrl || "#preuzmi"}>
+          <a className="button small" href={appStoreUrl || `${home}#preuzmi`}>
             <span className="wide">{t.download}</span>
             <span className="narrow">{t.downloadShort}</span>
           </a>
