@@ -340,6 +340,11 @@ small {
   color: var(--peach-ink);
 }
 
+/* Peta stavka ima najduži tekst, pa na užem ekranu dobija ceo red. */
+.facts li:last-child {
+  grid-column: 1 / -1;
+}
+
 .facts svg {
   flex: none;
   color: var(--ink);
@@ -1815,7 +1820,12 @@ small {
   }
 
   .facts {
+    grid-template-columns: repeat(4, auto) minmax(0, 200px);
     margin-top: 32px;
+  }
+
+  .facts li:last-child {
+    grid-column: auto;
   }
 
   .training {
