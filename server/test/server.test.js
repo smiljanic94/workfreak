@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { after, before, beforeEach, test } from 'node:test';
 
 import { loadConfig } from '../src/config.js';
@@ -298,4 +299,30 @@ test('neispravan email se odbija, a previše prijava se zaustavlja', { skip }, a
   assert.equal(last.status, 429);
   // Bez ovog zaglavlja pregledač ne bi pokazao razlog.
   assert.equal(last.headers.get('access-control-allow-origin'), '*');
+});
+
+// Bez baze: neispravna adresa se odbija pre bilo kakvog upita.
+test('neispravna adresa zahteva ne obara server', async () => {
+  const app = createApp({ config: loadConfig({}), store: {} });
+  await new Promise((resolve) => app.listen(0, '127.0.0.1', resolve));
+  const { port } = app.address();
+  const firstLine = (requestLine) =>
+    new Promise((resolve, reject) => {
+      let text = '';
+      const socket = net.connect(port, '127.0.0.1', () =>
+        socket.write(`${requestLine}\r\nHost: test\r\nConnection: close\r\n\r\n`),
+      );
+      socket.on('data', (chunk) => {
+        text += chunk;
+      });
+      socket.on('close', () => resolve(text.split('\r\n')[0]));
+      socket.on('error', reject);
+    });
+  try {
+    assert.match(await firstLine('GET // HTTP/1.1'), /400/);
+    assert.match(await firstLine('GET /health HTTP/1.1'), /200/);
+  } finally {
+    app.closeAllConnections();
+    await new Promise((resolve) => app.close(resolve));
+  }
 });

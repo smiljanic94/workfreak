@@ -80,6 +80,14 @@ function readJson(request, limit) {
   });
 }
 
+function requestPath(url) {
+  try {
+    return new URL(url ?? '/', 'http://localhost').pathname;
+  } catch {
+    throw new HttpError(400, 'invalid_request_error', 'Adresa zahteva nije ispravna.');
+  }
+}
+
 function bearer(request) {
   const header = request.headers.authorization ?? '';
   return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
@@ -308,8 +316,11 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
   }
 
   return http.createServer(async (request, response) => {
-    const path = new URL(request.url ?? '/', 'http://localhost').pathname;
+    // Adresa stiže spolja i može da bude neispravna (na primer „//“), pa se i ona čita unutar `try`:
+    // greška pre njega ne bi imala ko da uhvati i oborila bi ceo proces.
+    let path = '';
     try {
+      path = requestPath(request.url);
       if (request.method === 'GET' && path === '/health') {
         send(response, 200, { ok: true });
       } else if (request.method === 'POST' && path === '/v1/redeem') {
