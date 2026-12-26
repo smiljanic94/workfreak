@@ -360,6 +360,7 @@ export const es: Dict = {
     link: "descarga el código fuente en GitHub",
   },
   footer: {
+    terms: "Condiciones de uso",
     note: "Los números de los ejemplos son inventados. Las sugerencias del asistente son estimaciones y no sustituyen el consejo de un médico o nutricionista.",
     contact: "Preguntas y borrado de tu correo de la lista",
   },

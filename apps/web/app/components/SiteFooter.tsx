@@ -23,6 +23,7 @@ export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
           {t.footer.contact}
           <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
           <a href={langPath(lang, "privacy")}>{t.privacy.policy}</a>
+          <a href={langPath(lang, "terms")}>{t.footer.terms}</a>
         </p>
       </div>
     </footer>

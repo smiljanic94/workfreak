@@ -7,7 +7,7 @@ export const isLang = (value: string): value is Lang =>
   (langs as readonly string[]).includes(value);
 
 /** Strane sajta, bez jezika. Prazna je početna. */
-export const pages = ["", "privacy"] as const;
+export const pages = ["", "privacy", "terms"] as const;
 
 export type Page = (typeof pages)[number];
 

@@ -369,6 +369,7 @@ export const de: Dict = {
     link: "hol dir den Source Code auf GitHub",
   },
   footer: {
+    terms: "Nutzungsbedingungen",
     note: "Die Zahlen in den Beispielen sind erfunden. Die Vorschläge des Assistenten sind Schätzungen und ersetzen keinen Rat von Ärzten oder Ernährungsberatern.",
     contact: "Fragen und Löschen deiner E-Mail von der Liste",
   },

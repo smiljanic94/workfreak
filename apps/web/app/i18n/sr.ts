@@ -356,6 +356,7 @@ export const sr = {
     link: "preuzmi source code na GitHub-u",
   },
   footer: {
+    terms: "Uslovi korišćenja",
     note: "Brojevi u primerima su izmišljeni. Predlozi asistenta su procene i ne zamenjuju savet lekara ili nutricioniste.",
     contact: "Pitanja i brisanje emaila sa spiska",
   },
