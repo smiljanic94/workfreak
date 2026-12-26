@@ -22,6 +22,11 @@ const facts: { icon: IconName; title: string; text: string }[] = [
     text: "samo asistent traži pozivni kod",
   },
   { icon: "code", title: "Open source", text: "besplatno za sve" },
+  {
+    icon: "globe",
+    title: "Pet jezika",
+    text: "srpski, engleski, nemački, španski i francuski",
+  },
 ];
 
 const privacy: { icon: IconName; title: string; items: string[] }[] = [
@@ -188,6 +193,10 @@ export default function Home() {
               <p className="lead">
                 Pričaš, kucaš ili pošalješ sliku. Asistent upiše obrok, seriju
                 ili težinu i kaže šta ostaje za danas.
+              </p>
+              <p className="lead">
+                Sluša i odgovara na jeziku koji izabereš: srpskom, engleskom,
+                nemačkom, španskom ili francuskom.
               </p>
               <p className="lead">
                 Svaki upis poništavaš jednim dodirom. Probaj na primerima.
