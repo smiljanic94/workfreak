@@ -157,9 +157,14 @@ final class HabitStore {
     /// Dani sa bar jednom šetnjom od 20 minuta. `nil` dok se ne pročita ili ako koraci nisu vidljivi.
     private(set) var walkDays: Set<Date>?
 
+    /// Apple Health je od pokretanja pročitan bar jednom.
+    @ObservationIgnored private var healthRead = false
+
     /// Novo čitanje podataka koji se prate sami. Menja samo ono što se zaista promenilo.
     func adopt(workouts: Set<Date>?) {
-        guard workouts != workoutDays else { return }
+        let first = !healthRead
+        healthRead = true
+        guard first || workouts != workoutDays else { return }
         workoutDays = workouts
         refreshAuto()
     }
@@ -308,7 +313,7 @@ final class HabitStore {
                 answer: habit.isAuto ? nil : answer(habit.id),
                 auto: habit.kind == .bed ? sleep(habit, days: days, old: old?.at(now)) : (habit.isAuto ? HabitGlance.noSleep : nil),
                 keep: habit.isKeep ? true : nil,
-                counted: habit.isKeep && habit.isAuto ? (isKnown(habit) ? used(habit) : old?.at(now).rows.first { $0.id == habit.id.uuidString }?.counted) : nil
+                counted: habit.isKeep && habit.isAuto ? counted(habit, old: old?.at(now)) : nil
             )
         }
         let glance = HabitGlance(
@@ -319,6 +324,13 @@ final class HabitStore {
         guard glance != old else { return }
         GlanceStore.save(glance, HabitGlance.key)
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.habits)
+    }
+
+    /// Broj za vidžet. Dok Apple Health nije pročitan, znaju se samo serije iz aplikacije, pa broj ne sme da padne.
+    private func counted(_ habit: Habit, old: HabitGlance?) -> Int? {
+        let before = old?.rows.first { $0.id == habit.id.uuidString }?.counted
+        guard isKnown(habit) else { return before }
+        return healthRead ? used(habit) : max(used(habit), before ?? 0)
     }
 
     /// Oznake leganja i sinoćno vreme. Dok Apple Health nije pročitan, važi ono što vidžet već pokazuje.

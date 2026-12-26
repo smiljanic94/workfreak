@@ -380,7 +380,7 @@
  "Slikaj obrok": "Fotografiar comida",
  "Slikaj za asistenta": "Hacer una foto para el asistente",
  "Slobodno": "Libre",
- "Slobodno do 23:00": "Libre hasta las 23:00",
+ "Slobodno do {1}": "Libre hasta las {1}",
  "Slobodno je u {1}. Tada, ili sutra u isto vreme kao obično.": "Tienes libre a las {1}. Entonces, o mañana a tu hora de siempre.",
  "Slušam": "Escuchando",
  "Slušanje nije krenulo: {1}": "No se pudo empezar a escuchar: {1}",

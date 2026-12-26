@@ -75,6 +75,8 @@ final class SuggestionStore {
     private var history: [Suggestion] = []
     private var index = 0
     private var loadedKey = ""
+    /// Trenutak čiji se saveti trenutno vide.
+    private var shownKey = ""
     /// Broj poslednjeg zahteva. Noviji zahtev poništava stariji, pa zakasneli odgovor ništa ne menja.
     private var request = 0
 
@@ -98,8 +100,9 @@ final class SuggestionStore {
         let mine = request
         isLoading = false
         // Ponovni pokušaj za isti trenutak ne vraća već viđene savete na početak.
-        let retry = current != nil && history.count > 1
+        let retry = current != nil && history.count > 1 && key == shownKey
         loadedKey = key
+        shownKey = key
         let defaults = UserDefaults.standard
         if defaults.string(forKey: Self.cacheKey) == key,
            let data = defaults.data(forKey: Self.cacheValue),

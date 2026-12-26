@@ -132,7 +132,7 @@ final class HealthStore {
         status = .loaded
     }
 
-    /// Dani pre današnjeg se ne menjaju, pa se čitaju jednom dnevno.
+    /// Dani pre jučerašnjeg, pročitani jednom dnevno. Juče se čita svaki put, jer šetnja sa sata može da stigne kasnije.
     @ObservationIgnored private var pastWalks: (today: Date, days: Set<Date>)?
 
     /// Šetnje se čitaju samo kad je korisnik šetnju izabrao kao naviku.
@@ -140,8 +140,9 @@ final class HealthStore {
     func loadWalks() async {
         guard HabitStore.shared.habits.contains(where: { $0.kind == .walk }), HKHealthStore.isHealthDataAvailable() else { return }
         let today = calendar.startOfDay(for: .now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
         if let past = pastWalks, past.today == today {
-            let now = await quietly { try await self.walkDaysValue(from: today) }
+            let now = await quietly { try await self.walkDaysValue(from: yesterday) }
             guard let now else { return }
             HabitStore.shared.adopt(walks: past.days.union(now.days))
             return
@@ -150,7 +151,7 @@ final class HealthStore {
               let found = await quietly({ try await self.walkDaysValue(from: from) }) else { return }
         // Bez ijednog koraka za četiri nedelje: čitanje verovatno nije dozvoljeno.
         guard found.seen else { return HabitStore.shared.adopt(walks: nil) }
-        pastWalks = (today, found.days.filter { $0 < today })
+        pastWalks = (today, found.days.filter { $0 < yesterday })
         HabitStore.shared.adopt(walks: found.days)
     }
 

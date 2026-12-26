@@ -1224,7 +1224,8 @@ enum AssistantActions {
             if let value = input["visina_cm"] as? NSNumber { defaults.set(min(210, max(140, value.intValue)), forKey: "profile.height") }
             if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(max(40, value.doubleValue), forKey: "profile.target") }
             if let value = input["rok_nedelja"] as? NSNumber { defaults.set(min(40, max(4, value.intValue)), forKey: "profile.weeks") }
-            if Plan.targetWeight > Plan.startWeight - 0.5 {
+            // Samo nova težina ne pomera cilj plana koji traje: tada je cilj dostignut.
+            if Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || !PlanProgress.isRunning {
                 defaults.set(max(40, Plan.startWeight - 0.5), forKey: "profile.target")
             }
             Plan.refresh()

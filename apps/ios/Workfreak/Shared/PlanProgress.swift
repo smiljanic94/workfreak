@@ -29,9 +29,11 @@ struct PlanProgress: Equatable {
 
     var week: Int { min(weeks, day / 7 + 1) }
 
-    /// Koliko bi danas trebalo da bude po ravnoj putanji.
+    /// Koliko je po ravnoj putanji trebalo da bude na dan poslednjeg merenja. Staro merenje se ne poredi sa današnjim danom,
+    /// jer bi onda i neko ko je tačno po planu izgledao kao da zaostaje.
     var plannedKg: Double {
-        let part = weeks > 0 ? min(1, max(0, Double(day) / Double(weeks * 7))) : 1
+        let measured = max(0, day - (measuredAgo ?? 0))
+        let part = weeks > 0 ? min(1, Double(measured) / Double(weeks * 7)) : 1
         return startKg - (startKg - targetKg) * part
     }
 
@@ -57,8 +59,8 @@ struct PlanProgress: Equatable {
         case .early: return text + "Prerano je za ocenu tempa."
         case .unmeasured(let days): return text + "Tempo se ne zna: nije se izmerio \(days) dana."
         case .onPlan: return text + "Tempo je po planu."
-        case .behind(let gap): return text + "Po planu bi danas bio na \(kg(plannedKg)) kg: zaostaje \(kg(gap)) kg."
-        case .ahead(let gap): return text + "Po planu bi danas bio na \(kg(plannedKg)) kg: ispred je \(kg(gap)) kg."
+        case .behind(let gap): return text + "Po planu je na dan merenja trebalo da bude na \(kg(plannedKg)) kg: zaostaje \(kg(gap)) kg."
+        case .ahead(let gap): return text + "Po planu je na dan merenja trebalo da bude na \(kg(plannedKg)) kg: ispred je \(kg(gap)) kg."
         case .reached: return text + "Cilj je dostignut: sada se težina čuva, a ne skida."
         case .expired: return text + "Rok je prošao. Predloži da u Nalogu postavi nov rok, bez prekora."
         }
@@ -80,9 +82,11 @@ extension PlanProgress {
         static let kg = "plan.begin.kg"
         static let target = "plan.begin.target"
         static let weeks = "plan.begin.weeks"
+        /// Plan koji je važio pre današnje izmene, istim redom: dan, težina, cilj i rok.
+        static let before = "plan.begin.before"
     }
 
-    static let keys = [Key.day, Key.kg, Key.target, Key.weeks]
+    static let keys = [Key.day, Key.kg, Key.target, Key.weeks, Key.before]
 
     /// Kada je plan počeo; `nil` dok nije.
     static var began: Date? {
@@ -92,14 +96,31 @@ extension PlanProgress {
 
     static var beganKg: Double? { UserDefaults.standard.object(forKey: Key.kg) as? Double }
 
-    /// Nov cilj ili nov rok počinju nov plan, od danas i od sadašnje težine. Samo nova težina ga ne pomera.
+    /// Plan traje od ranije, pa manja težina znači napredak, a ne pogrešan cilj.
+    static var isRunning: Bool { began.map { $0 < Calendar.current.startOfDay(for: .now) } ?? false }
+
+    /// Nov cilj ili nov rok počinju nov plan, od danas i od sadašnje težine. Samo nova težina ga ne pomera,
+    /// osim na dan kada je počeo: tada je to ispravka. Ko istog dana vrati stari cilj i rok, nastavlja stari plan.
     static func markStart() {
         let defaults = UserDefaults.standard
-        guard began == nil || defaults.double(forKey: Key.target) != Plan.targetWeight || defaults.integer(forKey: Key.weeks) != Plan.weeks else { return }
-        defaults.set(Calendar.current.startOfDay(for: .now).timeIntervalSince1970, forKey: Key.day)
-        defaults.set(Plan.startWeight, forKey: Key.kg)
-        defaults.set(Plan.targetWeight, forKey: Key.target)
-        defaults.set(Plan.weeks, forKey: Key.weeks)
+        let target = Plan.targetWeight, weeks = Plan.weeks
+        let same = began != nil && defaults.double(forKey: Key.target) == target && defaults.integer(forKey: Key.weeks) == weeks
+        if same {
+            if !isRunning { defaults.set(Plan.startWeight, forKey: Key.kg) }
+            return
+        }
+        if isRunning, let began, let beganKg {
+            defaults.set([began.timeIntervalSince1970, beganKg, defaults.double(forKey: Key.target), Double(defaults.integer(forKey: Key.weeks))], forKey: Key.before)
+        }
+        var next = [Calendar.current.startOfDay(for: .now).timeIntervalSince1970, Plan.startWeight, target, Double(weeks)]
+        if let before = defaults.array(forKey: Key.before) as? [Double], before.count == 4, before[2] == target, before[3] == Double(weeks), !isRunning {
+            next = before
+            defaults.removeObject(forKey: Key.before)
+        }
+        defaults.set(next[0], forKey: Key.day)
+        defaults.set(next[1], forKey: Key.kg)
+        defaults.set(target, forKey: Key.target)
+        defaults.set(weeks, forKey: Key.weeks)
     }
 
     /// Današnje stanje. `measuredAt` je poslednje merenje iz Apple Health-a.
@@ -129,6 +150,9 @@ enum Evening {
     }
 
     static var clock: String { Habit.clock(screensOff) }
+
+    /// Dokle se traže slobodni termini: do gašenja ekrana, a najkasnije do 23:00.
+    static var slotsEnd: Int { min(23 * 60, screensOff) }
 
     /// Od kada važi večernji predlog: sat i po pre gašenja ekrana, najkasnije u 21:30.
     static var begins: Int { min(21 * 60 + 30, screensOff - 90) }

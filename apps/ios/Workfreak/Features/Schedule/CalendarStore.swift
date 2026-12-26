@@ -81,14 +81,14 @@ final class CalendarStore {
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.day)
     }
 
-    /// Slobodni termini od sada do 23:00, duži od 45 minuta.
+    /// Slobodni termini od sada do gašenja ekrana, najkasnije do 23:00, duži od 45 minuta.
     var freeSlots: [FreeSlot] { slots(after: .now) }
 
     private func slots(after now: Date) -> [FreeSlot] {
         let calendar = Calendar.current
         let dayStart = calendar.startOfDay(for: Date.now)
         guard let open = calendar.date(byAdding: .hour, value: 8, to: dayStart),
-              let close = calendar.date(byAdding: .hour, value: 23, to: dayStart)
+              let close = calendar.date(byAdding: .minute, value: Evening.slotsEnd, to: dayStart)
         else { return [] }
         var cursor = max(open, now)
         var slots: [FreeSlot] = []
@@ -127,8 +127,8 @@ final class CalendarStore {
             : "Zauzeti termini danas: " + timed.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
         let free = freeSlots
         let open = free.isEmpty
-            ? "Do 23:00 danas više nema slobodnog termina dužeg od 45 minuta."
-            : "Slobodno danas do 23:00: " + free.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
+            ? "Do \(Habit.clock(Evening.slotsEnd)) danas više nema slobodnog termina dužeg od 45 minuta."
+            : "Slobodno danas do \(Habit.clock(Evening.slotsEnd)): " + free.map { Fmt.time($0.start) + "–" + Fmt.time($0.end) }.joined(separator: ", ") + "."
         return busy + " " + open + " Sutrašnji raspored nije poznat."
     }
 }

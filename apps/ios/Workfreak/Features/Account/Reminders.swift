@@ -304,8 +304,11 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         let happened = response.actionIdentifier == "habit.yes"
-        DispatchQueue.main.async {
-            HabitStore.shared.setAnswer(id, happened, on: Date(timeIntervalSince1970: day))
+        Task { @MainActor in
+            let date = Date(timeIntervalSince1970: day)
+            HabitStore.shared.setAnswer(id, happened, on: date)
+            // Aplikacija je možda pokrenuta samo zbog ovoga, pa se raspored neće sam napraviti iznova.
+            await Reminders.drop(habit: id.uuidString, on: date)
             completionHandler()
         }
     }

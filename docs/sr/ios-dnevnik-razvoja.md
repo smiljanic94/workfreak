@@ -467,6 +467,13 @@ Provereno u simulatoru: računica tempa u privremenoj verziji (uklonjena), upis 
 
 Plan za dalje (navike koje se održavaju, vođenje kroz nedelju, obrasci) je u projektu ZDRAVLJE, a table su na platnu u redu „Navike koje smanjuješ i navike koje održavaš“.
 
+Posle pregleda je popravljeno:
+
+- Ko istog dana pomeri cilj ili rok pa ih vrati, nastavlja stari plan. Ispravka težine na dan početka menja i početnu težinu.
+- Kad plan traje, težina blizu cilja više ne spušta cilj, pa cilj može da bude dostignut.
+- Tempo se računa za dan merenja, a ne za današnji.
+- Predlog se obnavlja i posle listanja saveta. Slobodni termini se završavaju kad i ekrani.
+
 ## Korak 36: navike „Smanji“ i „Održi“
 
 Druga faza plana za asistenta oko ciljeva i navika. Do sada je aplikacija znala samo za ono što korisnik smanjuje.
@@ -492,3 +499,5 @@ Nije provereno: telefon, pravi podaci iz Health-a, pravi podsetnici, odgovori Cl
 - Upis treninga u Apple Health sa telefona.
 - Font sa platna; prekidači „Glas" i „Pauze od sedenja" iz dizajna Naloga.
 - iCloud sinhronizacija.
+
+Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispunjenu nedelju, broj treninga na vidžetu ne pada pri pokretanju, a jučerašnja šetnja se čita ponovo, jer sa sata može da stigne kasnije.

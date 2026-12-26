@@ -139,7 +139,7 @@ struct ScheduleView: View {
 
     @ViewBuilder
     private var freeSection: some View {
-        sectionTitle(L("Slobodno do 23:00"))
+        sectionTitle(L("Slobodno do \(Habit.clock(Evening.slotsEnd))"))
         let slots = calendar.freeSlots
         if slots.isEmpty {
             note(L("Nema slobodnog termina dužeg od 45 minuta."))

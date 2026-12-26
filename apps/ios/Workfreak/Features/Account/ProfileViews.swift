@@ -50,7 +50,8 @@ struct ProfileFields: View {
                     WeightSync.adopted = nil
                     return
                 }
-                if target > newWeight - 0.5 {
+                // Dok se plan tek postavlja, cilj mora da bude ispod težine. Kasnije je to dostignut cilj i ne pomera se.
+                if target > newWeight - 0.5, !PlanProgress.isRunning {
                     target = max(40, newWeight - 0.5)
                 }
                 WeightSync.markManual()
