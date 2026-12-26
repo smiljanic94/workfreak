@@ -8,6 +8,8 @@ The email form posts to the server in `server/`. Set `NEXT_PUBLIC_SERVER_URL` to
 
 Serbian is at `/`, the others at `/en`, `/de`, `/es` and `/fr`, the same languages as the iPhone app. The texts are in `app/i18n`. `sr.ts` is the source: when you change a text there, change it in the other four files too. The build fails if a language misses a text, but it cannot tell that a translation is out of date.
 
+The home page `/` opens in the visitor's language. It uses the language picked in the header, which a cookie remembers for a year, then the browser's language. Croatian, Bosnian and Montenegrin open in Serbian, other unsupported languages in English. Without a browser language, as with search engines, it stays in Serbian. An address with a language, such as `/de`, always opens in that language.
+
 For a new language, add it to `app/i18n/langs.ts`, `app/i18n/index.ts` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.
 
 The demos run in the browser on made-up numbers and never call the assistant. Colors, icons and exercise figures match the iPhone app: colors live in `app/globals.css` and `Theme.swift`, figures in `app/components/figures.ts` and `FigureData.swift`. Advertise only what the iPhone app already does.
