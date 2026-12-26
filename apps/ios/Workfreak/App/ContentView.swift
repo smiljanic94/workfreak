@@ -99,6 +99,8 @@ struct ContentView: View {
         guard onboardingDone else { return }
         await health.load()
         WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
+        // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.
+        if PlanProgress.began == nil { PlanProgress.markStart() }
         await calendar.load(askIfNeeded: false)
     }
 

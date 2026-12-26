@@ -19,9 +19,10 @@ struct WorkfreakApp: App {
         // Odgovor na naviku sa vidžeta: iOS za njega aplikaciju pokrene u pozadini.
         HabitAnswer.received = { answer in
             HabitStore.shared.sync()
-            await Reminders.drop(habit: answer.habit, on: answer.noon)
             if answer.value == nil {
-                await Reminders.restore(habit: answer.habit, on: answer.noon)
+                await Reminders.restore(habit: answer.habit)
+            } else {
+                await Reminders.drop(habit: answer.habit, on: answer.noon)
             }
         }
     }

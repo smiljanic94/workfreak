@@ -6,6 +6,8 @@ struct HabitsPanel: View {
     var focus: UUID?
 
     @State private var editing: UUID?
+    /// Koja strana spiska se vidi: navike koje se smanjuju ili one koje se održavaju.
+    @State private var side: Habit.Side = .reduce
     /// Izabrana nova navika dok su sva tri mesta zauzeta: pita se koju menja.
     @State private var wanted: Habit.Kind?
     @State private var naming = false
@@ -49,7 +51,10 @@ struct HabitsPanel: View {
             picker
         }
         .foregroundStyle(Theme.ink)
-        .onAppear { editing = focus }
+        .onAppear {
+            editing = focus
+            if let habit = focus.flatMap(store.find) { side = habit.side }
+        }
     }
 
     // MARK: Izabrane
@@ -66,10 +71,14 @@ struct HabitsPanel: View {
                     Text(habit.name)
                         .font(.system(size: 16, weight: .heavy))
                         .lineLimit(1)
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
+                        Image(systemName: habit.side.symbol)
+                            .font(.system(size: 10, weight: .black))
+                            .accessibilityHidden(true)
                         Text(habit.rule)
                             .font(.system(size: 13))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         if habit.isAuto {
                             Image(systemName: "heart.fill")
                                 .font(.system(size: 10))
@@ -93,7 +102,10 @@ struct HabitsPanel: View {
                 } else {
                     DetailRoundButton(symbol: open ? "checkmark" : "slider.horizontal.3", label: open ? L("Gotovo sa izmenom") : L("Izmeni"), active: open, fill: Theme.ground) {
                         Haptics.select()
-                        withAnimation(.snappy(duration: 0.25)) { editing = open ? nil : habit.id }
+                        withAnimation(.snappy(duration: 0.25)) {
+                            editing = open ? nil : habit.id
+                            side = habit.side
+                        }
                     }
                     DetailRoundButton(symbol: "xmark", label: L("Ukloni naviku \(habit.name)"), fill: Theme.ground) {
                         Haptics.warning()
@@ -128,51 +140,59 @@ struct HabitsPanel: View {
                 change(habit) { $0.bedMinute = min(27 * 60, $0.bedMinute + 15) }
             }
         } else {
-            StepTile(label: L("Granica"), value: "\(habit.limit)", unit: L("puta nedeljno")) {
-                change(habit) { $0.limit = max(0, $0.limit - 1) }
+            StepTile(label: habit.isKeep ? L("Najmanje") : L("Granica"), value: "\(habit.limit)", unit: habit.isKeep ? L("najmanje puta nedeljno") : L("najviše puta nedeljno")) {
+                change(habit) { $0.limit = max($0.limits.lowerBound, $0.limit - 1) }
             } more: {
-                change(habit) { $0.limit = min(6, $0.limit + 1) }
+                change(habit) { $0.limit = min($0.limits.upperBound, $0.limit + 1) }
             }
-            // Podsetnik: samo dani koje korisnik označi. Bez označenog dana ne stiže ništa.
-            HStack(spacing: 0) {
-                Image(systemName: habit.riskDays.isEmpty ? "bell.slash" : "bell.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(habit.riskDays.isEmpty ? Theme.muted : Theme.ink)
-                    .contentTransition(.symbolEffect(.replace))
-                    .frame(width: 30)
-                    .accessibilityLabel(L("Podsetnik za teške dane"))
-                ForEach(1...7, id: \.self) { day in
-                    let on = habit.riskDays.contains(day)
-                    Button {
-                        Haptics.select()
-                        change(habit) { item in
-                            if on { item.riskDays.removeAll { $0 == day } } else { item.riskDays = (item.riskDays + [day]).sorted() }
-                        }
-                        if !on, !remindersOn {
-                            Task { remindersOn = await Reminders.enable() }
-                        }
-                    } label: {
-                        Text(Fmt.dayLetter(HabitStore.week.date(byAdding: .day, value: day - 1, to: HabitStore.weekStart(.now)) ?? .now))
-                            .font(.system(size: 14, weight: .heavy))
-                            .foregroundStyle(on ? Theme.card : Theme.ink)
-                            .frame(width: 36, height: 36)
-                            .background(Circle().fill(on ? Theme.ink : Theme.ground))
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
+            // Ono što broji Health nema podsetnik: dok je aplikacija zatvorena, ne zna se da li je već urađeno.
+            if !habit.isAuto {
+                reminder(habit)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func reminder(_ habit: Habit) -> some View {
+        // Podsetnik: samo dani koje korisnik označi. Bez označenog dana ne stiže ništa.
+        HStack(spacing: 0) {
+            Image(systemName: habit.riskDays.isEmpty ? "bell.slash" : "bell.fill")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(habit.riskDays.isEmpty ? Theme.muted : Theme.ink)
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 30)
+                .accessibilityLabel(habit.isKeep ? L("Podsetnik") : L("Podsetnik za teške dane"))
+            ForEach(1...7, id: \.self) { day in
+                let on = habit.riskDays.contains(day)
+                Button {
+                    Haptics.select()
+                    change(habit) { item in
+                        if on { item.riskDays.removeAll { $0 == day } } else { item.riskDays = (item.riskDays + [day]).sorted() }
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Self.dayName(day))
-                    .accessibilityAddTraits(on ? .isSelected : [])
+                    if !on, !remindersOn {
+                        Task { remindersOn = await Reminders.enable() }
+                    }
+                } label: {
+                    Text(Fmt.dayLetter(HabitStore.week.date(byAdding: .day, value: day - 1, to: HabitStore.weekStart(.now)) ?? .now))
+                        .font(.system(size: 14, weight: .heavy))
+                        .foregroundStyle(on ? Theme.card : Theme.ink)
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(on ? Theme.ink : Theme.ground))
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Self.dayName(day))
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
-            if !habit.riskDays.isEmpty {
-                StepTile(label: L("Podsetnik"), value: Habit.clock(habit.riskMinute), unit: L("tim danima")) {
-                    change(habit) { $0.riskMinute = max(8 * 60, $0.riskMinute - 30) }
-                } more: {
-                    change(habit) { $0.riskMinute = min(22 * 60 + 30, $0.riskMinute + 30) }
-                }
-                .transition(.opacity)
+        }
+        if !habit.riskDays.isEmpty {
+            StepTile(label: L("Podsetnik"), value: Habit.clock(habit.riskMinute), unit: L("tim danima")) {
+                change(habit) { $0.riskMinute = max(8 * 60, $0.riskMinute - 30) }
+            } more: {
+                change(habit) { $0.riskMinute = min(22 * 60 + 30, $0.riskMinute + 30) }
             }
+            .transition(.opacity)
         }
     }
 
@@ -192,14 +212,15 @@ struct HabitsPanel: View {
     private var picker: some View {
         settingsCard {
             VStack(spacing: 10) {
+                sides
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 8) {
-                    ForEach(Habit.Kind.allCases, id: \.self) { kind in
+                    ForEach(Habit.Kind.all(side), id: \.self) { kind in
                         pick(kind)
                     }
                 }
                 if naming {
                     HStack(spacing: 8) {
-                        TextField(L("Na primer: kafa posle 16h"), text: $ownName)
+                        TextField(side == .keep ? L("Na primer: čitanje") : L("Na primer: kafa posle 16h"), text: $ownName)
                             .font(.system(size: 16, weight: .semibold))
                             .focused($nameFocused)
                             .submitLabel(.done)
@@ -223,6 +244,39 @@ struct HabitsPanel: View {
         }
     }
 
+    /// Dve strane spiska. Obe imaju dva reda, pa se visina pri promeni ne menja.
+    private var sides: some View {
+        HStack(spacing: 3) {
+            ForEach(Habit.Side.allCases, id: \.self) { item in
+                let on = side == item
+                Button {
+                    guard !on else { return }
+                    Haptics.select()
+                    withAnimation(.snappy(duration: 0.25)) {
+                        side = item
+                        wanted = nil
+                        naming = false
+                    }
+                } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: item.symbol)
+                            .font(.system(size: 14, weight: .black))
+                        Text(item.name)
+                            .font(.system(size: 15, weight: .heavy))
+                    }
+                    .foregroundStyle(on ? Theme.card : Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Capsule().fill(on ? Theme.ink : .clear))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(3)
+        .background(Capsule().fill(Theme.ground))
+    }
+
     private func pick(_ kind: Habit.Kind) -> some View {
         let taken = kind != .custom && store.habits.contains { $0.kind == kind }
         let asked = wanted == kind || (kind == .custom && naming)
@@ -244,6 +298,16 @@ struct HabitsPanel: View {
             .overlay {
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(taken ? Theme.ink : (asked ? Theme.accent : .clear), lineWidth: 2)
+            }
+            // Srce: ovu naviku Health broji sam.
+            .overlay(alignment: .topTrailing) {
+                if kind.isAuto {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 9))
+                        .foregroundStyle(Theme.muted)
+                        .padding(9)
+                        .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
+                }
             }
             .contentShape(RoundedRectangle(cornerRadius: 20))
         }
@@ -272,7 +336,7 @@ struct HabitsPanel: View {
     }
 
     private func addOwn() {
-        guard let habit = store.add(.custom, title: ownName) else { return }
+        guard let habit = store.add(.custom, title: ownName, side: side) else { return }
         Haptics.success()
         withAnimation(.snappy(duration: 0.25)) {
             ownName = ""

@@ -28,7 +28,7 @@ struct ScheduleView: View {
         HStack(spacing: 6) {
             anchor(symbol: "sunrise", title: L("Ustajanje"), value: "08:00–09:30", tint: Theme.butter)
             anchor(symbol: "dumbbell", title: L("Trening"), value: L("pre posla"), tint: Theme.sage)
-            anchor(symbol: "moon", title: L("Ekrani"), value: L("do 23:00"), tint: Theme.lilac)
+            anchor(symbol: "moon", title: L("Ekrani"), value: L("do \(Evening.clock)"), tint: Theme.lilac)
         }
     }
 
