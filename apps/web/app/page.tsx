@@ -16,7 +16,7 @@ const facts: { icon: IconName; title: string; text: string }[] = [
   { icon: "phone", title: "Za iPhone", text: "iOS 17 i noviji" },
   { icon: "heart", title: "Apple Health", text: "samo čita, ništa ne upisuje" },
   { icon: "lock", title: "Bez naloga", text: "samo asistent traži pozivni kod" },
-  { icon: "code", title: "Otvoren kod", text: "besplatno za sve" },
+  { icon: "code", title: "Open source", text: "besplatno za sve" },
 ];
 
 const privacy: { icon: IconName; title: string; items: string[] }[] = [
@@ -224,9 +224,9 @@ export default function Home() {
               <h2>Ne moraš da nam veruješ na reč.</h2>
               <div className="copy">
                 <p className="lead">
-                  Workfreak je besplatan i otvorenog koda. Kod aplikacije,
-                  servera i ovog sajta je javan, pa svako može da vidi šta se
-                  šalje i kome.
+                  Workfreak je besplatan i open source. Kod aplikacije, servera
+                  i ovog sajta je javan, pa svako može da vidi šta se šalje i
+                  kome.
                 </p>
                 <a className="button light" href={sourceUrl}>
                   Pogledaj kod na GitHub-u
@@ -250,7 +250,10 @@ export default function Home() {
         {serverUrl && !appStoreUrl && (
           <section id="preuzmi" className="under wrap">
             <div className="signup-panel">
-              <h2>Preuzmi aplikaciju.</h2>
+              <h2>
+                Prijavi se za rani pristup aplikaciji ili{" "}
+                <a href={sourceUrl}>preuzmi source code na GitHub-u</a>.
+              </h2>
               <SignupForm id="email-kraj" />
             </div>
           </section>

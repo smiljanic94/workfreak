@@ -1553,6 +1553,16 @@ small {
     linear-gradient(160deg, #f9dfca, #f3caa9);
 }
 
+.signup-panel h2 {
+  font-size: clamp(28px, 3vw, 42px);
+  line-height: 1.15;
+}
+
+.signup-panel h2 a {
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.14em;
+}
+
 .footer {
   display: grid;
   gap: 20px;
