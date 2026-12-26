@@ -2,9 +2,9 @@ name: MCP
 on:
   push:
     branches: [main]
-    paths: [mcp/**, .github/workflows/mcp.yml]
+    paths: [mcp/**, server/src/server.js, .github/workflows/mcp.yml]
   pull_request:
-    paths: [mcp/**, .github/workflows/mcp.yml]
+    paths: [mcp/**, server/src/server.js, .github/workflows/mcp.yml]
 permissions:
   contents: read
 defaults:
@@ -19,6 +19,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: mcp/package-lock.json
+      - run: npm ci
       - run: npm test
   swift:
     runs-on: macos-26

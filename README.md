@@ -7,7 +7,7 @@ Plan your day, meals and training, with an assistant that works from your own nu
 | `apps/ios` | iPhone app, SwiftUI | iOS 17 or later |
 | `apps/web` | Landing page for workfreak.me, Next.js | Vercel or any Node host |
 | `server` | Holds the Anthropic API key for the iPhone app, lets people in by invite code and enforces daily limits | Any host that runs containers and Postgres |
-| `mcp` | Encryption for the agent connection. The program for your computer comes next | Your computer, Node 20 or later |
+| `mcp` | Lets an agent on your computer read and log your day. Works with made-up data until the iPhone app can pair | Your computer, Node 20 or later |
 | `docs` | Deployment guide, and development notes in Serbian | |
 
 Each folder installs, builds and tests on its own. There is no root `package.json`, so you only need the tools for the part you are working on.
@@ -50,7 +50,7 @@ flowchart LR
     agent <-.-> claude
 ```
 
-Solid lines work today. Dotted lines are the agent connection, which is still being built: the server side is ready, the program for your computer and the iPhone screen are not.
+Solid lines work today. Dotted lines are the agent connection, which is still being built: the server and the program for your computer are ready, the iPhone screen is not.
 
 **The assistant in the app.** You ask on the iPhone, and the app sends your message with the numbers it needs. The server adds the API key, passes the message to Claude and forgets it. The message is readable while it passes through. With your own API key, the app skips our server.
 
@@ -65,6 +65,7 @@ The encryption and the routes are described in [docs/mailbox.md](docs/mailbox.md
 - iPhone app: [apps/ios/README.md](apps/ios/README.md)
 - Web page: [apps/web/README.md](apps/web/README.md)
 - Server: [server/README.md](server/README.md)
+- Agents on your computer: [mcp/README.md](mcp/README.md)
 - Putting it online: [docs/deploy.md](docs/deploy.md)
 - App Store screenshots and the QR code: [docs/app-store](docs/app-store/README.md)
 
