@@ -334,7 +334,7 @@ export const fr: Dict = {
     sent: {
       title: "Va à l'assistant",
       items: [
-        "Tes messages, repas, séances et habitudes",
+        "Tes messages, repas et séances",
         "Poids, calories, sommeil, pas et pouls sous forme de chiffres",
         "Les notes sur toi et les habitudes que tu suis",
         "Heures occupées et libres, photo de l'assiette sans position",

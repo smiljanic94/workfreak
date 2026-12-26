@@ -18,7 +18,7 @@ export const fr: Policy = {
     text: [
       "Quand tu t'inscris à l'accès anticipé, nous gardons ton e-mail et la date, avec ton consentement. Ils servent uniquement à l'invitation.",
       "Quand tu choisis une langue, le cookie « lang » la retient pendant un an. Le site n'a ni publicité ni suivi des visites.",
-      "Les sociétés qui hébergent le site et notre serveur traitent ton adresse IP pour pouvoir te répondre. Notre serveur la garde un moment en mémoire pour limiter les essais répétés et ne l'écrit pas dans la base de données.",
+      "Les sociétés qui hébergent le site et notre serveur traitent ton adresse IP pour pouvoir te répondre. Notre serveur la garde en mémoire 24 heures au plus pour limiter les essais répétés et ne l'écrit pas dans la base de données.",
     ],
   },
   phone: {
@@ -43,7 +43,7 @@ export const fr: Policy = {
     title: "Ta propre clé ou notre serveur",
     text: [
       "Avec ta propre clé Anthropic, les données vont directement de l'iPhone à Anthropic, selon les conditions de ton compte chez eux. Notre serveur n'intervient pas et la clé reste sur l'iPhone.",
-      "Avec un code d'invitation, les messages passent par notre serveur, qui les transmet et ne les garde pas. La base de données contient le nom de l'invitation, le nombre de messages et de tokens par jour, et des empreintes du code et du token qui ne permettent pas de lire l'original. Nous en avons besoin pour faire fonctionner l'assistant et limiter l'usage.",
+      "Avec un code d'invitation, les messages passent par notre serveur, qui les transmet et ne les garde pas. La base de données contient le nom de l'invitation, le nombre de messages et de tokens par jour, et des empreintes du code et du token à la place des originaux. L'empreinte du token ne permet pas de lire le token, et un code ne sert qu'une fois. Nous en avons besoin pour faire fonctionner l'assistant et limiter l'usage.",
     ],
   },
   keep: {

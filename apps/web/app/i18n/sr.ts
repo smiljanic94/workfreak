@@ -320,7 +320,7 @@ export const sr = {
     sent: {
       title: "Ide asistentu",
       items: [
-        "Tvoje poruke, obroci, treninzi i navike",
+        "Tvoje poruke, obroci i treninzi",
         "Težina, kalorije, san, koraci i puls kao brojevi",
         "Beleške o tebi i navike koje pratiš",
         "Zauzeti i slobodni sati, slika tanjira bez lokacije",

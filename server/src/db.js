@@ -198,9 +198,9 @@ export function createStore(pool, { dayTimeZone }) {
       return result.rows;
     },
 
-    // Ponovljena prijava ne menja ništa, pa odgovor ne odaje da li je adresa već na spisku.
+    // Ponovljena prijava samo produžava rok čuvanja, a odgovor je isti, pa ne odaje da li je adresa već na spisku.
     async joinWaitlist(email) {
-      await pool.query(`insert into waitlist (email) values ($1) on conflict (email) do nothing`, [email]);
+      await pool.query(`insert into waitlist (email) values ($1) on conflict (email) do update set created_at = now()`, [email]);
     },
 
     async waitlist() {
@@ -289,12 +289,15 @@ export function createStore(pool, { dayTimeZone }) {
 
     // Neiskorišćena pozivnica se briše tek kad i istekne, ako je INVITE_DAYS duži od roka.
     async purgeOld() {
-      await pool.query(`delete from waitlist where created_at <= now() - interval '${WAITLIST_MONTHS} months'`);
-      await pool.query(`delete from usage where day < ${today} - ${USAGE_DAYS}`, [dayTimeZone]);
-      await pool.query(
-        `delete from invites
-         where used_at is null and expires_at <= now() and created_at <= now() - interval '${UNUSED_INVITE_DAYS} days'`,
-      );
+      // Uporedo, da greška u jednom brisanju ne zaustavi ostala.
+      await Promise.all([
+        pool.query(`delete from waitlist where created_at <= now() - interval '${WAITLIST_MONTHS} months'`),
+        pool.query(`delete from usage where day < ${today} - ${USAGE_DAYS}`, [dayTimeZone]),
+        pool.query(
+          `delete from invites
+           where used_at is null and expires_at <= now() and created_at <= now() - interval '${UNUSED_INVITE_DAYS} days'`,
+        ),
+      ]);
     },
 
     // Briše sve što server zna o članu: ime, token, pozivnicu i potrošnju. Sandučići nemaju vezu sa članom,

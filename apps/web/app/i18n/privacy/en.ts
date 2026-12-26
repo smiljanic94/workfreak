@@ -18,7 +18,7 @@ export const en: Policy = {
     text: [
       "When you sign up for early access, we store your email and the date, with your consent. We use them only for the invite.",
       "When you pick a language, a cookie named “lang” remembers it for a year. The website has no ads and no visitor tracking.",
-      "The companies that host the website and our server process your IP address so they can reply to you. Our server holds it in memory for a while to limit repeated attempts and does not write it to the database.",
+      "The companies that host the website and our server process your IP address so they can reply to you. Our server holds it in memory for up to 24 hours to limit repeated attempts and does not write it to the database.",
     ],
   },
   phone: {
@@ -43,7 +43,7 @@ export const en: Policy = {
     title: "Your own key or our server",
     text: [
       "With your own Anthropic key, data goes straight from your phone to Anthropic, under the terms of your account with them. Our server is not involved, and the key stays on your phone.",
-      "With an invite code, messages pass through our server, which forwards them and does not store them. The database holds the name on the invite, the number of messages and tokens per day, and fingerprints of the code and token that cannot be turned back into the originals. We need this to run the assistant and limit usage.",
+      "With an invite code, messages pass through our server, which forwards them and does not store them. The database holds the name on the invite, the number of messages and tokens per day, and fingerprints of the code and token instead of the originals. The token's fingerprint cannot be turned back into the token, and a code works only once. We need this to run the assistant and limit usage.",
     ],
   },
   keep: {

@@ -333,7 +333,7 @@ export const de: Dict = {
     sent: {
       title: "Geht an den Assistenten",
       items: [
-        "Deine Nachrichten, Mahlzeiten, Trainings und Gewohnheiten",
+        "Deine Nachrichten, Mahlzeiten und Trainings",
         "Gewicht, Kalorien, Schlaf, Schritte und Puls als Zahlen",
         "Notizen über dich und Gewohnheiten, die du verfolgst",
         "Belegte und freie Stunden, Tellerfoto ohne Standort",

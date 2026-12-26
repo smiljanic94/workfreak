@@ -139,7 +139,11 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     const recent = (who) => (times.get(who) ?? []).filter((time) => now() - time < period);
     return {
       blocked: (who) => recent(who).length >= 10,
-      note: (who) => times.set(who, [...recent(who), now()]),
+      note(who) {
+        times.set(who, [...recent(who), now()]);
+        // Adresa ne ostaje u memoriji kad joj istekne rok.
+        setTimeout(() => recent(who).length === 0 && times.delete(who), period + 1000).unref();
+      },
     };
   }
   // Kod kodova se broje samo pogrešni, a kod prijava za poziv svi pokušaji.

@@ -18,7 +18,7 @@ export const es: Policy = {
     text: [
       "Cuando te apuntas al acceso anticipado, guardamos tu correo y la fecha con tu consentimiento. Solo los usamos para la invitación.",
       "Cuando eliges un idioma, la cookie «lang» lo recuerda durante un año. El sitio no tiene anuncios ni seguimiento de visitas.",
-      "Las empresas que alojan el sitio y nuestro servidor procesan tu dirección IP para poder responderte. Nuestro servidor la mantiene un tiempo en memoria para limitar los intentos repetidos y no la escribe en la base de datos.",
+      "Las empresas que alojan el sitio y nuestro servidor procesan tu dirección IP para poder responderte. Nuestro servidor la mantiene en memoria como máximo 24 horas para limitar los intentos repetidos y no la escribe en la base de datos.",
     ],
   },
   phone: {
@@ -43,7 +43,7 @@ export const es: Policy = {
     title: "Tu propia clave o nuestro servidor",
     text: [
       "Con tu propia clave de Anthropic, los datos van directamente del iPhone a Anthropic, según las condiciones de tu cuenta con ellos. Nuestro servidor no interviene y la clave se queda en el iPhone.",
-      "Con un código de invitación, los mensajes pasan por nuestro servidor, que los reenvía y no los guarda. La base de datos contiene el nombre de la invitación, el número de mensajes y tokens por día, y huellas del código y del token que no permiten leer el original. Lo necesitamos para que funcione el asistente y para limitar el uso.",
+      "Con un código de invitación, los mensajes pasan por nuestro servidor, que los reenvía y no los guarda. La base de datos contiene el nombre de la invitación, el número de mensajes y tokens por día, y huellas del código y del token en lugar de los originales. La huella del token no permite leer el token, y un código solo sirve una vez. Lo necesitamos para que funcione el asistente y para limitar el uso.",
     ],
   },
   keep: {

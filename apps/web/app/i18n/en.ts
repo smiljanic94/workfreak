@@ -322,7 +322,7 @@ export const en: Dict = {
     sent: {
       title: "Goes to the assistant",
       items: [
-        "Your messages, meals, workouts and habits",
+        "Your messages, meals and workouts",
         "Weight, calories, sleep, steps and heart rate as numbers",
         "Notes about you and habits you track",
         "Busy and free hours, plate photo without location",

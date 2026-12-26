@@ -17,7 +17,7 @@ export const sr = {
     text: [
       "Kad se prijaviš za rani pristup, uz tvoj pristanak čuvamo email i datum prijave. Koristimo ih samo za poziv.",
       "Kad izabereš jezik, pamti ga kolačić „lang“, godinu dana. Na sajtu nema reklama ni alata za praćenje poseta.",
-      "Firme na čijim serverima rade sajt i naš server obrađuju IP adresu da bi ti odgovorile. Naš server je privremeno drži u memoriji da ograniči broj pokušaja prijave i ne upisuje je u bazu.",
+      "Firme na čijim serverima rade sajt i naš server obrađuju IP adresu da bi ti odgovorile. Naš server je drži u memoriji najviše 24 sata da ograniči broj pokušaja prijave i ne upisuje je u bazu.",
     ],
   },
   phone: {
@@ -42,7 +42,7 @@ export const sr = {
     title: "Svoj ključ ili naš server",
     text: [
       "Sa svojim Anthropic ključem podaci idu pravo sa telefona firmi Anthropic, po uslovima tvog naloga kod njih. Naš server ne učestvuje, a ključ ostaje na telefonu.",
-      "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih prosleđuje i ne čuva. U bazi su ime iz pozivnice, broj poruka i tokena po danu, i otisci koda i tokena iz kojih original ne može da se pročita. To nam treba da bi asistent radio i da bismo ograničili potrošnju.",
+      "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih prosleđuje i ne čuva. U bazi su ime iz pozivnice, broj poruka i tokena po danu, a umesto koda i tokena samo njihovi otisci. Iz otiska tokena token ne može da se pročita, a kod važi samo jednom. To nam treba da bi asistent radio i da bismo ograničili potrošnju.",
     ],
   },
   keep: {

@@ -18,7 +18,7 @@ const server = createApp({ config, store });
 const purge = () =>
   Promise.all(
     [store.purgeMailboxes(), store.purgeOld()].map((job) =>
-      job.catch((error) => console.error(`čišćenje: ${error?.name ?? 'Error'}`)),
+      job.catch((error) => console.error(`čišćenje: ${error?.name ?? 'Error'} ${error?.code ?? ''}`)),
     ),
   );
 await purge();

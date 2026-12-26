@@ -18,7 +18,7 @@ export const de: Policy = {
     text: [
       "Wenn du dich für den frühen Zugang anmeldest, speichern wir mit deiner Einwilligung deine E-Mail und das Datum. Wir nutzen sie nur für die Einladung.",
       "Wenn du eine Sprache wählst, merkt sie sich das Cookie „lang“ ein Jahr lang. Die Website hat keine Werbung und kein Besucher-Tracking.",
-      "Die Firmen, bei denen die Website und unser Server laufen, verarbeiten deine IP-Adresse, um dir zu antworten. Unser Server hält sie vorübergehend im Arbeitsspeicher, um wiederholte Versuche zu begrenzen, und schreibt sie nicht in die Datenbank.",
+      "Die Firmen, bei denen die Website und unser Server laufen, verarbeiten deine IP-Adresse, um dir zu antworten. Unser Server hält sie höchstens 24 Stunden im Arbeitsspeicher, um wiederholte Versuche zu begrenzen, und schreibt sie nicht in die Datenbank.",
     ],
   },
   phone: {
@@ -43,7 +43,7 @@ export const de: Policy = {
     title: "Eigener Schlüssel oder unser Server",
     text: [
       "Mit deinem eigenen Anthropic-Schlüssel gehen die Daten direkt vom iPhone an Anthropic, nach den Bedingungen deines Kontos dort. Unser Server ist nicht beteiligt, und der Schlüssel bleibt auf dem iPhone.",
-      "Mit einem Einladungscode laufen Nachrichten über unseren Server, der sie weiterleitet und nicht speichert. In der Datenbank stehen der Name aus der Einladung, die Zahl der Nachrichten und Tokens pro Tag und Prüfwerte von Code und Token, aus denen sich das Original nicht ablesen lässt. Das brauchen wir, um den Assistenten zu betreiben und die Nutzung zu begrenzen.",
+      "Mit einem Einladungscode laufen Nachrichten über unseren Server, der sie weiterleitet und nicht speichert. In der Datenbank stehen der Name aus der Einladung, die Zahl der Nachrichten und Tokens pro Tag und statt Code und Token nur deren Prüfwerte. Aus dem Prüfwert des Tokens lässt sich das Token nicht ablesen, und ein Code gilt nur einmal. Das brauchen wir, um den Assistenten zu betreiben und die Nutzung zu begrenzen.",
     ],
   },
   keep: {

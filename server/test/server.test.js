@@ -343,6 +343,12 @@ test('email sa sajta se upisuje jednom, a admin ga vidi i briše', { skip }, asy
     ['ana@primer.rs'],
   );
 
+  // Nova prijava produžava rok od 12 meseci.
+  await pool.query(`update waitlist set created_at = now() - interval '11 months'`);
+  await call('POST', '/v1/waitlist', { body: { email: 'ana@primer.rs' } });
+  const renewed = await pool.query(`select created_at > now() - interval '1 minute' as fresh from waitlist`);
+  assert.deepEqual(renewed.rows, [{ fresh: true }]);
+
   const { id } = list.json.waitlist[0];
   assert.equal((await call('DELETE', `/admin/waitlist/${id}`, { token: ADMIN })).status, 200);
   assert.equal((await call('DELETE', `/admin/waitlist/${id}`, { token: ADMIN })).status, 404);
