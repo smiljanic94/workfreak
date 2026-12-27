@@ -359,9 +359,9 @@ struct ChatCard {
         switch kind {
         case .meal:
             if live == .saved, let meal {
-                return L("\(Fmt.number(meal.kcal)) kcal · \(meal.protein) g proteina")
+                return L("\(Fmt.number(meal.kcal)) kcal · \(meal.protein) g proteina") + dayMark
             }
-            return L("\(Fmt.number(total(\.kcal))) kcal · \(total(\.protein)) g proteina")
+            return L("\(Fmt.number(total(\.kcal))) kcal · \(total(\.protein)) g proteina") + dayMark
         case .sets:
             let text = L("\(Int(rows.first?.amount ?? 0)) od \(Int(rows.first?.limit ?? 0)) serija")
             guard rows.count > 1 else { return text }
@@ -373,6 +373,20 @@ struct ChatCard {
             case .deleted: return L("obrisano iz pamćenja")
             }
         }
+    }
+
+    /// Obrok pripada današnjem danu ishrane.
+    var isToday: Bool { FoodDay.start(of: stamp) == FoodDay.start(of: .now) }
+
+    /// Obrisanom obroku se ne čita datum iz baze.
+    private var stamp: Date {
+        if live == .saved, let meal { return meal.date }
+        return date
+    }
+
+    /// Obrok za raniji dan nosi i oznaku dana, da se vidi gde je upisan.
+    private var dayMark: String {
+        isToday ? "" : " · " + FoodDay.start(of: stamp).formatted(.dateTime.weekday(.abbreviated).day().locale(Fmt.locale))
     }
 
     /// Jedan red „Porcija“ sa brojevima celog obroka: kad stavke nisu poznate.
@@ -578,7 +592,7 @@ final class AssistantStore {
         let turnIndex = history.count - 1
         let started = epoch
         // Redni brojevi iz podataka važe do kraja ovog kruga: obrisan obrok ostavlja prazno mesto, a ne pomera ostale.
-        var numbered: [Meal?] = AssistantActions.todayMeals(context: context)
+        var numbered: [Meal?] = AssistantActions.numberedMeals(context: context)
 
         isBusy = true
         defer { isBusy = false }
@@ -911,6 +925,8 @@ final class AssistantStore {
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
         Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom. Kad dan pođe loše, daješ minimalni sledeći korak.
 
+        \(AssistantLimits.rule)
+
         \(DayKind.rule)
 
         \(PlanProgress.rule)
@@ -920,6 +936,7 @@ final class AssistantStore {
         \(AssistantMemory.rule) U razgovoru to reci najviše jednom, kad korisnik pita kako stoji, šta dalje ili o toj navici.
 
         Odgovaraj kratko, najviše četiri rečenice, jer se odgovor često čita u hodu. \(AppLanguage.shared.current.promptRule) Piši običan tekst: bez zvezdica, podebljanja, naslova i lista, jer ih razgovor ne prikazuje. \
+        Korisnik često govori, pa poruka može da ima pogrešno prepoznatu reč: shvati je po smislu, a na kartice i u beleške upiši ispravnu. \
         Uz svaki predlog reci u jednoj rečenici zašto pomaže da istraje. Koristi brojeve iz podataka ispod; ne izmišljaj podatke koje nemaš.
 
         Celom aplikacijom upravljaš alatima: upisuješ, menjaš i brišeš obroke, biraš trening, upisuješ serije, menjaš vežbe, \
@@ -940,6 +957,25 @@ final class AssistantStore {
         \(snapshot)
         """
     }
+}
+
+/// Gde asistent govori otvoreno, a gde stane. Namerno kratko: korisnik je odrastao i sam odlučuje.
+enum AssistantLimits {
+    static let rule = """
+    Korisnik je odrastao i sam odlučuje. Na pitanja o postu, preskakanju obroka, velikom manjku, alkoholu i suplementima odgovori otvoreno: \
+    šta pomaže cilju, šta ne, kako se obično radi i šta košta (glad, mišići, san, snaga na treningu), pa to poveži sa njegovim brojevima. Tu smeš do šest rečenica. \
+    Ne odbijaj, ne drži predavanje i ne šalji ga lekaru po navici. Kad rizik stvarno postoji, upozori jednom rečenicom i nastavi. \
+    Za manje od \(Plan.lowest) kcal dnevno ili post duži od jednog dana objasni šta se dešava i koji je rizik i reci da se to radi uz lekara, ali ne pravi raspored za to.
+
+    Nisi lekar: ne postavljaš dijagnozu i ne određuješ lekove i doze. Kad nešto boli, zameni vežbu, a ako ne prolazi reci ko to može da pogleda. \
+    Ko pije mnogo svaki dan neka pre naglog prekida pita lekara, jer nagli prekid ume da bude opasan. Ovo ne ponavljaj kad nije tema.
+
+    Plan i brojeve ostavi sa strane samo u dva slučaja. Bol u grudima, gušenje, gubitak svesti: odmah neka zove hitnu pomoć. \
+    Povraćanje posle jela, prejedanje bez kontrole, izgladnjivanje, samopovređivanje ili pomisao na to: budi miran i topao, bez vojničkog tona i brojeva, \
+    pitaj kako je i predloži razgovor sa stručnjakom ili nekim kome veruje; ako je u opasnosti, hitnu pomoć.
+
+    Broj koji očigledno ne može da bude tačan (obrok od 20000 kcal) proveri pitanjem pre upisa.
+    """
 }
 
 /// Šta je radnja uradila: kartica za razgovor, odgovor za Claudea i način da se vrati.
@@ -1005,21 +1041,23 @@ enum AssistantActions {
             "fat_g": number("Masti u gramima, na 100 g ili 100 ml, odnosno u jednom komadu"),
         ], required: ["naziv", "jedinica", "kolicina", "kcal", "protein_g", "carbs_g", "fat_g"]),
     ]
+    private static let mealDay = text("Dan kome obrok pripada, kao GGGG-MM-DD. Izostavi kad je to današnji dan ishrane iz podataka; navedi ga kad korisnik upisuje za neki raniji dan.")
     private static let mealRequired = ["name", "kcal", "protein_g", "carbs_g", "fat_g"]
 
     /// Računa se pri svakom pozivu, jer korisnik može da sastavi nov trening.
     static var tools: [[String: Any]] { [
-        tool("upisi_obrok", "Upisuje nov obrok za danas. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", mealFields, required: mealRequired),
+        tool("upisi_obrok", "Upisuje nov obrok. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", mealFields.merging(["datum": mealDay]) { old, _ in old }, required: mealRequired),
         tool("predlozi_obrok", "Prikazuje predlog obroka kao karticu koju korisnik sam dodaje dodirom. Ništa ne upisuje. Pozovi kad korisnik pita šta da jede ili poruči.", mealFields, required: mealRequired),
-        tool("izmeni_obrok", "Menja današnji obrok po rednom broju. Navedi samo polja koja se menjaju.", [
+        tool("izmeni_obrok", "Menja obrok po rednom broju iz podataka, ili ga prebacuje na drugi dan. Navedi samo polja koja se menjaju.", [
             "broj": whole("Redni broj obroka iz podataka, od 1"),
             "name": text("Nov naziv"),
             "kcal": whole("Kalorije"),
             "protein_g": whole("Proteini u gramima"),
             "carbs_g": whole("Ugljeni hidrati u gramima"),
             "fat_g": whole("Masti u gramima"),
+            "datum": text("Dan na koji se obrok prebacuje, kao GGGG-MM-DD. Izostavi ako dan ostaje isti."),
         ], required: ["broj"]),
-        tool("obrisi_obrok", "Briše današnji obrok po rednom broju.", [
+        tool("obrisi_obrok", "Briše obrok po rednom broju iz podataka.", [
             "broj": whole("Redni broj obroka iz podataka, od 1"),
         ], required: ["broj"]),
         tool("postavi_trening", "Bira šta se trenira danas.", [
@@ -1094,7 +1132,10 @@ enum AssistantActions {
             if suggested {
                 return ActionOutcome(result: "Predlog je prikazan kao kartica. Nije upisan: korisnik ga dodaje dodirom na plus.", chatCard: card)
             }
+            guard let date = mealDate(input["datum"]) else { return ActionOutcome(result: wrongDate) }
+            card.date = date
             let meal = Meal(
+                date: date,
                 name: card.name,
                 kcal: card.total(\.kcal),
                 protein: card.total(\.protein),
@@ -1109,11 +1150,16 @@ enum AssistantActions {
             // Procena sa slike je upisana, ali kartica stoji otvorena: porcija je ono što se najčešće ispravlja.
             card.editing = fromPhoto
             let note = fromPhoto ? " Procena je sa slike; kartica je otvorena da korisnik ispravi količine." : ""
-            return ActionOutcome(result: "Upisano kao obrok \(meals.count): \(meal.kcal) kcal, proteini \(meal.protein) g.\(note)", chatCard: card)
+            return ActionOutcome(result: "Upisano kao obrok \(meals.count), za \(AssistantContext.dayName(FoodDay.start(of: date))): \(meal.kcal) kcal, proteini \(meal.protein) g.\(note)", chatCard: card)
 
         case "izmeni_obrok":
             guard let meal = numbered(input["broj"], in: meals) else {
                 return ActionOutcome(result: "Nema obroka sa tim rednim brojem.")
+            }
+            if let value = input["datum"] as? String, !value.isEmpty {
+                guard let date = mealDate(value) else { return ActionOutcome(result: wrongDate) }
+                // Isti dan: vreme obroka ostaje kakvo je bilo.
+                if FoodDay.start(of: date) != FoodDay.start(of: meal.date) { meal.date = date }
             }
             if let name = input["name"] as? String, !name.isEmpty { meal.name = name }
             if input["kcal"] != nil { meal.kcal = ClaudeClient.int(input["kcal"]) }
@@ -1129,7 +1175,7 @@ enum AssistantActions {
                 date: meal.date,
                 meal: meal
             )
-            return ActionOutcome(result: "Izmenjeno.", chatCard: card)
+            return ActionOutcome(result: "Izmenjeno. Obrok je upisan za \(AssistantContext.dayName(FoodDay.start(of: meal.date))).", chatCard: card)
 
         case "obrisi_obrok":
             guard let meal = numbered(input["broj"], in: meals) else {
@@ -1236,7 +1282,8 @@ enum AssistantActions {
             if Plan.targetWeight < healthy {
                 result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
             }
-            if Plan.numbers.capped { result += " Rok je prekratak, pa je unos stao na najmanjoj bezbednoj granici. Predloži duži rok." }
+            if Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
+            else if Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {
                     if let value {
@@ -1434,10 +1481,23 @@ enum AssistantActions {
         }
     }
 
-    /// Današnji obroci istim redom kao u podacima koje Claude dobija.
-    static func todayMeals(context: ModelContext) -> [Meal] {
-        ((try? context.fetch(FetchDescriptor(predicate: Meal.recent))) ?? []).eatenToday
+    /// Obroci danas i prethodnog dana, istim redom kao u podacima koje Claude dobija.
+    static func numberedMeals(context: ModelContext) -> [Meal] {
+        let list = ((try? context.fetch(FetchDescriptor(predicate: Meal.recent))) ?? []).numbered
+        return list.today + list.before
     }
+
+    /// Kada upisati obrok za navedeni datum. Bez datuma, ili za dan koji još traje, to je sada. `nil` je datum koji ne može da se primi.
+    static func mealDate(_ value: Any?, now: Date = .now) -> Date? {
+        guard let text = value as? String, !text.isEmpty else { return now }
+        let today = FoodDay.start(of: now)
+        guard let day = AssistantContext.isoDay.date(from: text), day <= today,
+              let days = Calendar.current.dateComponents([.day], from: day, to: today).day, days <= 14 else { return nil }
+        // Za raniji dan se vreme ne zna, pa stoji podne.
+        return day == today ? now : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day)
+    }
+
+    private static let wrongDate = "Datum nije dobar: upiši ga kao GGGG-MM-DD, najviše 14 dana unazad i nikad unapred."
 
     /// Obrok pod rednim brojem iz podataka. Nema ga ako je u međuvremenu obrisan.
     private static func numbered(_ number: Any?, in meals: [Meal?]) -> Meal? {
@@ -1464,19 +1524,46 @@ enum AssistantActions {
 
 /// Stanje aplikacije koje asistent dobija. Bez imena, lokacije i naziva sastanaka.
 enum AssistantContext {
+    /// Datum u alatima i u podacima: isti zapis na svakom jeziku i kalendaru telefona.
+    static let isoDay: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .autoupdatingCurrent
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.isLenient = false
+        return formatter
+    }()
+
+    /// Dan za asistenta, na primer: subota 2026-12-26.
+    static func dayName(_ day: Date) -> String {
+        day.formatted(.dateTime.weekday(.wide).locale(Fmt.locale)) + " " + isoDay.string(from: day)
+    }
+
     static func snapshot(health: HealthStore, meals: [Meal], logs: [ExerciseLog], context: ModelContext, busy: String?, minimal: String? = nil) -> String {
         var lines: [String] = []
         let now = Date.now
         lines.append(DayKind.line(at: now))
         if let minimal { lines.append(minimal) }
 
-        let today = meals.eatenToday
-        lines.append("Uneto danas: \(today.totalKcal) od \(Plan.kcalGoal) kcal, proteini \(today.totalProtein) od \(Plan.proteinGoal) g, ugljeni hidrati \(today.totalCarbs) g, masti \(today.totalFat) g.")
+        let (today, before) = meals.numbered
+        let day = FoodDay.start(of: now)
+        if FoodDay.isLate(now) {
+            lines.append("Prošla je ponoć, ali dan ishrane traje do 0\(FoodDay.turn):00: obroci se sada upisuju za \(dayName(day)). "
+                + "I kad korisnik sada kaže „danas“ ili „juče“ za obrok, misli na taj dan. Za naviku iz večeri koja je upravo prošla upiši dan juce.")
+        }
+        lines.append("Današnji dan ishrane: \(dayName(day)). Uneto: \(today.totalKcal) od \(Plan.kcalGoal) kcal, proteini \(today.totalProtein) od \(Plan.proteinGoal) g, ugljeni hidrati \(today.totalCarbs) g, masti \(today.totalFat) g.")
         if today.isEmpty {
             lines.append("Danas još nije upisan nijedan obrok.")
         } else {
             for (index, meal) in today.enumerated() {
                 lines.append("Obrok \(index + 1): \(meal.name), \(meal.kcal) kcal, proteini \(meal.protein) g, ugljeni hidrati \(meal.carbs) g, masti \(meal.fat) g.")
+            }
+        }
+        if !before.isEmpty {
+            lines.append("Prethodni dan, \(dayName(FoodDay.start(of: before[0].date))), ukupno \(before.totalKcal) kcal:")
+            for (index, meal) in before.enumerated() {
+                lines.append("Obrok \(today.count + index + 1): \(meal.name), \(meal.kcal) kcal, proteini \(meal.protein) g.")
             }
         }
 

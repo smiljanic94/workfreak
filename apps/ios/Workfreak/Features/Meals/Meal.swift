@@ -60,15 +60,20 @@ enum Plan {
         var protein: Int
         /// Kilograma nedeljno, po cilju i roku.
         var rate: Double
-        /// Rok traži manji unos od najmanjeg dozvoljenog, pa je unos stao na granici i rok se ne stiže.
+        /// Rok traži manje od `lowest`, pa je unos stao tu i rok se ne stiže.
         var capped: Bool
+        /// Unos je ispod `least` bar na dan odmora. Plan ostaje takav, uz upozorenje.
+        var low: Bool
     }
 
     /// Koliko se manje jede na dan odmora.
     static let restCut = 200
 
-    /// Najmanji unos bez lekara, i na dan odmora. Bez podatka o polu važi viša granica.
+    /// Ispod ovoga aplikacija upozorava, ali ne menja plan. Bez podatka o polu važi viša granica.
     static func least(sex: String) -> Int { sex == "z" ? 1200 : 1500 }
+
+    /// Ispod ovoga se jede samo pod nadzorom lekara, pa računica dalje ne ide.
+    static let lowest = 800
 
     /// Najmanja zdrava težina za visinu: indeks telesne mase 18,5.
     static func healthyKg(height: Int) -> Double { 18.5 * Double(height * height) / 10_000 }
@@ -86,10 +91,10 @@ enum Plan {
         let resting = 10 * now + 6.25 * Double(height) - 5 * Double(age ?? 35) + (sex == "m" ? 5 : sex == "z" ? -161 : -78)
         // Prosek nedelje sa četiri dana treninga i tri dana odmora mora da bude ono što je izračunato.
         let raw = resting * 1.55 + Double(restCut) * 3 / 7 - rate * 1100
-        let floor = least(sex: sex) + restCut
+        let floor = lowest + restCut
         let kcal = min(3200, max(floor, Int((raw / 50).rounded()) * 50))
         let protein = Int((target * 1.75 / 5).rounded()) * 5
-        return Numbers(kcal: kcal, protein: protein, rate: rate, capped: raw < Double(floor) - 25)
+        return Numbers(kcal: kcal, protein: protein, rate: rate, capped: raw < Double(floor) - 25, low: kcal - restCut < least(sex: sex))
     }
 
     /// Plan iz onoga što je sačuvano.
@@ -137,12 +142,21 @@ extension Date {
 }
 
 extension Array where Element == Meal {
-    /// Obroci uneti danas, od prvog ka poslednjem.
-    var eatenToday: [Meal] {
+    /// Obroci uneti danas, od prvog ka poslednjem. Dan traje do 04:00.
+    var eatenToday: [Meal] { eaten(on: FoodDay.start(of: .now)) }
+
+    /// Obroci jednog dana ishrane; `day` je njegova ponoć.
+    func eaten(on day: Date) -> [Meal] {
         // Granice dana se računaju jednom, ne za svaki obrok.
-        let start = Calendar.current.startOfDay(for: .now)
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
-        return filter { $0.date >= start && $0.date < end }.sorted { $0.date < $1.date }
+        let range = FoodDay.range(day)
+        return filter { range.contains($0.date) }.sorted { $0.date < $1.date }
+    }
+
+    /// Obroci koje asistent menja po rednom broju: prvo današnji, pa prethodni dan.
+    var numbered: (today: [Meal], before: [Meal]) {
+        let day = FoodDay.start(of: .now)
+        let before = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day.addingTimeInterval(-86400)
+        return (eaten(on: day), eaten(on: before))
     }
 
     var totalKcal: Int { reduce(0) { $0 + $1.kcal } }

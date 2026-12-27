@@ -35,7 +35,7 @@ struct WidgetSync: View {
     private var day: DaySnapshot {
         let today = meals.eatenToday
         return DaySnapshot(
-            day: Calendar.current.startOfDay(for: .now).timeIntervalSince1970,
+            day: FoodDay.start(of: .now).timeIntervalSince1970,
             eaten: today.totalKcal,
             goal: goal,
             protein: today.totalProtein,

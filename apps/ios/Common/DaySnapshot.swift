@@ -1,5 +1,34 @@
 import Foundation
 
+/// Dan ishrane traje do 04:00. Ko večeru upiše posle ponoći, upisuje je u dan koji se završava, a ne u sutrašnji.
+enum FoodDay {
+    static let turn = 4
+
+    /// Ponoć kojom je počeo dan kome trenutak pripada.
+    static func start(of date: Date) -> Date {
+        let calendar = Calendar.current
+        let day = calendar.startOfDay(for: date)
+        guard isLate(date) else { return day }
+        return calendar.date(byAdding: .day, value: -1, to: day) ?? day.addingTimeInterval(-86400)
+    }
+
+    /// Posle ponoći, a dan ishrane još traje.
+    static func isLate(_ date: Date) -> Bool {
+        Calendar.current.component(.hour, from: date) < turn
+    }
+
+    /// Od kada do kada se obroci računaju u taj dan. `day` je njegova ponoć.
+    static func range(_ day: Date) -> Range<Date> {
+        let calendar = Calendar.current
+        let next = calendar.date(byAdding: .day, value: 1, to: day) ?? day.addingTimeInterval(86400)
+        let turned = { (date: Date) in calendar.date(bySettingHour: turn, minute: 0, second: 0, of: date) ?? date.addingTimeInterval(Double(turn) * 3600) }
+        return turned(day)..<turned(next)
+    }
+
+    /// Kada počinje sledeći dan ishrane.
+    static func next(after date: Date) -> Date { range(start(of: date)).upperBound }
+}
+
 /// Današnji unos koji aplikacija ostavlja vidžetu. Samo zbirovi: bez naziva obroka i bez podataka iz Apple Health-a.
 struct DaySnapshot: Codable, Equatable {
     /// Početak dana kome brojevi pripadaju, u sekundama od 1970.
@@ -24,9 +53,9 @@ struct DaySnapshot: Codable, Equatable {
         UserDefaults(suiteName: Self.group)?.set(data, forKey: Self.key)
     }
 
-    /// Isti cilj, a unos od nule: tako vidžet izgleda posle ponoći dok se aplikacija ne otvori.
+    /// Isti cilj, a unos od nule: tako vidžet izgleda u novom danu ishrane dok se aplikacija ne otvori.
     func at(_ date: Date) -> DaySnapshot {
-        let start = Calendar.current.startOfDay(for: date).timeIntervalSince1970
+        let start = FoodDay.start(of: date).timeIntervalSince1970
         guard start != day else { return self }
         var next = self
         next.day = start

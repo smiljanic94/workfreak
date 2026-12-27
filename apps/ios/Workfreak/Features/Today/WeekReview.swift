@@ -35,7 +35,7 @@ struct WeekReview: Equatable {
         var gaps: [(weight: Double, text: String)] = []
 
         // Unos: samo dani u kojima je nešto upisano. Dan bez upisa nije dan sa nula kalorija.
-        let byDay = Dictionary(grouping: meals.filter { inWeek($0.date) }) { calendar.startOfDay(for: $0.date) }
+        let byDay = Dictionary(grouping: meals) { FoodDay.start(of: $0.date) }.filter { inWeek($0.key) }
         let logged = byDay.values.map { Array($0) }
         if logged.isEmpty {
             gaps.append((3, L("Upiši svaki obrok. Bez toga se ne vidi šta treba menjati.")))

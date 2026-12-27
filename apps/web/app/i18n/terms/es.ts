@@ -23,6 +23,8 @@ export const es: Terms = {
     text: [
       "Workfreak es para personas de 18 años o más.",
       "Workfreak no es un producto sanitario y no da consejos médicos. Las calorías, los macros y las sugerencias del asistente son estimaciones y pueden estar equivocadas.",
+      "El asistente es inteligencia artificial, no un médico, nutricionista ni entrenador. No hace diagnósticos ni trata nada, y puede equivocarse. Lo que dice sobre alimentación, ayuno, saltarse comidas, calorías, suplementos y entreno es información general, no una recomendación para tu estado de salud. La decisión es tuya.",
+      "La app te avisa cuando un plan es estricto, pero no te impide elegirlo. Un aviso no sustituye una revisión médica, y que no haya aviso no significa que algo sea seguro para ti.",
       "Consulta a un médico antes de un cambio importante en tu dieta o entreno, sobre todo durante el embarazo o si tienes una enfermedad, una lesión o un trastorno alimentario. Si sientes dolor o mareo, para el entreno. En una emergencia, llama a los servicios de emergencia.",
     ],
   },

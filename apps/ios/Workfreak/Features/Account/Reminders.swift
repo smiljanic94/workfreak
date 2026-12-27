@@ -331,20 +331,23 @@ struct ReminderSync: View {
         Color.clear
             .accessibilityHidden(true)
             .task(id: key) {
-                await Reminders.plan(mealsToday: meals.eatenToday.count, weekReady: weekReady)
+                await Reminders.plan(mealsToday: loggedToday, weekReady: weekReady)
             }
     }
+
+    /// Podsetnik je za dan po kalendaru: obroci upisani posle ponoći su još jučerašnji, pa ga ne otkazuju.
+    private var loggedToday: Int { FoodDay.isLate(.now) ? 0 : meals.eatenToday.count }
 
     /// Pregled nedelje ima smisla tek kad je bar tri dana nešto upisano.
     private var weekReady: Bool {
         let start = HabitStore.weekStart(.now)
-        return Set(meals.filter { $0.date >= start }.map { Calendar.current.startOfDay(for: $0.date) }).count >= 3
+        return Set(meals.map { FoodDay.start(of: $0.date) }.filter { $0 >= start }).count >= 3
     }
 
     private var key: String {
         let store = HabitStore.shared
         let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.bedMinute)\($0.limit)\($0.title)\($0.isKeep ? store.used($0) : 0)\(String(describing: store.answer($0.id)))" }.joined()
         let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
-        return "\(day)|\(meals.eatenToday.isEmpty)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
+        return "\(day)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }
 }

@@ -28,6 +28,10 @@ struct AssistantView: View {
     @State private var showCamera = false
     /// Mikrofon se upravo uključuje; dugme već pokazuje „stani", da se ne menja dvaput.
     @State private var starting = false
+    /// Poruka na kojoj je držanje otvorilo oznaku i meni.
+    @State private var held: UUID?
+    /// Poruka koja je upravo kopirana; kratko nosi kvačicu.
+    @State private var copied: UUID?
     @Environment(SwipeLock.self) private var swipeLock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
@@ -135,12 +139,12 @@ struct AssistantView: View {
                                 .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(Theme.suggestionMuted)
                                 .frame(maxWidth: .infinity)
+                                .opacity(0.45)
                             ForEach(store.earlier) { item in
                                 bubble(item)
+                                    .opacity(held == item.id || copied == item.id ? 1 : 0.45)
                             }
                         }
-                        .opacity(0.45)
-                        .allowsHitTesting(false)
                         .accessibilityElement(children: .contain)
                         .accessibilityLabel(L("\(store.earlierLabel), samo za čitanje"))
                     }
@@ -182,6 +186,8 @@ struct AssistantView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            // Dodir bilo gde u razgovoru sklanja oznaku.
+            .simultaneousGesture(TapGesture().onEnded { held = nil }, including: held == nil ? .subviews : .all)
             // Razgovor se otvara na kraju, kod današnjih poruka; raniji dan je iznad.
             // Kratak razgovor i dalje počinje od vrha, kao do sada.
             .modifier(OpensAtEnd())
@@ -349,12 +355,14 @@ struct AssistantView: View {
                     if !item.text.isEmpty {
                         Text(item.text)
                             .font(.system(size: 15))
+                            .modifier(selection(item, ink: Theme.ink, tint: Theme.ink))
                     }
                 }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
+                .modifier(holding(item, text: item.text))
             }
         case .assistant:
             HStack {
@@ -362,9 +370,12 @@ struct AssistantView: View {
                     store.markRevealed(item.id)
                 }
                 .font(.system(size: 15))
+                .modifier(selection(item, ink: Theme.ground, tint: Theme.accent))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.darkTile))
+                // Dok se odgovor ispisuje, držanje ne radi ništa: kopirala bi se polovina.
+                .modifier(holding(item, text: item.revealed ? item.text : ""))
                 Spacer(minLength: 44)
             }
         case .action:
@@ -404,6 +415,12 @@ struct AssistantView: View {
         case .card:
             if let card = item.card {
                 cardView(item, card)
+                    .background {
+                        if held == item.id {
+                            CardMenu(text: card.plainText, onCopy: { confirmCopy(item.id) }, onEnd: { release(item.id) })
+                        }
+                    }
+                    .modifier(holding(item, text: card.plainText))
             }
         case .problem:
             Text(item.text)
@@ -413,6 +430,38 @@ struct AssistantView: View {
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.butter))
+        }
+    }
+
+    // MARK: Kopiranje
+
+    private func selection(_ item: ChatItem, ink: Color, tint: Color) -> MessageSelection {
+        MessageSelection(on: held == item.id, text: item.text, ink: ink, tint: tint, onCopy: { confirmCopy(item.id) }, onEnd: { release(item.id) })
+    }
+
+    private func holding(_ item: ChatItem, text: String) -> MessageHold {
+        MessageHold(text: text, copied: copied == item.id, onHold: {
+            guard held != item.id else { return }
+            Haptics.press()
+            held = item.id
+        }, onCopy: {
+            UIPasteboard.general.string = text
+            confirmCopy(item.id)
+        })
+    }
+
+    private func release(_ id: UUID) {
+        if held == id { held = nil }
+    }
+
+    /// Kvačica na poruci stoji sekundu i po.
+    private func confirmCopy(_ id: UUID) {
+        withAnimation(.snappy(duration: 0.2)) { copied = id }
+        Task {
+            try? await Task.sleep(for: .milliseconds(1500))
+            if copied == id {
+                withAnimation(.snappy(duration: 0.2)) { copied = nil }
+            }
         }
     }
 
@@ -479,7 +528,7 @@ struct AssistantView: View {
                 }
                 .transition(.opacity)
             }
-            if card.kind == .meal, item.id == footerCard {
+            if card.kind == .meal, card.isToday, item.id == footerCard {
                 HStack(spacing: 6) {
                     Image(systemName: "flame")
                         .font(.system(size: 12, weight: .bold))
@@ -521,7 +570,7 @@ struct AssistantView: View {
         if let open = store.editingCard, store.items.contains(where: { $0.id == open && $0.card?.kind == .meal }) {
             return open
         }
-        return store.items.last { $0.card?.kind == .meal && $0.card?.frozen == false }?.id
+        return store.items.last { $0.card?.kind == .meal && $0.card?.frozen == false && $0.card?.isToday == true }?.id
     }
 
     /// Koliko ostaje za danas, iz baze, pa se menja sa svakom izmenom na kartici. Kod predloga: koliko bi ostalo kad se doda.
@@ -1017,6 +1066,59 @@ struct RevealText: View {
             result.append(part)
         }
         return result
+    }
+}
+
+/// Preko običnog teksta poruke stane isti tekst koji može da se označi. Običan i dalje drži mesto.
+private struct MessageSelection: ViewModifier {
+    let on: Bool
+    let text: String
+    let ink: Color
+    let tint: Color
+    var onCopy: () -> Void
+    var onEnd: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(on ? 0 : 1)
+            .overlay {
+                if on {
+                    SelectedText(text: text, ink: UIColor(ink), tint: UIColor(tint), onCopy: onCopy, onEnd: onEnd)
+                        // Tačna širina najdužeg reda zna da se zaokruži naniže i prelomi ga.
+                        .padding(.trailing, -1)
+                }
+            }
+    }
+}
+
+/// Držanje poruke i kvačica posle kopiranja.
+private struct MessageHold: ViewModifier {
+    /// Prazno dok nema šta da se kopira.
+    let text: String
+    let copied: Bool
+    var onHold: () -> Void
+    var onCopy: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .overlay(alignment: .topTrailing) {
+                if copied {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .black))
+                        .foregroundStyle(Theme.ink)
+                        .frame(width: 24, height: 24)
+                        .background(Circle().fill(Theme.sage))
+                        .offset(x: 6, y: -8)
+                        .transition(.scale.combined(with: .opacity))
+                        .accessibilityHidden(true)
+                }
+            }
+            .onLongPressGesture(minimumDuration: 0.4) {
+                if !text.isEmpty { onHold() }
+            }
+            .accessibilityAction(named: Text(L("Kopiraj"))) {
+                if !text.isEmpty { onCopy() }
+            }
     }
 }
 

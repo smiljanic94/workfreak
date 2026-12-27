@@ -430,7 +430,8 @@ struct DayProvider: TimelineProvider {
         WidgetLanguage.follow()
         let now = Date.now
         let changes = GlanceStore.read(SlotGlance.self, SlotGlance.key)?.changes(after: now) ?? []
-        let dates = Set([now, now.nextMidnight] + changes.filter { $0 < now.nextMidnight }).sorted()
+        // Termini se menjaju u ponoć, a unos u četiri ujutru.
+        let dates = Set([now, now.nextMidnight, FoodDay.next(after: now)] + changes.filter { $0 < now.nextMidnight }).sorted()
         completion(Timeline(entries: dates.map(entry), policy: .after(now.nextMidnight.addingTimeInterval(3600))))
     }
 

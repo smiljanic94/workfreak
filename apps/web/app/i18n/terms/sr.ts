@@ -19,6 +19,8 @@ export const sr = {
     text: [
       "Workfreak je za osobe od 18 godina i starije.",
       "Workfreak nije medicinski uređaj i ne daje medicinske savete. Kalorije, makrosi i predlozi asistenta su procene i mogu da budu pogrešni.",
+      "Asistent je veštačka inteligencija, a ne lekar, nutricionista ili trener. Ne postavlja dijagnozu, ne leči i može da pogreši. Ono što kaže o ishrani, postu, preskakanju obroka, kalorijama, suplementima i treningu je opšta informacija, a ne preporuka za tvoje zdravstveno stanje. Odluka je tvoja.",
+      "Aplikacija te upozorava kad je plan strog, ali te ne sprečava da ga izabereš. Upozorenje ne zamenjuje pregled i ne znači da je sve bez upozorenja bezbedno za tebe.",
       "Pre veće promene ishrane ili treninga pitaj lekara, naročito u trudnoći ili ako imaš bolest, povredu ili poremećaj ishrane. Ako osetiš bol ili vrtoglavicu, prekini trening. U hitnom slučaju zovi hitnu pomoć.",
     ],
   },

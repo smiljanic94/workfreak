@@ -343,9 +343,16 @@ struct GoalFields: View {
                     planNumber("\(plan.protein) g", L("proteina dnevno"))
                     planNumber(Fmt.number(plan.rate, digits: 2) + " kg", L("nedeljno"))
                 }
-                Text(verdict)
-                    .font(.system(size: 14, weight: .semibold))
-                    .fixedSize(horizontal: false, vertical: true)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    if warns {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityLabel(L("Upozorenje"))
+                    }
+                    Text(verdict)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.system(size: 14, weight: .semibold))
             }
             .foregroundStyle(Theme.ground)
             .padding(16)
@@ -354,9 +361,12 @@ struct GoalFields: View {
         }
     }
 
+    private var warns: Bool { target < Plan.healthyKg(height: height) || plan.capped || plan.low || plan.rate > weight * 0.01 }
+
     private var verdict: String {
         if target < Plan.healthyKg(height: height) { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
-        if plan.capped { return L("Za ovaj rok bi unos bio premali, pa je stao na bezbednoj granici. Produži rok.") }
+        if plan.capped { return L("Rok traži manje od \(Plan.lowest) kcal na dan odmora, a to se radi samo uz lekara. Plan je stao tu. Produži rok.") }
+        if plan.low { return L("Malo je: na dan odmora ispod \(Fmt.number(Plan.least(sex: Plan.sex))) kcal. Teže ćeš sačuvati mišiće i snagu. Duži rok je lakši.") }
         if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
         if plan.rate < weight * 0.003 { return L("Lagan tempo. Ako hoćeš čvršće, skrati rok.") }
         return L("Tempo je čvrst, ali održiv.")

@@ -73,7 +73,7 @@ Provereno u simulatoru: spisak i animacije, beleženje serija, zamena vežbe, ot
 ## Korak 4: Asistent (25. decembar 2026)
 
 - **Otvaranje:** narandžasto dugme podiže stranicu (ostaju naslov i gornja kartica) i otkriva razgovor na tamnoj podlozi. Dodir na podignutu stranicu ili na X ga zatvara.
-- **Glas:** `SpeechRecognizer.swift` koristi Appleovo prepoznavanje govora; redom proba srpski, hrvatski i bosanski. Govor se pri tome šalje Apple-u, ne Claudeu.
+- **Glas:** `SpeechRecognizer.swift` koristi Appleovo prepoznavanje govora. Srpski Apple nema, pa se sluša na hrvatskom, a zapis se vraća u srpski (korak 42). Govor se pri tome šalje Apple-u, ne Claudeu.
 - **Kucanje i slika:** dugme sa tastaturom prelazi na kucanje, a uz poruku može da ide slika iz galerije.
 - **Šta Claude dobija:** tekst poruka, sliku bez metapodataka i brojeve dana iz `AssistantContext` (unos, obroci, koraci, potrošnja, težina, san, puls, serije treninga). Bez imena, lokacije i sastanaka.
 - **Radnje:** vidi Korak 6. Svaka radnja ostavlja karticu u razgovoru koja se može poništiti.
@@ -553,3 +553,44 @@ Provereno u simulatoru sa pravim kodom servera i alatima iz `mcp`, uz bazu u mem
 - Sličice svetlosti se izračunaju unapred (`LightField`), a vrti ih Core Animation, pa pokret teče i dok se aplikacija podiže.
 - Ikona i znak su ponovo iscrtani iz iste putanje (`Letter.path`), bez nazubljenih ivica.
 - Sa uključenim „Reduce Motion“ slovo samo pobeli, bez kruga, a u razgovoru stoji mirno.
+
+## Korak 41: dan ishrane do 04:00 i kopiranje iz razgovora (27. decembar 2026)
+
+**Dan ishrane.** Nemanja je posle ponoći upisao ručak i večeru, a aplikacija ih je stavila u sutrašnji dan. Dan ishrane sada traje do 04:00 (`FoodDay` u `Common/DaySnapshot.swift`).
+
+- Važi svuda gde se računaju obroci: Danas, Obrok, sedam dana, pregled nedelje, vidžeti i asistent. Obroci od ranije upisani između ponoći i četiri time sami prelaze u dan kome pripadaju.
+- Podsetnik „Danas još ništa nije upisano“ i dalje gleda dan po kalendaru, pa ga noćni upis ne otkazuje.
+- Asistent u podacima dobija datum dana ishrane i obroke prethodnog dana. Alat `upisi_obrok` prima `datum` (do 14 dana unazad), a `izmeni_obrok` njime prebacuje obrok na drugi dan. Kartica za raniji dan nosi oznaku dana i ne piše koliko ostaje za danas.
+- Navike, trening, koraci i razgovor i dalje menjaju dan u ponoć.
+
+**Kopiranje.** Držanje poruke označi ceo tekst na istom mestu, a iznad iskoči meni sa dve ikonice: kopiraj i podeli (`MessageMenu.swift`). Ručice skraćuju izbor. Radi na porukama asistenta i korisnika, na karticama i na ranijem danu; dok se odgovor ispisuje, ne radi. Oblačić sve vreme drži običan tekst, pa se raspored ne menja.
+
+Provereno u simulatoru: 25 provera dana ishrane, upis u 01:29 koji ide u subotu, označavanje, skraćivanje, lepljenje, deljenje i kartica. Probni kod je uklonjen. Nije provereno: Claudeov izbor datuma u pravom razgovoru i telefon.
+
+## Korak 42: glas piše srpski, a ne hrvatski (27. decembar 2026)
+
+Nemanja je primetio da glas prepoznaje više hrvatski. Uzrok: Apple nema prepoznavanje srpskog. U simulatoru sa iOS 27.3 na spisku su 63 jezika, od srodnih samo `hr-HR`, a za `sr-RS` nema prepoznavača.
+
+- **Srpski zapis.** `SpokenSerbian.swift` vraća hrvatski zapis iste reči u srpski: „vježba“ u „vežba“, „kava“ u „kafa“, „jest ću“ u „ješću“, „sljedeći tjedan“ u „sledeće nedelje“, „što da jedem“ u „šta da jedem“. Radi na telefonu, dok reči stižu. Ono što je rečeno se ne menja drugom rečju („kruh“ ostaje „kruh“), a reč koja i u srpskom postoji ostaje („dijeta“, „njegova“, „kalorije“).
+- **Reči unapred.** Uz zvuk se Appleu šalju nazivi vežbi i četrdesetak opštih reči (hrana, trening), da ih lakše pogodi. Korisnikove navike, obroci i beleške se ne šalju.
+- **Izbor jezika.** Jezik se bira sa Appleovog spiska podržanih. Ranije se oslanjao na to da nepodržan jezik vrati prazno, a Apple za takav ume da uzme jezik diktiranja sa tastature.
+- **Asistent** zna da poruka može da ima pogrešno prepoznatu reč, pa je shvata po smislu, a na kartice upisuje ispravnu.
+
+**Prošireno istog dana** (Nemanja: „nećemo Wispr Flow, testiraj i proširi hendlovanje hrvatskog na srpski“). Pored „je/ije“ sada se ispravljaju i:
+
+- druge razlike u pravopisu: „kuhano“ u „kuvano“, „Europa“ u „Evropa“, „točno“ u „tačno“, „kemija“ u „hemija“, „usporedi“ u „uporedi“, „uvečer“ u „uveče“, „naranča“ u „narandža“;
+- glagoli na „-irati“ koji su kod nas drugačiji: „organiziraj“ u „organizuj“, „kontroliram“ u „kontrolišem“ („treniram“ i „planiram“ ostaju);
+- budućnost za skoro svaki glagol: „preskočit ćemo“ u „preskočićemo“. Imenice ostaju: „kredit ću vratiti“, „rezultat će biti“;
+- reči koje zavise od susedne: „ne znam što da jedem“, „smije se“ i „ne smije“, „moje dijete“ i „kraj dijete“.
+
+Pravila su složena i proverena na rečnicima za hrvatski i srpski: oko 99% čestih hrvatskih oblika sa „je/ije“ postaje srpska reč. U simulatoru je prošlo 8.019 reči, 42 tipska slučaja i 102 cele rečenice. Rečenice je na hrvatski zapis preveo Claude; nisu snimljene iz pravog prepoznavanja. Probni kod je uklonjen.
+
+Nije provereno: pravi govor. Simulator nema Appleov model za govor (`kLSRErrorDomain 300`, i za engleski), pa slušanje u njemu samo otvori ekran i ništa ne zapiše. Šta Apple zaista zapisuje i koliko pomažu reči unapred vidi se tek na telefonu. Ako ispravke ne budu dovoljne, sledeći korak je Whisper na telefonu, po izboru. Wispr Flow je odbačen: glas bi išao trećem licu i ima pretplatu.
+
+## Korak 43: asistent govori otvoreno, a aplikacija upozorava (27. decembar 2026)
+
+Nemanja: „ne želim da zaštitim previše, korisnik treba da dobije informacije vezano za gladovanje, preskakanje obroka i ostalo što mu može pomoći do cilja. Takođe ne trebamo ukidati limit za kalorije, već upozoriti.“
+
+- **Asistent** (`AssistantLimits` u `AssistantStore.swift`): na pitanja o postu, preskakanju obroka, manjku, alkoholu i suplementima odgovara otvoreno, sa cenom i koristi. Ne šalje lekaru po navici. Plan i brojeve ostavlja sa strane samo kod hitnih znakova i kod poremećaja ishrane ili samopovređivanja. Ne postavlja dijagnozu i ne određuje lekove. Obrok sa nemogućim brojem prvo proveri.
+- **Kalorije** (`Plan.compute`): 1.500 kcal (1.200 za žene) više nije granica nego upozorenje sa trouglom u Nalogu i pri prvom pokretanju. Računica staje tek na 800 kcal na dan odmora, jer se ispod toga jede samo uz lekara. Donja granica zdrave težine je ostala.
+- **Uslovi korišćenja** (sajt, svih pet jezika): asistent je veštačka inteligencija, a ne lekar, nutricionista ili trener; informacije su opšte, a odluka je korisnikova. Kratka rečenica i veza ka uslovima stoje i uz pristanak u aplikaciji.

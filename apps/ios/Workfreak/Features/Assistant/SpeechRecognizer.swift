@@ -4,7 +4,7 @@ import Observation
 import Speech
 
 /// Govor u tekst preko Appleovog prepoznavanja govora.
-/// Sluša na jeziku aplikacije. Srpski nije uvek dostupan, pa se za njega redom probaju srpski, hrvatski i bosanski.
+/// Sluša na jeziku aplikacije. Srpski Apple zasad nema, pa se sluša na hrvatskom, a zapis se vraća u srpski (`SpokenSerbian`).
 @MainActor
 @Observable
 final class SpeechRecognizer {
@@ -18,6 +18,8 @@ final class SpeechRecognizer {
 
     @ObservationIgnored private var recognizerLang: AppLang?
     @ObservationIgnored private var recognizerReady: SFSpeechRecognizer?
+    /// Aplikacija je na srpskom, a sluša na srodnom jeziku.
+    @ObservationIgnored private var needsSerbianSpelling = false
 
     /// Prepoznavač za jezik aplikacije. Pravi se ponovo kad se jezik promeni.
     private var recognizer: SFSpeechRecognizer? {
@@ -25,15 +27,37 @@ final class SpeechRecognizer {
         if recognizerLang != lang {
             recognizerLang = lang
             recognizerReady = nil
-            for identifier in lang.speechLocales {
-                if let candidate = SFSpeechRecognizer(locale: Locale(identifier: identifier)) {
-                    recognizerReady = candidate
-                    break
-                }
+            // Za jezik koji nema, Apple ume da uzme jezik diktiranja sa tastature. Zato se bira samo sa njegovog spiska.
+            let supported = SFSpeechRecognizer.supportedLocales()
+            let wanted = lang.speechLocales.first { identifier in
+                supported.contains { Self.sameLanguage($0, Locale(identifier: identifier)) }
             }
+            if let wanted {
+                recognizerReady = SFSpeechRecognizer(locale: Locale(identifier: wanted))
+            }
+            needsSerbianSpelling = lang == .sr && wanted?.hasPrefix("sr") != true
         }
         return recognizerReady
     }
+
+    private static func sameLanguage(_ first: Locale, _ second: Locale) -> Bool {
+        first.language.languageCode == second.language.languageCode && first.region == second.region
+    }
+
+    /// Reči koje se u aplikaciji često govore, a opšti rečnik ih slabo zna. Šalju se uz zvuk da ih prepoznavanje lakše pogodi.
+    /// Samo opšte reči: korisnikove navike, obroci i beleške ovde ne idu.
+    private static func vocabulary(_ lang: AppLang) -> [String] {
+        let exercises = TrainingPlan.pool.values.map { $0.name.components(separatedBy: ",")[0] }.sorted()
+        return Array((exercises + (lang == .sr ? serbianWords : [])).prefix(100))
+    }
+
+    private static let serbianWords = [
+        "vežba", "nedelja", "sledeća serija", "mrtvo dizanje", "benč", "zgibovi", "teretana", "belančevine", "ugljeni hidrati", "kilaža",
+        "mleko", "hleb", "kafa", "belo meso", "belanca", "kiselo mleko", "pavlaka", "kajmak", "surutka", "ovsena kaša", "pirinač", "pasulj",
+        "prebranac", "sarma", "ćevapi", "pljeskavica", "burek", "ajvar", "šargarepa", "paradajz", "spanać", "supa", "kašika", "šolja", "užina",
+        "minimalni dan", "obriši", "upiši", "promeni", "podseti me"
+    ]
+
     /// Pravi se tek kad se mikrofon prvi put uključi: samo otvaranje razgovora ne sme da čeka zvuk.
     @ObservationIgnored private lazy var engine = AVAudioEngine()
     private var request: SFSpeechAudioBufferRecognitionRequest?
@@ -84,6 +108,7 @@ final class SpeechRecognizer {
 
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
+            request.contextualStrings = Self.vocabulary(AppLanguage.shared.current)
             self.request = request
 
             input.removeTap(onBus: 0)
@@ -133,7 +158,7 @@ final class SpeechRecognizer {
 
     private func update(text: String?, finished: Bool) {
         if let text, isListening {
-            transcript = text
+            transcript = needsSerbianSpelling ? SpokenSerbian.fix(text) : text
         }
         if finished {
             stop()
