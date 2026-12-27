@@ -63,9 +63,16 @@ struct AssistantConsentCard: View {
                 .font(.system(size: 13))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
-                Link(L("Politika privatnosti"), destination: LegalLink.privacy)
-                    .font(.system(size: 14, weight: .bold))
-                    .frame(minHeight: 44)
+                Text(L("Asistent je veštačka inteligencija, a ne lekar ili nutricionista. Može da pogreši."))
+                    .font(.system(size: 13))
+                    .foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack(spacing: 20) {
+                    Link(L("Politika privatnosti"), destination: LegalLink.privacy)
+                    Link(L("Uslovi korišćenja"), destination: LegalLink.terms)
+                }
+                .font(.system(size: 14, weight: .bold))
+                .frame(minHeight: 44)
             }
         }
         .onChange(of: given) { _, isOn in

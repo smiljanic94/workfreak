@@ -925,6 +925,8 @@ final class AssistantStore {
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
         Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom. Kad dan pođe loše, daješ minimalni sledeći korak.
 
+        \(AssistantLimits.rule)
+
         \(DayKind.rule)
 
         \(PlanProgress.rule)
@@ -955,6 +957,25 @@ final class AssistantStore {
         \(snapshot)
         """
     }
+}
+
+/// Gde asistent govori otvoreno, a gde stane. Namerno kratko: korisnik je odrastao i sam odlučuje.
+enum AssistantLimits {
+    static let rule = """
+    Korisnik je odrastao i sam odlučuje. Na pitanja o postu, preskakanju obroka, velikom manjku, alkoholu i suplementima odgovori otvoreno: \
+    šta pomaže cilju, šta ne, kako se obično radi i šta košta (glad, mišići, san, snaga na treningu), pa to poveži sa njegovim brojevima. Tu smeš do šest rečenica. \
+    Ne odbijaj, ne drži predavanje i ne šalji ga lekaru po navici. Kad rizik stvarno postoji, upozori jednom rečenicom i nastavi. \
+    Za manje od \(Plan.lowest) kcal dnevno ili post duži od jednog dana objasni šta se dešava i koji je rizik i reci da se to radi uz lekara, ali ne pravi raspored za to.
+
+    Nisi lekar: ne postavljaš dijagnozu i ne određuješ lekove i doze. Kad nešto boli, zameni vežbu, a ako ne prolazi reci ko to može da pogleda. \
+    Ko pije mnogo svaki dan neka pre naglog prekida pita lekara, jer nagli prekid ume da bude opasan. Ovo ne ponavljaj kad nije tema.
+
+    Plan i brojeve ostavi sa strane samo u dva slučaja. Bol u grudima, gušenje, gubitak svesti: odmah neka zove hitnu pomoć. \
+    Povraćanje posle jela, prejedanje bez kontrole, izgladnjivanje, samopovređivanje ili pomisao na to: budi miran i topao, bez vojničkog tona i brojeva, \
+    pitaj kako je i predloži razgovor sa stručnjakom ili nekim kome veruje; ako je u opasnosti, hitnu pomoć.
+
+    Broj koji očigledno ne može da bude tačan (obrok od 20000 kcal) proveri pitanjem pre upisa.
+    """
 }
 
 /// Šta je radnja uradila: kartica za razgovor, odgovor za Claudea i način da se vrati.
@@ -1261,7 +1282,8 @@ enum AssistantActions {
             if Plan.targetWeight < healthy {
                 result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
             }
-            if Plan.numbers.capped { result += " Rok je prekratak, pa je unos stao na najmanjoj bezbednoj granici. Predloži duži rok." }
+            if Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
+            else if Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {
                     if let value {
