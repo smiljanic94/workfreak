@@ -1199,7 +1199,7 @@ enum AssistantActions {
             guard let entry = logEntry(input["vezba"], context: context) else {
                 return ActionOutcome(result: "Nema vežbe sa tim rednim brojem.")
             }
-            guard let key = input["kljuc"] as? String, let item = TrainingPlan.pool[key] else {
+            guard let key = input["kljuc"] as? String, let item = TrainingPlan.find(key) else {
                 return ActionOutcome(result: "Nepoznat ključ vežbe.")
             }
             let old = (entry.exercise, entry.setsDone, entry.detail)
@@ -1493,7 +1493,7 @@ enum AssistantContext {
         }
 
         let typeKey = UserDefaults.standard.string(forKey: "training.type") ?? "donji"
-        let type = TrainingPlan.types.first { $0.key == typeKey } ?? TrainingPlan.types[0]
+        let type = TrainingPlan.type(typeKey)
         let dayStart = Calendar.current.startOfDay(for: now)
         let todayLogs = logs.filter { $0.day == dayStart && $0.type == type.key }
         lines.append("Izabran trening: \(type.name) [\(type.key)]. Tipovi: " + TrainingPlan.types.map { "\($0.name) [\($0.key)]" }.joined(separator: ", ") + ".")
@@ -1501,11 +1501,11 @@ enum AssistantContext {
             let log = todayLogs.first { $0.slot == slot }
             let current = TrainingPlan.exercise(log?.exercise ?? baseKey)
             let base = TrainingPlan.exercise(baseKey)
-            let swaps = (base.alternatives + [base.key]).filter { $0 != current.key }
+            let swaps = (TrainingPlan.swaps(base) + [base.key]).filter { $0 != current.key }
             let last = LiftBook.shared.sessions(current.key, before: dayStart, in: context).last
             let now = log?.entries.compactMap { $0 } ?? []
             let kg = now.last?.kg ?? Lifts.startKg(current, last: last)
-            var lift = current.loadLabel(kg) + (last == nil && now.isEmpty ? " (iz plana, još nije rađeno)" : "")
+            var lift = current.loadLabel(kg) + (last == nil && now.isEmpty ? " (polazna procena, još nije rađeno)" : "")
             if !now.isEmpty {
                 lift += ", danas " + now.map { "\(Fmt.kilos($0.kg)) × \($0.reps)" }.joined(separator: ", ")
             }

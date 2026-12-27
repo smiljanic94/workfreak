@@ -45,7 +45,7 @@ struct WidgetSync: View {
     /// Kilaža je ona koju nudi i stranica Trening: kao u prošloj seriji, inače kao prošli put, inače iz plana.
     private var training: TrainingGlance {
         let today = Calendar.current.startOfDay(for: .now)
-        let type = TrainingPlan.types.first { $0.key == typeKey } ?? TrainingPlan.types[0]
+        let type = TrainingPlan.type(typeKey)
         let mine = logs.filter { $0.day == today && $0.type == type.key }
         let rows = type.list.indices.map { slot in mine.first { $0.slot == slot } }
         let items = zip(rows, type.list).map { TrainingPlan.exercise($0?.exercise ?? $1) }

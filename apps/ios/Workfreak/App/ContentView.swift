@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Četiri glavne stranice. Redosled je isti kao redosled ikonica u traci.
@@ -68,6 +69,7 @@ struct ContentView: View {
     /// Donja zona samog telefona (crtica), bez tastature. Po njoj se ravnaju obe trake.
     @State private var homeInset: CGFloat?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
 
     private var sheetShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
@@ -97,6 +99,9 @@ struct ContentView: View {
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
     private func refresh() async {
         guard onboardingDone else { return }
+        // Pre čitanja Health-a: ono čeka dok korisnik ne odgovori na upit za dozvolu.
+        Plan.upgrade()
+        Lifts.adoptLevel(context)
         await health.load()
         WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
         // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.

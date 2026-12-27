@@ -24,9 +24,10 @@ export const en: Policy = {
   phone: {
     title: "What is stored on your phone",
     text: [
-      "Meals, workouts, habits, notes, conversations, height, sex and goals are stored on your phone. They can also be in your phone's backup, if you make one.",
+      "Meals, workouts, habits, notes, conversations, height, sex, year of birth and goals are stored on your phone. They can also be in your phone's backup, if you make one.",
       "If you allow it, the app reads steps, energy burned, weight, sleep, heart rate, fitness level and workouts from Apple Health. The watch app writes your workout there. We do not sell this data or use it for ads.",
       "We read your calendar only with permission, to find free time. Apple turns speech into text, so the recording may go to its servers.",
+      "When you scan a barcode, the number on the package and your IP address go to Open Food Facts, a public product database in France. The camera picture stays on your phone.",
     ],
   },
   assistant: {

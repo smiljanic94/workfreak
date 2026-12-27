@@ -79,7 +79,7 @@ struct SetView: View {
             }
             Spacer(minLength: 0)
             HStack(alignment: .firstTextBaseline) {
-                Text(item.load)
+                Text(TrainingBook.shared.load(item))
                     .font(.system(size: 19, weight: .heavy))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -96,7 +96,7 @@ struct SetView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.peach))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("\(item.name), serija \(min(done + 1, item.setCount)) od \(item.setCount), \(item.load), \(Self.reps(item)) ponavljanja"))
+        .accessibilityLabel(L("\(item.name), serija \(min(done + 1, item.setCount)) od \(item.setCount), \(TrainingBook.shared.load(item)), \(Self.reps(item)) ponavljanja"))
     }
 
     /// Sve vežbe su gotove.
@@ -136,7 +136,7 @@ struct SetView: View {
         WKInterfaceDevice.current().play(last ? .success : .click)
         // Posle poslednje serije celog treninga pauze nema.
         if !store.allDone {
-            workout.startRest(seconds: Self.rest(item), note: item.load + " × " + Self.reps(item))
+            workout.startRest(seconds: Self.rest(item), note: TrainingBook.shared.load(item) + " × " + Self.reps(item))
         }
     }
 }

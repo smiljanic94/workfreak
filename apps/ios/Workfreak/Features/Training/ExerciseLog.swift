@@ -23,6 +23,9 @@ final class ExerciseLog {
     /// Broj serija je uvek `setsDone`: višak u ovom zapisu se ne čita, a manjak znači da se kilaža ne zna.
     var detail: String = ""
 
+    /// Od ovog mesta naviše su vežbe koje su urađene, pa sklonjene iz sopstvenog treninga. Trening ih ne pokazuje, a istorija ih čuva.
+    static let offPlan = 100
+
     /// Zapisi poslednjih pet nedelja. Starije kilaže čita `LiftBook`, po vežbi.
     static var recent: Predicate<ExerciseLog> {
         let from = Date.fiveWeeksAgo

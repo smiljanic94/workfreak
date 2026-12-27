@@ -24,9 +24,10 @@ export const es: Policy = {
   phone: {
     title: "Qué se guarda en tu iPhone",
     text: [
-      "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
+      "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo, el año de nacimiento y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
       "Si lo permites, la app lee de Apple Health los pasos, el gasto, el peso, el sueño, el pulso, la forma física y los entrenos. La app del reloj escribe allí tu entreno. No vendemos estos datos ni los usamos para anuncios.",
       "Leemos tu calendario solo con permiso, para encontrar huecos libres. Apple convierte la voz en texto, así que la grabación puede llegar a sus servidores.",
+      "Cuando escaneas un código de barras, el número del envase y tu dirección IP van a Open Food Facts, una base pública de productos en Francia. La imagen de la cámara se queda en tu iPhone.",
     ],
   },
   assistant: {

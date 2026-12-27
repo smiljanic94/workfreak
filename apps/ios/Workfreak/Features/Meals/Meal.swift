@@ -42,26 +42,68 @@ enum Plan {
     static var targetWeight: Double { stored("profile.target", fallback: 115) }
     static var weeks: Int { Int(stored("profile.weeks", fallback: 13)) }
 
-    /// Računica sa platna: 2.300 kcal odgovara tempu od 15 kg za 13 nedelja, a svaki kilogram nedeljno više ili manje pomera unos za 1.100 kcal.
-    static func compute(start: Double, target: Double, weeks: Int) -> (kcal: Int, protein: Int, rate: Double) {
-        let drop = max(0, start - target)
+    static var height: Int { Int(stored("profile.height", fallback: 178)) }
+    /// „m“, „z“ ili prazno kad korisnik nije rekao.
+    static var sex: String { UserDefaults.standard.string(forKey: "profile.sex") ?? "" }
+    /// Godine, ako ih je korisnik uneo. Čuva se godina rođenja, da broj ne zastari.
+    static var age: Int? {
+        let born = UserDefaults.standard.integer(forKey: "profile.birthYear")
+        return born > 0 ? Calendar.current.component(.year, from: .now) - born : nil
+    }
+
+    /// Brojevi koji slede iz profila i cilja.
+    struct Numbers: Equatable {
+        /// Unos na dan treninga; na dan odmora je `restCut` manji.
+        var kcal: Int
+        var protein: Int
+        /// Kilograma nedeljno, po cilju i roku.
+        var rate: Double
+        /// Rok traži manji unos od najmanjeg dozvoljenog, pa je unos stao na granici i rok se ne stiže.
+        var capped: Bool
+    }
+
+    /// Koliko se manje jede na dan odmora.
+    static let restCut = 200
+
+    /// Najmanji unos bez lekara, i na dan odmora. Bez podatka o polu važi viša granica.
+    static func least(sex: String) -> Int { sex == "z" ? 1200 : 1500 }
+
+    /// Potrošnja u mirovanju po Mifflinu i St. Jeoru, puta 1,55 za četiri treninga i oko 7.000 koraka, manje ono što rok traži.
+    /// Kilogram nedeljno je 1.100 kcal na dan. Bez pola se uzima sredina, a bez godina 35.
+    /// - Parameters:
+    ///   - start: težina sa kojom je plan počeo. Tempo se računa od nje: kad bi se računao od sadašnje, plan bi popuštao sa svakim skinutim kilogramom.
+    ///   - now: sadašnja težina, po kojoj se računa potrošnja.
+    static func compute(start: Double, now: Double, target: Double, weeks: Int, height: Int, sex: String, age: Int?) -> Numbers {
+        let drop = now <= target ? 0 : max(0, start - target)
         let rate = weeks > 0 ? drop / Double(weeks) : 0
-        let raw = 2300 + (15.0 / 13.0 - rate) * 1100
-        let kcal = min(3200, max(1500, Int((raw / 50).rounded()) * 50))
+        let resting = 10 * now + 6.25 * Double(height) - 5 * Double(age ?? 35) + (sex == "m" ? 5 : sex == "z" ? -161 : -78)
+        // Prosek nedelje sa četiri dana treninga i tri dana odmora mora da bude ono što je izračunato.
+        let raw = resting * 1.55 + Double(restCut) * 3 / 7 - rate * 1100
+        let floor = least(sex: sex) + restCut
+        let kcal = min(3200, max(floor, Int((raw / 50).rounded()) * 50))
         let protein = Int((target * 1.75 / 5).rounded()) * 5
-        return (kcal, protein, rate)
+        return Numbers(kcal: kcal, protein: protein, rate: rate, capped: raw < Double(floor) - 25)
     }
 
-    /// Preračunava plan iz sačuvane težine, cilja i roka.
+    /// Plan iz onoga što je sačuvano.
+    static var numbers: Numbers {
+        compute(start: PlanProgress.beganKg ?? startWeight, now: startWeight, target: targetWeight, weeks: weeks, height: height, sex: sex, age: age)
+    }
+
+    /// Preračunava plan iz sačuvanog profila, cilja i roka. Početak se usklađuje prvi, jer se tempo računa od njega.
     static func refresh() {
-        save(start: startWeight, target: targetWeight, weeks: weeks)
         PlanProgress.markStart()
-    }
-
-    static func save(start: Double, target: Double, weeks: Int) {
-        let plan = compute(start: start, target: target, weeks: weeks)
+        let plan = numbers
         UserDefaults.standard.set(plan.kcal, forKey: "plan.kcal")
         UserDefaults.standard.set(plan.protein, forKey: "plan.protein")
+    }
+
+    /// Računica do verzije 2 nije gledala visinu, pol ni potrošnju, pa su lakši dobijali previše kalorija. Ko ima takav plan, dobija nov, jednom.
+    static func upgrade() {
+        let key = "plan.formula"
+        guard UserDefaults.standard.integer(forKey: key) < 2 else { return }
+        refresh()
+        UserDefaults.standard.set(2, forKey: key)
     }
 }
 

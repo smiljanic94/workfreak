@@ -386,7 +386,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Workfreak;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita bar-kod.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";
@@ -419,7 +419,7 @@
 				INFOPLIST_FILE = Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Workfreak;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita bar-kod.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";

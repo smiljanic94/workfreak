@@ -16,8 +16,10 @@ struct Exercise {
     private let equipmentText: String
     private let musclesText: String
     private let whyText: String?
+    /// Polazna kilaža vežbe koju je korisnik sam dodao; `nil` za vežbe iz plana.
+    private let ownKg: Double?
 
-    init(key: String, name: String, figure: String, prescription: String, load: String, equipment: String, alternatives: [String], demand: Int, muscles: String, why: String?) {
+    init(key: String, name: String, figure: String, prescription: String, load: String, equipment: String, alternatives: [String], demand: Int, muscles: String, why: String?, ownKg: Double? = nil) {
         self.key = key
         self.figure = figure
         self.prescription = prescription
@@ -28,9 +30,12 @@ struct Exercise {
         equipmentText = equipment
         musclesText = muscles
         whyText = why
+        self.ownKg = ownKg
     }
 
-    var name: String { L(key: nameText) }
+    /// Korisnikova vežba: ime je njegovo, pa se ne prevodi, a kilaža se ne preračunava.
+    var isOwn: Bool { ownKg != nil }
+    var name: String { isOwn ? nameText : L(key: nameText) }
     /// „100 kg“ ostaje kako jeste; prevodi se samo „težina tela“.
     var load: String { L(key: loadText) }
     var equipment: String { L(key: equipmentText) }
@@ -60,6 +65,7 @@ struct Exercise {
 
     /// Polazna kilaža iz plana; kod para bučica je to jedna bučica. Bez tereta je 0.
     var startKg: Double {
+        if let ownKg { return ownKg }
         let number = (isPair ? String(loadText.drop { $0 != "×" }.dropFirst()) : loadText).filter { $0.isNumber }
         return Double(number) ?? 0
     }
@@ -74,6 +80,13 @@ struct Exercise {
     var kgStep: Double {
         if equipmentText.contains("bučic") { return 2 }
         return equipmentText.contains("mašina") ? 5 : 2.5
+    }
+
+    /// Najmanje što ta oprema može: prazna šipka je 20 kg, a za biceps postoje i kratke od 10.
+    var leastKg: Double {
+        if equipmentText.contains("bučic") { return 2 }
+        if equipmentText.contains("šipk") { return demand == 1 ? 10 : 20 }
+        return 5
     }
 
     /// Ponavljanja iz plana: „4 × 6–8“ je 6...8, a „6 × 20 m“ je 20...20.
@@ -112,21 +125,34 @@ struct Exercise {
 struct TrainingType: Identifiable {
     let key: String
     let list: [String]
+    /// Sastavio ga je korisnik.
+    let isOwn: Bool
     private let nameText: String
     var id: String { key }
-    /// Naziv je upisan na srpskom, a čita se na jeziku aplikacije.
-    var name: String { L(key: nameText) }
+    /// Naziv iz plana je upisan na srpskom, a čita se na jeziku aplikacije. Korisnikov ostaje kakav jeste.
+    var name: String { isOwn ? nameText : L(key: nameText) }
 
-    init(key: String, name: String, list: [String]) {
+    init(key: String, name: String, list: [String], isOwn: Bool = false) {
         self.key = key
         self.list = list
+        self.isOwn = isOwn
         nameText = name
     }
 }
 
 /// Vežbe i tipovi sa platna. Kilaže su polazne vrednosti iz plana.
 enum TrainingPlan {
-    static let types: [TrainingType] = [
+    /// Sve što može da se izabere: prvo ono što je korisnik sastavio, pa treninzi iz plana.
+    static var types: [TrainingType] {
+        TrainingBook.shared.own.workouts.map { TrainingType(key: $0.key, name: $0.name, list: $0.list, isOwn: true) } + builtIn
+    }
+
+    /// Trening po ključu. Obrisan ili nepoznat vodi na prvi iz plana.
+    static func type(_ key: String) -> TrainingType {
+        types.first { $0.key == key } ?? builtIn[0]
+    }
+
+    static let builtIn: [TrainingType] = [
         TrainingType(key: "donji", name: "Donji deo", list: ["cucanj", "rdl", "bugarski", "pregib", "listovi", "sanke"]),
         TrainingType(key: "gornji", name: "Gornji deo", list: ["klupa", "lat", "ohp", "veslanjeG", "biceps", "triceps"]),
         TrainingType(key: "celo", name: "Celo telo", list: ["cucanj", "klupa", "veslanjeS", "ohp", "rdl", "trbuh"]),
@@ -175,7 +201,18 @@ enum TrainingPlan {
         return Dictionary(uniqueKeysWithValues: all.map { ($0.key, $0) })
     }()
 
+    static func find(_ key: String) -> Exercise? {
+        pool[key] ?? TrainingBook.shared.own.exercises.first { $0.key == key }?.exercise
+    }
+
+    /// Čime vežba može da se zameni. Vežba koja je u planu samo zamena nema svoj spisak, pa važi onaj iz koga je.
+    static func swaps(_ item: Exercise) -> [String] {
+        guard item.alternatives.isEmpty else { return item.alternatives }
+        guard let parent = pool.values.filter({ $0.alternatives.contains(item.key) }).min(by: { $0.key < $1.key }) else { return [] }
+        return [parent.key] + parent.alternatives.filter { $0 != item.key }
+    }
+
     static func exercise(_ key: String) -> Exercise {
-        pool[key] ?? Exercise(key: key, name: key, figure: "none", prescription: "3 × 10", load: "", equipment: "", alternatives: [], demand: 2, muscles: "", why: nil)
+        find(key) ?? Exercise(key: key, name: key, figure: "none", prescription: "3 × 10", load: "", equipment: "", alternatives: [], demand: 2, muscles: "", why: nil)
     }
 }

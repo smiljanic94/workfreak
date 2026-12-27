@@ -7,6 +7,7 @@ struct EditorRequest: Identifiable {
     enum Mode {
         case manual
         case photo(UIImage)
+        case barcode(String)
         case edit(Meal)
     }
 
@@ -44,6 +45,8 @@ struct MealView: View {
     @State private var editor: EditorRequest?
     @State private var showCamera = false
     @State private var showPicker = false
+    @State private var showScanner = false
+    @State private var pendingCode: String?
     @State private var pendingImage: UIImage?
     @State private var pickerItem: PhotosPickerItem?
     @State private var cameraMissing = false
@@ -98,6 +101,9 @@ struct MealView: View {
             }
             .ignoresSafeArea()
         }
+        .sheet(isPresented: $showScanner, onDismiss: openPendingCode) {
+            BarcodeScanner { pendingCode = $0 }
+        }
         .onChange(of: pickerItem) { _, item in
             guard let item else { return }
             Task {
@@ -111,6 +117,7 @@ struct MealView: View {
         .onChange(of: left) { _, _ in
             showCamera = false
             showPicker = false
+            showScanner = false
         }
         .onChange(of: quick) { _, request in
             guard let request else { return }
@@ -144,6 +151,12 @@ struct MealView: View {
         } message: {
             Text(L("Na ovom uređaju nema kamere. Izaberi sliku iz galerije ili unesi ručno."))
         }
+    }
+
+    private func openPendingCode() {
+        guard let code = pendingCode else { return }
+        pendingCode = nil
+        editor = EditorRequest(mode: .barcode(code))
     }
 
     private func openPendingImage() {
@@ -398,6 +411,14 @@ struct MealView: View {
                     .background(Capsule().fill(Theme.ink))
             }
             .buttonStyle(.plain)
+
+            Button {
+                showScanner = true
+            } label: {
+                roundAction(symbol: "barcode.viewfinder")
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L("Skeniraj bar-kod"))
 
             PhotosPicker(selection: $pickerItem, matching: .images) {
                 roundAction(symbol: "photo")

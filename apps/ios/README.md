@@ -35,6 +35,14 @@ The Account screen exports everything to `workfreak.json`, without the API key a
 
 Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on the website.
 
+## Plan and workouts
+
+Calories come from weight, height, sex and age (Mifflin-St Jeor times 1.55), minus what the deadline needs. The formula is in `Plan.compute`. If you change it, raise the version in `Plan.upgrade`, so saved plans are recalculated once.
+
+People can build their own workouts and exercises. `TrainingBook` holds them, and the widget and the watch get a copy. An exercise someone deletes is only hidden, because older sets still need its name.
+
+Barcodes are looked up in [Open Food Facts](https://world.openfoodfacts.org). The app sends only the number. The scanner needs a real phone. In the simulator, type the number.
+
 ## Widgets
 
 - Intake: calories and protein left for today, on the Home Screen and the Lock Screen

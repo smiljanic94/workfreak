@@ -509,3 +509,16 @@ Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispu
 - **Svoja navika** može da pređe sa „Smanji“ na „Održi“ i obrnuto. Asistent smer uzima i iz „najmanje“ i „najviše“, a kad se ne zna, pita. Izmena postojeće navike radi i kad su sva tri mesta zauzeta.
 - Ko za danas kaže da neće, taj dan se više ne računa kao preostao, pa početna ne traži tu naviku do sutra.
 - Vidžet Dan dobija nov kraj slobodnog termina čim se promeni vreme leganja.
+
+## Korak 38: plan po telu, sopstveni treninzi i bar-kod (27. decembar 2026)
+
+Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čoveka u plan za svakoga.
+
+- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Za 130 kg i 178 cm, muškarca, i dalje izlazi 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
+- **Tempo se računa od početne težine plana.** Ranije je svaki ručni unos manje težine podizao kalorije.
+- **Stari planovi** se preračunaju jednom, pri prvom otvaranju (`Plan.upgrade`).
+- **Polazne kilaže** zavise od težine, pola i iskustva. Ko već ima upisane serije, vodi se kao da redovno trenira.
+- **Sopstveni treninzi i vežbe** (`OwnTraining`, `WorkoutEditor`). Sat i vidžet dobijaju kopiju. Vežba sklonjena iz treninga ostavlja svoje serije u istoriji.
+- **Bar-kod** (`BarcodeScanner`, `FoodLookup`): bazi Open Food Facts ide samo broj sa pakovanja. Politika privatnosti je dopunjena.
+
+Provereno u simulatoru: preračunavanje starog plana, nov trening sa sopstvenom vežbom, upis serija, sklanjanje vežbe, prelazak na kraći trening, pronađen i nepoznat proizvod. Nije provereno: skeniranje kamerom, sat i telefon zajedno, odgovori Claudea.

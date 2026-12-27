@@ -24,6 +24,7 @@ enum DataErase {
         ((try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []).forEach(context.delete)
         try? context.save()
         LiftBook.shared.invalidate()
+        TrainingBook.shared.removeAll()
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()
@@ -59,7 +60,7 @@ struct DataExport: Transferable {
 
     private struct File: Encodable {
         struct Profile: Encodable {
-            var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, weeks: Int
+            var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, birthYear: Int?, lifting: String?, weeks: Int
             var kcalGoal: Int, proteinGoal: Int
             var planStart: Date?, planStartKg: Double?
         }
@@ -80,6 +81,8 @@ struct DataExport: Transferable {
         var profile: Profile
         var meals: [MealRow]
         var training: [ExerciseRow]
+        /// Treninzi i vežbe koje je korisnik sastavio.
+        var ownTraining: OwnTraining
         var habits: HabitStore.Book
         var notes: [MemoryNote]
         /// Razgovori po danu.
@@ -99,7 +102,9 @@ struct DataExport: Transferable {
                 weightKg: Plan.startWeight,
                 targetKg: Plan.targetWeight,
                 heightCm: defaults.object(forKey: "profile.height") as? Int ?? 178,
-                sex: defaults.string(forKey: "profile.sex") ?? "",
+                sex: Plan.sex,
+                birthYear: defaults.object(forKey: "profile.birthYear") as? Int,
+                lifting: defaults.string(forKey: Lifts.Level.key),
                 weeks: Plan.weeks,
                 kcalGoal: Plan.kcalGoal,
                 proteinGoal: Plan.proteinGoal,
@@ -112,6 +117,7 @@ struct DataExport: Transferable {
             training: context.fetch(FetchDescriptor<ExerciseLog>(sortBy: [SortDescriptor(\.day), SortDescriptor(\.slot)])).map {
                 .init(day: $0.day, type: $0.type, exercise: $0.exercise, setsDone: $0.setsDone, sets: $0.detail)
             },
+            ownTraining: TrainingBook.shared.own,
             habits: HabitStore.shared.book,
             notes: AssistantMemory.shared.notes,
             conversations: ChatArchive.all(),

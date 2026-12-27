@@ -16,7 +16,7 @@ struct MealEditor: View {
     }
 
     enum Field: Hashable {
-        case name, kcal, protein, carbs, fat
+        case name, kcal, protein, carbs, fat, quantity
     }
 
     @State private var name = ""
@@ -27,6 +27,9 @@ struct MealEditor: View {
     @State private var portion = 1.0
     @State private var items: [MealEstimate.Item] = []
     @State private var note = ""
+    @State private var product: FoodProduct?
+    /// Pojedena količina proizvoda, u gramima ili mililitrima.
+    @State private var quantity = 100
     @State private var phase: Phase = .ready
     @State private var prepared = false
     @State private var preparation: Task<Void, Never>?
@@ -34,6 +37,11 @@ struct MealEditor: View {
 
     private var photo: UIImage? {
         if case .photo(let image) = request.mode { return image }
+        return nil
+    }
+
+    private var barcode: String? {
+        if case .barcode(let code) = request.mode { return code }
         return nil
     }
 
@@ -46,6 +54,7 @@ struct MealEditor: View {
         switch request.mode {
         case .manual: return L("Ručni unos")
         case .photo: return L("Obrok sa slike")
+        case .barcode: return L("Proizvod")
         case .edit: return L("Izmena obroka")
         }
     }
@@ -65,11 +74,19 @@ struct MealEditor: View {
                     if let photo {
                         photoCard(photo)
                     }
+                    if barcode != nil, phase == .estimating {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(L("Tražim proizvod…"))
+                                .font(.system(size: 15, weight: .semibold))
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                    }
                     if case .failed(let message) = phase {
                         failure(message)
                     }
                     nameAndEnergy
-                    portionRow
+                    if let product { quantityRow(product) } else { portionRow }
                     macros
                     if !items.isEmpty {
                         itemList
@@ -154,9 +171,9 @@ struct MealEditor: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(message)
                 .font(.system(size: 14))
-            if photo != nil {
+            if photo != nil || barcode != nil {
                 Button {
-                    preparation = Task { await estimate() }
+                    preparation = Task { await prepare() }
                 } label: {
                     Text(L("Pokušaj ponovo"))
                         .font(.system(size: 14, weight: .bold))
@@ -187,7 +204,7 @@ struct MealEditor: View {
                 .frame(minHeight: 48)
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
 
-            fieldLabel(L("Kalorije po porciji"))
+            fieldLabel(product == nil ? L("Kalorije po porciji") : L("Kalorije"))
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 TextField("0", value: $kcal, format: .number.grouping(.never))
                     .font(.system(size: 34, weight: .heavy))
@@ -226,6 +243,35 @@ struct MealEditor: View {
         .padding(.trailing, 10)
         .frame(minHeight: 64)
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+    }
+
+    private func quantityRow(_ product: FoodProduct) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                fieldLabel(L("Količina"))
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    TextField("0", value: $quantity, format: .number.grouping(.never))
+                        .font(.system(size: 20, weight: .heavy))
+                        .monospacedDigit()
+                        .keyboardType(.numberPad)
+                        .focused($focus, equals: .quantity)
+                        .frame(width: 58)
+                    Text(product.unit)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            Spacer(minLength: 8)
+            stepButton(symbol: "minus", label: L("Manja količina")) { quantity = max(5, quantity - 5) }
+                .buttonRepeatBehavior(.enabled)
+            stepButton(symbol: "plus", label: L("Veća količina")) { quantity = min(2000, quantity + 5) }
+                .buttonRepeatBehavior(.enabled)
+        }
+        .padding(.leading, 16)
+        .padding(.trailing, 10)
+        .frame(minHeight: 64)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .onChange(of: quantity) { _, value in fill(product, min(2000, max(0, value))) }
     }
 
     private func stepButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -344,6 +390,8 @@ struct MealEditor: View {
             fat = meal.fat
         case .photo:
             await estimate()
+        case .barcode(let code):
+            await look(up: code)
         }
     }
 
@@ -375,6 +423,32 @@ struct MealEditor: View {
         } catch {
             phase = .failed(error.localizedDescription)
         }
+    }
+
+    private func look(up code: String) async {
+        phase = .estimating
+        do {
+            let found = try await FoodLookup.product(code)
+            // Ono što je korisnik otkucao dok je čekao ostaje.
+            if name.trimmingCharacters(in: .whitespaces).isEmpty { name = found.name }
+            phase = .ready
+            guard kcal == 0 else { return }
+            product = found
+            quantity = found.serving ?? 100
+            fill(found, quantity)
+            note = L("Podaci: \(FoodProduct.source), \(Fmt.number(found.kcal)) kcal na 100 \(found.unit). Unose ih korisnici, pa ih uporedi sa pakovanjem.")
+        } catch {
+            guard !Task.isCancelled else { return }
+            phase = .failed(error.localizedDescription)
+        }
+    }
+
+    private func fill(_ product: FoodProduct, _ quantity: Int) {
+        let eaten = product.amount(quantity)
+        kcal = eaten.kcal
+        protein = eaten.protein
+        carbs = eaten.carbs
+        fat = eaten.fat
     }
 
     private func recalculateFromItems() {
