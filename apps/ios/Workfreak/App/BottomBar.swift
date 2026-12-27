@@ -49,7 +49,8 @@ extension Page {
         switch self {
         case .today: return [.weight]
         case .schedule: return []
-        case .meal: return [.mealCamera, .mealGallery, .mealManual]
+        // Procena sa slike radi samo uz asistenta.
+        case .meal: return AssistantLink.isReady ? [.mealCamera, .mealGallery, .mealManual] : [.mealManual]
         case .training: return [.trainingSet]
         }
     }

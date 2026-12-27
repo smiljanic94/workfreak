@@ -594,3 +594,16 @@ Nemanja: „ne želim da zaštitim previše, korisnik treba da dobije informacij
 - **Asistent** (`AssistantLimits` u `AssistantStore.swift`): na pitanja o postu, preskakanju obroka, manjku, alkoholu i suplementima odgovara otvoreno, sa cenom i koristi. Ne šalje lekaru po navici. Plan i brojeve ostavlja sa strane samo kod hitnih znakova i kod poremećaja ishrane ili samopovređivanja. Ne postavlja dijagnozu i ne određuje lekove. Obrok sa nemogućim brojem prvo proveri.
 - **Kalorije** (`Plan.compute`): 1.500 kcal (1.200 za žene) više nije granica nego upozorenje sa trouglom u Nalogu i pri prvom pokretanju. Računica staje tek na 800 kcal na dan odmora, jer se ispod toga jede samo uz lekara. Donja granica zdrave težine je ostala.
 - **Uslovi korišćenja** (sajt, svih pet jezika): asistent je veštačka inteligencija, a ne lekar, nutricionista ili trener; informacije su opšte, a odluka je korisnikova. Kratka rečenica i veza ka uslovima stoje i uz pristanak u aplikaciji.
+
+## Korak 44: raniji dani se menjaju rukom (27. decembar 2026)
+
+Nemanja je primetio da se bez asistenta ne može menjati sve što je upisano. Današnji dan je mogao, a raniji nije. Dogovoreno je sedam dana unazad.
+
+- **Obrok i Trening** imaju traku sa osam dana (`DayStrip.swift`). Tačka ispod broja znači da za taj dan ima upisa. Dodavanje, izmena i brisanje rade isto kao za danas. Obrok za raniji dan nosi vreme 12:00, kao i kad ga upiše asistent.
+- **Trening za raniji dan** otvara onaj koji je tada rađen. Izbor drugog ne menja današnji, jer njega prate sat i vidžet.
+- **Navike**: dodir na dan u mreži bira dan, a dugmad ispod odgovaraju za njega. Dani pre nego što je navika dodata i navike koje broji Health se ne biraju.
+- **Povratak na danas**: kad se stranica napusti, kad se aplikacija skloni i kod svake brze radnje sa trake ili vidžeta.
+- **Bez asistenta** stranica Obrok i brze radnje nude samo ručni unos. Vidžet koji otvara kameru tada otvara ručni unos.
+- Izmena sopstvenog treninga sada usklađuje zapise svih dana koji se menjaju, a povezani računar dobija i izmene ranijih dana.
+
+Provereno u simulatoru (iPhone 17 i 17e): dodavanje, izmena i brisanje obroka, serija i navike za ranije dane, granica od sedam dana i povratak na danas. Datumi su provereni i u četiri vremenske zone. Nije provereno na telefonu, ni sa pravim satom.

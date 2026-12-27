@@ -29,7 +29,7 @@ struct MealEditor: View {
     @State private var note = ""
     @State private var phase: Phase = .ready
     @State private var prepared = false
-    /// Vreme obroka koji se menja.
+    /// Vreme obroka koji se menja, ili onog koji se upisuje za raniji dan.
     @State private var moment: Date?
     @State private var preparation: Task<Void, Never>?
     @FocusState private var focus: Field?
@@ -44,7 +44,18 @@ struct MealEditor: View {
         return nil
     }
 
+    /// Raniji dan kome obrok pripada; za današnji ništa.
+    private var pastDay: Date? {
+        let day = existing.map { FoodDay.start(of: $0.date) } ?? request.day
+        return day == FoodDay.start(of: .now) ? nil : day
+    }
+
     private var title: String {
+        guard let pastDay else { return kindTitle }
+        return kindTitle + " · " + PastDays.short(pastDay)
+    }
+
+    private var kindTitle: String {
         switch request.mode {
         case .manual: return L("Ručni unos")
         case .photo: return L("Obrok sa slike")
@@ -335,6 +346,7 @@ struct MealEditor: View {
     // MARK: Radnje
 
     private func prepare() async {
+        moment = request.day.map { FoodDay.moment(on: $0) }
         switch request.mode {
         case .manual:
             focus = .name

@@ -749,5 +749,13 @@
  "{1} više neće videti tvoje podatke. Ono što je agent već pročitao ostaje kod njega.": "{1} ne verra plus tes données. L'agent garde ce qu'il a déjà lu.",
  "Šta je agent uradio": "Ce que l'agent a fait",
  "Povezan računar može da čita poslednju kopiju dok se ona ne obriše sa servera, najviše 14 dana.": "L'ordinateur connecté peut lire la dernière copie jusqu'à ce que le serveur la supprime, 14 jours au plus.",
- "Poslato {1}": "Envoyé {1}"
+ "Poslato {1}": "Envoyé {1}",
+ "ima upisa": "avec des entrées",
+ "nema upisa": "sans entrée",
+ "Za ovaj dan ništa nije upisano.": "Rien n'est enregistré pour ce jour.",
+ "Još ništa. Unesi ručno.": "Rien pour l'instant. Saisis à la main.",
+ "Uneto: {1}": "Consommé : {1}",
+ "Trening za {1}: {2}. Promeni.": "Séance du {1} : {2}. Changer.",
+ "Nije: {1}": "Non : {1}",
+ "Jeste: {1}": "Oui : {1}"
 }
