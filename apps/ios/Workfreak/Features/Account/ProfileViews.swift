@@ -355,8 +355,7 @@ struct GoalFields: View {
     }
 
     private var verdict: String {
-        let meters = Double(height) / 100
-        if target < 18.5 * meters * meters { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
+        if target < Plan.healthyKg(height: height) { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
         if plan.capped { return L("Za ovaj rok bi unos bio premali, pa je stao na bezbednoj granici. Produži rok.") }
         if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
         if plan.rate < weight * 0.003 { return L("Lagan tempo. Ako hoćeš čvršće, skrati rok.") }

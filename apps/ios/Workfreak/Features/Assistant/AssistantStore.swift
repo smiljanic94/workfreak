@@ -1007,7 +1007,8 @@ enum AssistantActions {
     ]
     private static let mealRequired = ["name", "kcal", "protein_g", "carbs_g", "fat_g"]
 
-    static let tools: [[String: Any]] = [
+    /// Računa se pri svakom pozivu, jer korisnik može da sastavi nov trening.
+    static var tools: [[String: Any]] { [
         tool("upisi_obrok", "Upisuje nov obrok za danas. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", mealFields, required: mealRequired),
         tool("predlozi_obrok", "Prikazuje predlog obroka kao karticu koju korisnik sam dodaje dodirom. Ništa ne upisuje. Pozovi kad korisnik pita šta da jede ili poruči.", mealFields, required: mealRequired),
         tool("izmeni_obrok", "Menja današnji obrok po rednom broju. Navedi samo polja koja se menjaju.", [
@@ -1074,7 +1075,7 @@ enum AssistantActions {
         tool("otvori_stranicu", "Otvara stranicu aplikacije.", [
             "stranica": text("Stranica", options: ["danas", "raspored", "obrok", "trening"]),
         ], required: ["stranica"]),
-    ]
+    ] }
 
     // MARK: Izvršavanje
 
@@ -1215,7 +1216,7 @@ enum AssistantActions {
 
         case "postavi_profil":
             // Pamti se tačno ono što je bilo sačuvano. Vrednost koju korisnik nikad nije uneo posle poništavanja opet nije sačuvana.
-            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein"] + PlanProgress.keys
+            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein", Plan.reachedKey] + PlanProgress.keys
             let old = keys.map { defaults.object(forKey: $0) }
             if let value = input["tezina_kg"] as? NSNumber {
                 defaults.set(min(220, max(40, value.doubleValue)), forKey: "profile.weight")
@@ -1230,7 +1231,13 @@ enum AssistantActions {
             }
             Plan.refresh()
             let summary = L("\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal")
-            return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: "Plan je sada: \(summary), proteini \(Plan.proteinGoal) g.", undo: {
+            var result = "Plan je sada: \(summary), proteini \(Plan.proteinGoal) g."
+            let healthy = Plan.healthyKg(height: Plan.height)
+            if Plan.targetWeight < healthy {
+                result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
+            }
+            if Plan.numbers.capped { result += " Rok je prekratak, pa je unos stao na najmanjoj bezbednoj granici. Predloži duži rok." }
+            return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {
                     if let value {
                         defaults.set(value, forKey: key)

@@ -78,7 +78,7 @@ enum Lifts {
         return min(item.startKg, max(item.leastKg, kg))
     }
 
-    /// Ko je trenirao pre nego što se iskustvo pitalo, zadržava kilaže iz plana.
+    /// Ko je trenirao pre nego što se iskustvo pitalo, vodi se kao da redovno trenira.
     static func adoptLevel(_ context: ModelContext) {
         let asked = "profile.lifting.asked"
         let defaults = UserDefaults.standard

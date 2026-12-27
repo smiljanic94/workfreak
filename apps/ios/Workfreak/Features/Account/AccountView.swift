@@ -99,7 +99,7 @@ struct AccountView: View {
             } message: {
                 Text(L("Brišu se obroci, treninzi, navike, razgovori, beleške, profil, podešavanja i veza sa asistentom. Ako imaš nalog na našem serveru, briše se i on. Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti."))
             }
-            .serverProblemAlert($eraseProblem, phoneOnly: L("Obriši samo sa telefona"), retry: erase, onPhoneOnly: erasePhone)
+            .serverProblemAlert($eraseProblem, phoneOnly: L("Obriši samo sa telefona"), note: AgentSync.shared.links.isEmpty ? "" : " " + L("Povezan računar može da čita poslednju kopiju dok se ona ne obriše sa servera, najviše 14 dana."), retry: erase, onPhoneOnly: erasePhone)
         }
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)

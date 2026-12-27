@@ -437,6 +437,8 @@ struct MealEditor: View {
             phase = .ready
             guard kcal == 0 else { return }
             product = found
+            // Porcija nestaje sa ekrana, a važi količina.
+            portion = 1
             quantity = found.serving ?? 100
             fill(found, quantity)
             note = L("Podaci: \(FoodProduct.source), \(Fmt.number(found.kcal)) kcal na 100 \(found.unit). Unose ih korisnici, pa ih uporedi sa pakovanjem.")

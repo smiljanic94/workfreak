@@ -52,11 +52,12 @@ enum FoodLookup {
         }
     }
 
-    /// Bez kolačića i keša: baza dobija samo broj sa pakovanja.
+    /// Bez kolačića i keša, i bez verzije aplikacije i jezika telefona koje bi iOS sam dodao: baza dobija samo broj sa pakovanja.
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.timeoutIntervalForRequest = 12
         config.httpShouldSetCookies = false
+        config.httpAdditionalHeaders = ["User-Agent": "Workfreak", "Accept-Language": "en"]
         return URLSession(configuration: config)
     }()
 

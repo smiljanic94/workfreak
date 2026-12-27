@@ -756,5 +756,6 @@
  "Za ovo ti treba pozivni kod. Upiši ga u Nalogu, pod Asistent.": "You need an invite code for this. Enter it in Account, under Assistant.",
  "{1} Ako prekineš samo na telefonu, zaključana kopija se briše sa servera posle 14 dana.": "{1} If you disconnect only on the phone, the server deletes the encrypted copy after 14 days.",
  "{1} više neće videti tvoje podatke. Ono što je agent već pročitao ostaje kod njega.": "{1} will no longer see your data. The agent keeps what it has already read.",
- "Šta je agent uradio": "What the agent did"
+ "Šta je agent uradio": "What the agent did",
+ "Povezan računar može da čita poslednju kopiju dok se ona ne obriše sa servera, najviše 14 dana.": "The connected computer can read the last copy until the server deletes it, at most 14 days."
 }

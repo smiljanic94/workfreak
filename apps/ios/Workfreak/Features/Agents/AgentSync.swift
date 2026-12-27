@@ -177,13 +177,13 @@ final class AgentSync {
             let waiting = try await server.read().changes
             // Veza je možda prekinuta dok je odgovor stizao.
             guard self.link(id) != nil else { return }
-            for change in waiting { receive(change, keys: keys, link: id, in: container.mainContext) }
+            let applied = waiting.filter { receive($0, keys: keys, link: id, in: container.mainContext) }.map(\.id)
 
             guard let current = self.link(id) else { return }
             let revision = max(current.revision + 1, Int(Date.now.timeIntervalSince1970 * 1000))
             let sealed = try keys.sealSnapshot(snapshot(for: current, in: container.mainContext).json())
             update(id) { $0.revision = revision }
-            try await server.save(sealed, revision: revision, applied: waiting.map(\.id))
+            try await server.save(sealed, revision: revision, applied: applied)
             update(id) { $0.lastSync = .now }
             problems[id] = nil
         } catch MailboxServer.Problem.gone {
@@ -197,20 +197,27 @@ final class AgentSync {
     // MARK: Izmene sa računara
 
     /// Upisuje jednu izmenu. Ona koja ne prolazi proveru se preskače i skida sa servera zajedno sa ostalima.
-    private func receive(_ item: MailboxServer.Waiting.Change, keys: MailboxKeys, link id: String, in context: ModelContext) {
+    /// `false` samo kad upis u bazu nije uspeo: izmena tada ostaje na serveru i pokušava se ponovo.
+    private func receive(_ item: MailboxServer.Waiting.Change, keys: MailboxKeys, link id: String, in context: ModelContext) -> Bool {
         guard let link = link(id), link.seen[item.id] == nil,
-              let json = try? keys.openChange(item.data, id: item.id), let change = try? AgentChange.parse(json) else { return }
+              let json = try? keys.openChange(item.data, id: item.id), let change = try? AgentChange.parse(json) else { return true }
         let age = Date.now.timeIntervalSince(change.madeAt)
-        guard age < Self.changeAge, age > -86400 else { return }
+        guard age < Self.changeAge, age > -86400 else { return true }
 
         // Računar i sam odbija upis kad sme samo da čita, ali važi ova provera.
         let deed = link.canWrite ? Self.apply(change, in: context) : nil
-        if deed != nil { try? context.save() }
+        do {
+            // Ponovljen pokušaj ne menja ništa, ali izmena iz prošlog možda još čeka da se sačuva.
+            if context.hasChanges { try context.save() }
+        } catch {
+            return false
+        }
         update(id) {
             $0.seen = $0.seen.filter { Date.now.timeIntervalSince($0.value) < Self.changeAge + 86400 }
             $0.seen[item.id] = change.madeAt
             if let deed { $0.deeds = Array(([deed] + $0.deeds).prefix(10)) }
         }
+        return true
     }
 
     static func apply(_ change: AgentChange, in context: ModelContext) -> AgentLink.Deed? {

@@ -100,10 +100,11 @@ struct ContentView: View {
     private func refresh() async {
         guard onboardingDone else { return }
         // Pre čitanja Health-a: ono čeka dok korisnik ne odgovori na upit za dozvolu.
-        Plan.upgrade()
+        Plan.upgrade(done: false)
         Lifts.adoptLevel(context)
         await health.load()
         WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
+        Plan.upgrade(done: true)
         // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.
         if PlanProgress.began == nil { PlanProgress.markStart() }
         await AgentSync.shared.sync()

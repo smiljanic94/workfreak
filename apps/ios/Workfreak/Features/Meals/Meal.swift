@@ -70,13 +70,18 @@ enum Plan {
     /// Najmanji unos bez lekara, i na dan odmora. Bez podatka o polu važi viša granica.
     static func least(sex: String) -> Int { sex == "z" ? 1200 : 1500 }
 
+    /// Najmanja zdrava težina za visinu: indeks telesne mase 18,5.
+    static func healthyKg(height: Int) -> Double { 18.5 * Double(height * height) / 10_000 }
+
     /// Potrošnja u mirovanju po Mifflinu i St. Jeoru, puta 1,55 za četiri treninga i oko 7.000 koraka, manje ono što rok traži.
     /// Kilogram nedeljno je 1.100 kcal na dan. Bez pola se uzima sredina, a bez godina 35.
     /// - Parameters:
     ///   - start: težina sa kojom je plan počeo. Tempo se računa od nje: kad bi se računao od sadašnje, plan bi popuštao sa svakim skinutim kilogramom.
     ///   - now: sadašnja težina, po kojoj se računa potrošnja.
     static func compute(start: Double, now: Double, target: Double, weeks: Int, height: Int, sex: String, age: Int?) -> Numbers {
-        let drop = now <= target ? 0 : max(0, start - target)
+        // Manjak ne vodi ispod zdrave težine, ni kad je cilj niži.
+        let end = max(target, healthyKg(height: height))
+        let drop = now <= end ? 0 : max(0, start - end)
         let rate = weeks > 0 ? drop / Double(weeks) : 0
         let resting = 10 * now + 6.25 * Double(height) - 5 * Double(age ?? 35) + (sex == "m" ? 5 : sex == "z" ? -161 : -78)
         // Prosek nedelje sa četiri dana treninga i tri dana odmora mora da bude ono što je izračunato.
@@ -98,14 +103,25 @@ enum Plan {
         let plan = numbers
         UserDefaults.standard.set(plan.kcal, forKey: "plan.kcal")
         UserDefaults.standard.set(plan.protein, forKey: "plan.protein")
+        UserDefaults.standard.set(startWeight <= targetWeight, forKey: reachedKey)
+    }
+
+    static let reachedKey = "plan.reached"
+
+    /// Novo merenje ne menja kalorije, osim kad se cilj dostigne: tada manjak prestaje. Vraća se tek dva kilograma iznad cilja, da ga voda ne pali i gasi.
+    static func follow() {
+        let over = startWeight - targetWeight
+        guard UserDefaults.standard.bool(forKey: reachedKey) ? over > 2 : over <= 0 else { return }
+        refresh()
     }
 
     /// Računica do verzije 2 nije gledala visinu, pol ni potrošnju, pa su lakši dobijali previše kalorija. Ko ima takav plan, dobija nov, jednom.
-    static func upgrade() {
+    /// Zove se pre čitanja Health-a i posle njega: `done` tek kad je i poslednje merenje uzeto u obzir.
+    static func upgrade(done: Bool) {
         let key = "plan.formula"
         guard UserDefaults.standard.integer(forKey: key) < 2 else { return }
         refresh()
-        UserDefaults.standard.set(2, forKey: key)
+        if done { UserDefaults.standard.set(2, forKey: key) }
     }
 }
 

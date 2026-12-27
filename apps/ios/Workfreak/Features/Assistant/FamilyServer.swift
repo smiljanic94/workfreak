@@ -467,7 +467,7 @@ struct AssistantConnectionPanel: View {
 
 extension View {
     /// Nalog na serveru nije obrisan: pokušaj ponovo, ili nastavi samo na telefonu i javi se podršci.
-    func serverProblemAlert(_ problem: Binding<String?>, phoneOnly: String, retry: @escaping () -> Void, onPhoneOnly: @escaping () -> Void) -> some View {
+    func serverProblemAlert(_ problem: Binding<String?>, phoneOnly: String, note: String = "", retry: @escaping () -> Void, onPhoneOnly: @escaping () -> Void) -> some View {
         alert(
             L("Nalog na serveru nije obrisan"),
             isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } }),
@@ -477,7 +477,7 @@ extension View {
             Button(phoneOnly, role: .destructive, action: onPhoneOnly)
             Button(L("Otkaži"), role: .cancel) {}
         } message: { reason in
-            Text(L("\(reason) Ako nastaviš samo na telefonu, piši na support@workfreak.me da obrišemo i nalog."))
+            Text(L("\(reason) Ako nastaviš samo na telefonu, piši na support@workfreak.me da obrišemo i nalog.") + note)
         }
     }
 }

@@ -50,7 +50,7 @@ export const de: Policy = {
   agents: {
     title: "Agenten auf deinem Computer",
     text: [
-      "Das ist aus, bis du selbst einen Computer verbindest. Dann sendet dein iPhone eine Kopie deiner Mahlzeiten, Trainings, Ziele und Notizen der letzten 90 Tage. Schritte, Schlaf und Gewicht aus Apple Health sind nur dabei, wenn du sie extra einschaltest.",
+      "Das ist aus, bis du selbst einen Computer verbindest. Dann sendet dein iPhone eine Kopie deiner Mahlzeiten, Trainings, Ziele und Notizen der letzten 90 Tage und seine Zeitzone. Schritte, Schlaf und Gewicht aus Apple Health sind nur dabei, wenn du sie extra einschaltest.",
       "Dein iPhone verschlüsselt die Kopie, und nur das iPhone und dein Computer haben den Schlüssel. Die Kopie und alles, was ein Agent einträgt, laufen über unseren Server, der sie nicht lesen kann. Er sieht die IP-Adresse, die Zeit und die Größe der Daten. In der Datenbank steht nicht, wem die Kopie gehört.",
       "Ein Agent auf deinem Computer, zum Beispiel Claude Code, sendet, was er liest, an die Firma, deren Modell er nutzt, nach den Bedingungen deines Kontos dort.",
       "Wenn du im Konto die Verbindung trennst, löschen wir die Kopie von unserem Server. Wir löschen sie auch, wenn sich dein iPhone 14 Tage nicht gemeldet hat.",

@@ -160,14 +160,15 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
         let context = container.mainContext
         let day = Date(timeIntervalSince1970: incoming.day)
-        guard let plan, plan.list.count == incoming.exercises.count else {
+        // Sat je menjao baš ono što mu je telefon poslednje poslao: važi sve sa sata, i vraćena serija.
+        let direct = incoming.seen > 0 && incoming.seen >= sentStamp
+        // Sopstveni trening može da promeni redosled i kad broj vežbi ostane isti, pa se po mestu spaja samo isto stanje.
+        guard let plan, plan.list.count == incoming.exercises.count, direct || !plan.key.hasPrefix("own-") else {
             // Trening je na telefonu izmenjen ili obrisan dok je sat radio stari: serije se čuvaju po vežbi, a ne po mestu.
             rescue(incoming, day: day, list: plan?.list ?? [], in: context)
             return
         }
         let existing = logs(plan.key, on: day, in: context)
-        // Sat je menjao baš ono što mu je telefon poslednje poslao: važi sve sa sata, i vraćena serija.
-        let direct = incoming.seen > 0 && incoming.seen >= sentStamp
         for slot in incoming.exercises.indices {
             let count = max(0, incoming.done[slot])
             if let log = existing.first(where: { $0.slot == slot }) {
@@ -205,17 +206,26 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     private func rescue(_ incoming: TrainingSnapshot, day: Date, list: [String], in context: ModelContext) {
         let existing = logs(incoming.type, on: day, in: context)
+        var taken = Set(existing.map(\.slot))
         for (index, exercise) in incoming.exercises.enumerated() where incoming.done[index] > 0 {
             if let log = existing.first(where: { $0.exercise == exercise }) {
                 log.setDone(max(log.setsDone, incoming.done[index]), fill: nil)
             } else {
-                let slot = list.firstIndex(of: exercise) ?? ExerciseLog.offPlan + index
-                context.insert(ExerciseLog(day: day, type: incoming.type, slot: slot, exercise: exercise, setsDone: incoming.done[index]))
+                // Mesto na kom je već druga vežba ostaje njeno.
+                var slot = list.firstIndex(of: exercise)
+                if slot == nil, list.indices.contains(index), TrainingPlan.swaps(TrainingPlan.exercise(list[index])).contains(exercise) { slot = index }
+                if let wanted = slot, taken.contains(wanted) { slot = nil }
+                let place = slot ?? (ExerciseLog.offPlan...).first { !taken.contains($0) }!
+                taken.insert(place)
+                context.insert(ExerciseLog(day: day, type: incoming.type, slot: place, exercise: exercise, setsDone: incoming.done[index]))
             }
         }
         try? context.save()
         LiftBook.shared.invalidate()
-        if incoming.isToday { push(force: true) }
+        guard incoming.isToday else { return }
+        // Stranica Trening prati isti tip koji je izabran na satu, ako on još postoji.
+        if !list.isEmpty { defaults.set(incoming.type, forKey: "training.type") }
+        push(force: true)
     }
 
     /// Veza je proradila ili je aplikacija na satu upravo instalirana: sat treba da dobije poslednje stanje.

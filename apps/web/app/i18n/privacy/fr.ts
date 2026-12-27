@@ -50,7 +50,7 @@ export const fr: Policy = {
   agents: {
     title: "Agents sur ton ordinateur",
     text: [
-      "C'est désactivé tant que tu ne connectes pas toi-même un ordinateur. L'iPhone envoie alors une copie de tes repas, séances, objectifs et notes des 90 derniers jours. Les pas, le sommeil et le poids d'Apple Health n'y sont que si tu les actives à part.",
+      "C'est désactivé tant que tu ne connectes pas toi-même un ordinateur. L'iPhone envoie alors une copie de tes repas, séances, objectifs et notes des 90 derniers jours, et son fuseau horaire. Les pas, le sommeil et le poids d'Apple Health n'y sont que si tu les actives à part.",
       "L'iPhone chiffre la copie, et seuls l'iPhone et ton ordinateur ont la clé. La copie et ce qu'un agent note passent par notre serveur, qui ne peut pas les lire. Il voit l'adresse IP, l'heure et la taille des données. La base de données n'indique pas à qui est la copie.",
       "Un agent sur ton ordinateur, comme Claude Code, envoie ce qu'il lit à l'entreprise dont il utilise le modèle, selon les conditions de ton compte chez elle.",
       "Quand tu déconnectes dans Compte, nous effaçons la copie de notre serveur. Nous l'effaçons aussi si l'iPhone ne donne pas signe pendant 14 jours.",

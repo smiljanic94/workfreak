@@ -535,3 +535,11 @@ Nalog, Agenti povezuje telefon sa programom iz foldera `mcp`. Pravila su u `docs
 - Brisanje svih podataka prvo briše kopije sa servera.
 
 Provereno u simulatoru sa pravim kodom servera i alatima iz `mcp`, uz bazu u memoriji: povezivanje, upis, ispravka, brisanje, serije, odbijene neispravne i ponovljene izmene, prekid veze. Nije provereno: skeniranje koda kamerom i brojevi iz Apple Health-a.
+
+### Posle pregleda koda
+
+- Manjak kalorija ne vodi ispod zdrave težine (indeks 18,5), ni kad je cilj niži. Asistent tada dobija upozorenje.
+- Kad se cilj dostigne, manjak prestaje (`Plan.follow`). Vraća se tek dva kilograma iznad cilja.
+- Stari plan se preračuna i posle čitanja težine iz Health-a.
+- Serije sa sata idu za vežbom kad je sopstveni trening u međuvremenu izmenjen.
+- Izmena agenta se skida sa servera tek kad je upis u bazu uspeo.

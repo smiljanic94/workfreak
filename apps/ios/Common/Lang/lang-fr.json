@@ -756,5 +756,6 @@
  "Za ovo ti treba pozivni kod. Upiši ga u Nalogu, pod Asistent.": "Il te faut un code d'invitation. Saisis-le dans Compte, sous Assistant.",
  "{1} Ako prekineš samo na telefonu, zaključana kopija se briše sa servera posle 14 dana.": "{1} Si tu déconnectes seulement sur le téléphone, le serveur supprime la copie chiffrée au bout de 14 jours.",
  "{1} više neće videti tvoje podatke. Ono što je agent već pročitao ostaje kod njega.": "{1} ne verra plus tes données. L'agent garde ce qu'il a déjà lu.",
- "Šta je agent uradio": "Ce que l'agent a fait"
+ "Šta je agent uradio": "Ce que l'agent a fait",
+ "Povezan računar može da čita poslednju kopiju dok se ona ne obriše sa servera, najviše 14 dana.": "L'ordinateur connecté peut lire la dernière copie jusqu'à ce que le serveur la supprime, 14 jours au plus."
 }
