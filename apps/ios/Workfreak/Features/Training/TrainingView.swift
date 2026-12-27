@@ -204,7 +204,11 @@ struct TrainingView: View {
         }
         .sensoryFeedback(.impact, trigger: Tally(day: day, sets: totalDone)) { $0.day == $1.day }
         .sheet(item: $draft) { draft in
-            WorkoutEditor(draft: draft) { choose($0 ?? TrainingPlan.builtIn[0].key) }
+            WorkoutEditor(draft: draft) { key in
+                // Obrisan trening ne ostaje izabran za danas ni kad se obriše sa ranijeg dana.
+                if key == nil, typeKey == draft.key { typeKey = TrainingPlan.builtIn[0].key }
+                choose(key ?? TrainingPlan.builtIn[0].key)
+            }
         }
     }
 
