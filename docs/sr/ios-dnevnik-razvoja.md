@@ -73,7 +73,7 @@ Provereno u simulatoru: spisak i animacije, beleženje serija, zamena vežbe, ot
 ## Korak 4: Asistent (25. decembar 2026)
 
 - **Otvaranje:** narandžasto dugme podiže stranicu (ostaju naslov i gornja kartica) i otkriva razgovor na tamnoj podlozi. Dodir na podignutu stranicu ili na X ga zatvara.
-- **Glas:** `SpeechRecognizer.swift` koristi Appleovo prepoznavanje govora; redom proba srpski, hrvatski i bosanski. Govor se pri tome šalje Apple-u, ne Claudeu.
+- **Glas:** `SpeechRecognizer.swift` koristi Appleovo prepoznavanje govora. Srpski Apple nema, pa se sluša na hrvatskom, a zapis se vraća u srpski (korak 38). Govor se pri tome šalje Apple-u, ne Claudeu.
 - **Kucanje i slika:** dugme sa tastaturom prelazi na kucanje, a uz poruku može da ide slika iz galerije.
 - **Šta Claude dobija:** tekst poruka, sliku bez metapodataka i brojeve dana iz `AssistantContext` (unos, obroci, koraci, potrošnja, težina, san, puls, serije treninga). Bez imena, lokacije i sastanaka.
 - **Radnje:** vidi Korak 6. Svaka radnja ostavlja karticu u razgovoru koja se može poništiti.
@@ -502,6 +502,26 @@ Nije provereno: telefon, pravi podaci iz Health-a, pravi podsetnici, odgovori Cl
 **Kopiranje.** Držanje poruke označi ceo tekst na istom mestu, a iznad iskoči meni sa dve ikonice: kopiraj i podeli (`MessageMenu.swift`). Ručice skraćuju izbor. Radi na porukama asistenta i korisnika, na karticama i na ranijem danu; dok se odgovor ispisuje, ne radi. Oblačić sve vreme drži običan tekst, pa se raspored ne menja.
 
 Provereno u simulatoru: 25 provera dana ishrane, upis u 01:29 koji ide u subotu, označavanje, skraćivanje, lepljenje, deljenje i kartica. Probni kod je uklonjen. Nije provereno: Claudeov izbor datuma u pravom razgovoru i telefon.
+
+## Korak 38: glas piše srpski, a ne hrvatski (27. decembar 2026)
+
+Nemanja je primetio da glas prepoznaje više hrvatski. Uzrok: Apple nema prepoznavanje srpskog. U simulatoru sa iOS 27.3 na spisku su 63 jezika, od srodnih samo `hr-HR`, a za `sr-RS` nema prepoznavača.
+
+- **Srpski zapis.** `SpokenSerbian.swift` vraća hrvatski zapis iste reči u srpski: „vježba“ u „vežba“, „kava“ u „kafa“, „jest ću“ u „ješću“, „sljedeći tjedan“ u „sledeće nedelje“, „što da jedem“ u „šta da jedem“. Radi na telefonu, dok reči stižu. Ono što je rečeno se ne menja drugom rečju („kruh“ ostaje „kruh“), a reč koja i u srpskom postoji ostaje („dijeta“, „njegova“, „kalorije“).
+- **Reči unapred.** Uz zvuk se Appleu šalju nazivi vežbi i četrdesetak opštih reči (hrana, trening), da ih lakše pogodi. Korisnikove navike, obroci i beleške se ne šalju.
+- **Izbor jezika.** Jezik se bira sa Appleovog spiska podržanih. Ranije se oslanjao na to da nepodržan jezik vrati prazno, a Apple za takav ume da uzme jezik diktiranja sa tastature.
+- **Asistent** zna da poruka može da ima pogrešno prepoznatu reč, pa je shvata po smislu, a na kartice upisuje ispravnu.
+
+**Prošireno istog dana** (Nemanja: „nećemo Wispr Flow, testiraj i proširi hendlovanje hrvatskog na srpski“). Pored „je/ije“ sada se ispravljaju i:
+
+- druge razlike u pravopisu: „kuhano“ u „kuvano“, „Europa“ u „Evropa“, „točno“ u „tačno“, „kemija“ u „hemija“, „usporedi“ u „uporedi“, „uvečer“ u „uveče“, „naranča“ u „narandža“;
+- glagoli na „-irati“ koji su kod nas drugačiji: „organiziraj“ u „organizuj“, „kontroliram“ u „kontrolišem“ („treniram“ i „planiram“ ostaju);
+- budućnost za skoro svaki glagol: „preskočit ćemo“ u „preskočićemo“. Imenice ostaju: „kredit ću vratiti“, „rezultat će biti“;
+- reči koje zavise od susedne: „ne znam što da jedem“, „smije se“ i „ne smije“, „moje dijete“ i „kraj dijete“.
+
+Pravila su složena i proverena na rečnicima za hrvatski i srpski: oko 99% čestih hrvatskih oblika sa „je/ije“ postaje srpska reč. U simulatoru je prošlo 8.019 reči, 42 tipska slučaja i 102 cele rečenice. Rečenice je na hrvatski zapis preveo Claude; nisu snimljene iz pravog prepoznavanja. Probni kod je uklonjen.
+
+Nije provereno: pravi govor. Simulator nema Appleov model za govor (`kLSRErrorDomain 300`, i za engleski), pa slušanje u njemu samo otvori ekran i ništa ne zapiše. Šta Apple zaista zapisuje i koliko pomažu reči unapred vidi se tek na telefonu. Ako ispravke ne budu dovoljne, sledeći korak je Whisper na telefonu, po izboru. Wispr Flow je odbačen: glas bi išao trećem licu i ima pretplatu.
 
 ## Šta još nije napravljeno
 
