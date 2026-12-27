@@ -24,6 +24,7 @@ enum DataErase {
         ((try? context.fetch(FetchDescriptor<ExerciseLog>())) ?? []).forEach(context.delete)
         try? context.save()
         LiftBook.shared.invalidate()
+        TrainingBook.shared.removeAll()
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
         HabitStore.shared.removeAll()
@@ -35,6 +36,7 @@ enum DataErase {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         KeychainStore.deleteToken()
         KeychainStore.deleteKey()
+        AgentSync.shared.links.forEach { AgentSync.shared.forget($0.id) }
         AppLanguage.shared.chosen = nil
 
         // Profil, ciljevi, pristanak, predlozi i podešavanja. Ključ po ključ, da ekrani odmah vide promenu.
@@ -59,9 +61,15 @@ struct DataExport: Transferable {
 
     private struct File: Encodable {
         struct Profile: Encodable {
-            var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, weeks: Int
+            var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, birthYear: Int?, lifting: String?, weeks: Int
             var kcalGoal: Int, proteinGoal: Int
             var planStart: Date?, planStartKg: Double?
+        }
+
+        struct AgentRow: Encodable {
+            var computer: String, connected: Date
+            var canWrite: Bool, sharesHealth: Bool
+            var actions: [AgentLink.Deed]
         }
 
         struct MealRow: Encodable {
@@ -80,11 +88,14 @@ struct DataExport: Transferable {
         var profile: Profile
         var meals: [MealRow]
         var training: [ExerciseRow]
+        /// Treninzi i vežbe koje je korisnik sastavio.
+        var ownTraining: OwnTraining
         var habits: HabitStore.Book
         var notes: [MemoryNote]
         /// Razgovori po danu.
         var conversations: [String: [StoredChatItem]]
         var assistantConsent: Date?
+        var agents: [AgentRow]
         var serverName: String?
         var remindersOn: Bool
         var language: String
@@ -99,7 +110,9 @@ struct DataExport: Transferable {
                 weightKg: Plan.startWeight,
                 targetKg: Plan.targetWeight,
                 heightCm: defaults.object(forKey: "profile.height") as? Int ?? 178,
-                sex: defaults.string(forKey: "profile.sex") ?? "",
+                sex: Plan.sex,
+                birthYear: defaults.object(forKey: "profile.birthYear") as? Int,
+                lifting: defaults.string(forKey: Lifts.Level.key),
                 weeks: Plan.weeks,
                 kcalGoal: Plan.kcalGoal,
                 proteinGoal: Plan.proteinGoal,
@@ -112,10 +125,12 @@ struct DataExport: Transferable {
             training: context.fetch(FetchDescriptor<ExerciseLog>(sortBy: [SortDescriptor(\.day), SortDescriptor(\.slot)])).map {
                 .init(day: $0.day, type: $0.type, exercise: $0.exercise, setsDone: $0.setsDone, sets: $0.detail)
             },
+            ownTraining: TrainingBook.shared.own,
             habits: HabitStore.shared.book,
             notes: AssistantMemory.shared.notes,
             conversations: ChatArchive.all(),
             assistantConsent: AssistantConsent.date,
+            agents: AgentSync.shared.links.map { .init(computer: $0.name, connected: $0.connected, canWrite: $0.canWrite, sharesHealth: $0.sharesHealth, actions: $0.deeds) },
             serverName: FamilyServer.memberName,
             remindersOn: defaults.bool(forKey: "reminders.on"),
             language: AppLanguage.shared.current.rawValue

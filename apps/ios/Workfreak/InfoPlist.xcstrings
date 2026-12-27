@@ -66,31 +66,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak fotografiert deine Mahlzeit, um Kalorien und Makros zu schätzen."
+            "value" : "Workfreak fotografiert deine Mahlzeit, um Kalorien und Makros zu schätzen, und liest den Code zum Verbinden eines Computers."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak takes a photo of your meal to estimate calories and macros."
+            "value" : "Workfreak takes a photo of your meal to estimate calories and macros, and reads the code that connects a computer."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak hace una foto de tu comida para estimar calorías y macros."
+            "value" : "Workfreak hace una foto de tu comida para estimar calorías y macros, y lee el código para conectar un ordenador."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak photographie ton repas pour estimer les calories et les macros."
+            "value" : "Workfreak photographie ton repas pour estimer les calories et les macros, et lit le code qui connecte un ordinateur."
           }
         },
         "sr-Latn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak slika obrok da proceni kalorije i makrose."
+            "value" : "Workfreak slika obrok da proceni kalorije i makrose i čita kod za povezivanje računara."
           }
         }
       }

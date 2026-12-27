@@ -23,7 +23,7 @@ export const sr = {
   phone: {
     title: "Šta se čuva na telefonu",
     text: [
-      "Obroci, treninzi, navike, beleške, razgovori, visina, pol i ciljevi čuvaju se na tvom telefonu. Mogu da budu i u rezervnoj kopiji telefona, ako je praviš.",
+      "Obroci, treninzi, navike, beleške, razgovori, visina, pol, godina rođenja i ciljevi čuvaju se na tvom telefonu. Mogu da budu i u rezervnoj kopiji telefona, ako je praviš.",
       "Ako dozvoliš, aplikacija iz Apple Health-a čita korake, potrošnju, težinu, san, puls, kondiciju i treninge. Aplikacija na satu tamo upisuje trening. Te podatke ne prodajemo i ne koristimo za reklame.",
       "Kalendar čitamo samo uz dozvolu, da nađemo slobodne termine. Govor u tekst pretvara Apple, pa snimak može da ode na njihove servere.",
     ],
@@ -43,6 +43,15 @@ export const sr = {
     text: [
       "Sa svojim Anthropic ključem podaci idu pravo sa telefona firmi Anthropic, po uslovima tvog naloga kod njih. Naš server ne učestvuje, a ključ ostaje na telefonu.",
       "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih prosleđuje i ne čuva. U bazi su ime iz pozivnice, broj poruka i tokena po danu, a umesto koda i tokena samo njihovi otisci. Iz otiska tokena token ne može da se pročita, a kod važi samo jednom. To nam treba da bi asistent radio i da bismo ograničili potrošnju.",
+    ],
+  },
+  agents: {
+    title: "Agenti na tvom računaru",
+    text: [
+      "Ovo je isključeno dok sam ne povežeš računar. Tada telefon šalje kopiju obroka, treninga, ciljeva i beležaka iz poslednjih 90 dana, i vremensku zonu. Koraci, san i težina iz Apple Health-a idu samo ako ih posebno uključiš.",
+      "Telefon kopiju zaključa, a ključ imaju samo telefon i tvoj računar. Kopija i ono što agent upiše prolaze kroz naš server, koji ne može da ih pročita. On vidi IP adresu, vreme i veličinu podataka. U bazi ne piše kome kopija pripada.",
+      "Agent na računaru, na primer Claude Code, ono što pročita šalje firmi čiji model koristi, po uslovima tvog naloga kod nje.",
+      "Kad u Nalogu prekineš vezu, brišemo kopiju sa servera. Brišemo je i kad se telefon ne javi 14 dana.",
     ],
   },
   keep: {

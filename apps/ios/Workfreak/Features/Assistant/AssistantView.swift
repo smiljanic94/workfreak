@@ -283,10 +283,10 @@ struct AssistantView: View {
         .accessibilityLabel(L("Čeka u redu: ") + (message.text.isEmpty ? L("slika") : message.text))
     }
 
-    /// Dok asistent razmišlja: oblačić njegovog odgovora sa tri tačke koje se smenjuju.
+    /// Dok asistent razmišlja: oblačić njegovog odgovora sa slovom kroz koje prolazi svetlost.
     private var thinkingBubble: some View {
         HStack {
-            LoadingDots(color: Theme.suggestionMuted, size: 8)
+            WaitingLetter()
                 .padding(.horizontal, 16)
                 .frame(height: 40)
                 .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.darkTile))

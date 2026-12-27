@@ -322,7 +322,7 @@ export const fr: Dict = {
   privacy: {
     policy: "Politique de confidentialité",
     title: "Tu sais ce qui quitte ton iPhone.",
-    lead: "Avec un code d'invitation, les messages passent par notre serveur, qui les compte pour la limite quotidienne et ne conserve pas leur contenu. Avec ta propre clé Anthropic, ils partent directement de l'iPhone. Les réponses viennent de Claude, un modèle d'Anthropic. Apple transforme la voix en texte.",
+    lead: "Avec un code d'invitation, les messages passent par notre serveur, qui les compte pour la limite quotidienne et ne conserve pas leur contenu. Avec ta propre clé Anthropic, ils partent directement de l'iPhone. Les réponses viennent de Claude, un modèle d'Anthropic. Apple transforme la voix en texte. Si tu connectes un ordinateur, il reçoit une copie chiffrée que notre serveur ne peut pas lire.",
     stays: {
       title: "Reste sur l'iPhone",
       items: [

@@ -25,7 +25,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         func saved<Value: Decodable>(_ key: String) -> Value? {
             UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
         }
-        snapshot = saved(Self.storageKey) ?? .fresh(type: TrainingPlan.types[0].key)
+        snapshot = saved(Self.storageKey) ?? .fresh(type: TrainingPlan.builtIn[0].key)
         shelved = saved(Self.shelfKey) ?? [:]
         outbox = saved(Self.outboxKey) ?? []
         super.init()
@@ -39,7 +39,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
     // MARK: Čitanje
 
     var type: TrainingType {
-        TrainingPlan.types.first { $0.key == snapshot.type } ?? TrainingPlan.types[0]
+        TrainingPlan.type(snapshot.type)
     }
 
     var slots: [Int] { Array(snapshot.exercises.indices) }
@@ -103,6 +103,19 @@ final class WatchStore: NSObject, WCSessionDelegate {
         archivePast()
         snapshot = .fresh(type: snapshot.type)
         picked = nil
+        save()
+        sendPast()
+    }
+
+    /// Sopstveni trening je obrisan na telefonu: sat prelazi na trening iz plana, a serije koje su već urađene idu telefonu.
+    private func leaveDeleted() {
+        guard snapshot.type.hasPrefix("own-"), !TrainingPlan.types.contains(where: { $0.key == snapshot.type }) else { return }
+        archivePast()
+        if snapshot.isToday, snapshot.changedOnWatch { outbox.append(snapshot) }
+        let next = TrainingSnapshot.fresh(type: snapshot.type)
+        snapshot = shelved.removeValue(forKey: next.type) ?? next
+        picked = nil
+        unsent = false
         save()
         sendPast()
     }
@@ -178,8 +191,11 @@ final class WatchStore: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         // Stanje koje je telefon poslao dok sat nije bio aktivan.
         let waiting = TrainingSnapshot(dictionary: session.receivedApplicationContext)
+        let catalog = TrainingCatalog(dictionary: session.receivedApplicationContext)
         Task { @MainActor in
+            if let catalog { TrainingBook.shared.adopt(catalog) }
             if let waiting { self.receive(waiting) }
+            self.leaveDeleted()
             // Izmene nastale pre nego što je veza proradila.
             if self.unsent { self.send() }
             self.sendPast()
@@ -188,8 +204,12 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         guard let incoming = TrainingSnapshot(dictionary: applicationContext) else { return }
+        let catalog = TrainingCatalog(dictionary: applicationContext)
         Task { @MainActor in
+            // Prvo treninzi, pa stanje koje se na njih poziva.
+            if let catalog { TrainingBook.shared.adopt(catalog) }
             self.receive(incoming)
+            self.leaveDeleted()
         }
     }
 }

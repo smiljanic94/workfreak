@@ -34,6 +34,8 @@ struct ProfileFields: View {
     @AppStorage("profile.weight") private var weight = 130.0
     @AppStorage("profile.height") private var height = 178
     @AppStorage("profile.sex") private var sex = ""
+    @AppStorage("profile.birthYear") private var birthYear = 0
+    @AppStorage(Lifts.Level.key) private var lifting = ""
     @AppStorage("profile.target") private var target = 115.0
     @State private var pressing = false
     /// Težina je promenjena dok je prst još na lenjiru.
@@ -58,6 +60,9 @@ struct ProfileFields: View {
             .onChange(of: pressing) { _, now in
                 if !now, moved { settle() }
             }
+            .onChange(of: height) { _, _ in Plan.refresh() }
+            .onChange(of: sex) { _, _ in Plan.refresh() }
+            .onChange(of: birthYear) { _, _ in Plan.refresh() }
             .onDisappear {
                 if moved { settle() }
             }
@@ -148,20 +153,51 @@ struct ProfileFields: View {
             settingsCard {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        settingsLabel(L("Pol"))
-                        Text(L("opciono"))
-                            .font(.system(size: 11, weight: .bold))
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
-                            .background(Capsule().fill(Theme.ground))
+                        settingsLabel(L("Pol i godine"))
+                        optional
                     }
                     HStack(spacing: 8) {
-                        sexButton(L("Muški"), key: "m")
-                        sexButton(L("Ženski"), key: "z")
+                        choice(L("Muški"), on: sex == "m") { sex = sex == "m" ? "" : "m" }
+                        choice(L("Ženski"), on: sex == "z") { sex = sex == "z" ? "" : "z" }
+                    }
+                    HStack(spacing: 14) {
+                        HStack(alignment: .firstTextBaseline, spacing: 5) {
+                            Text(age.map { "\($0)" } ?? "–")
+                                .font(.system(size: 30, weight: .heavy))
+                                .monospacedDigit()
+                            Text(L("god."))
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(Theme.muted)
+                        }
+                        .accessibilityElement(children: .combine)
+                        Spacer(minLength: 0)
+                        // Držanje dugmeta ide dalje samo, da se do svojih godina ne kucka.
+                        settingsRoundButton("minus", label: L("Manje godina")) { setAge(-1) }
+                            .buttonRepeatBehavior(.enabled)
+                        settingsRoundButton("plus", label: L("Više godina")) { setAge(1) }
+                            .buttonRepeatBehavior(.enabled)
                     }
                     Text(L("Zbog tačnije računice kalorija. Možeš da preskočiš."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
+                }
+            }
+
+            settingsCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 6) {
+                        settingsLabel(L("Tegovi"))
+                        optional
+                    }
+                    HStack(spacing: 8) {
+                        ForEach(Lifts.Level.allCases, id: \.self) { level in
+                            choice(level.name, on: lifting == level.rawValue) { lifting = lifting == level.rawValue ? "" : level.rawValue }
+                        }
+                    }
+                    Text(L("Po ovome i po težini biram kilažu kad vežbu radiš prvi put."))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
@@ -206,13 +242,28 @@ struct ProfileFields: View {
             .frame(width: 26, height: 44)
     }
 
-    private func sexButton(_ title: String, key: String) -> some View {
-        let on = sex == key
-        return Button {
-            sex = on ? "" : key
-        } label: {
+    private var optional: some View {
+        Text(L("opciono"))
+            .font(.system(size: 11, weight: .bold))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Theme.ground))
+    }
+
+    private var year: Int { Calendar.current.component(.year, from: .now) }
+    private var age: Int? { birthYear > 0 ? year - birthYear : nil }
+
+    /// Prvi dodir upisuje 35, odakle računica i inače kreće.
+    private func setAge(_ step: Int) {
+        birthYear = year - min(90, max(18, age.map { $0 + step } ?? 35))
+    }
+
+    private func choice(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
             Text(title)
                 .font(.system(size: 15, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .foregroundStyle(on ? Theme.ground : Theme.ink)
                 .frame(maxWidth: .infinity, minHeight: 46)
                 .background(Capsule().fill(on ? Theme.ink : Theme.ground))
@@ -228,9 +279,12 @@ struct GoalFields: View {
     @AppStorage("profile.weight") private var weight = 130.0
     @AppStorage("profile.target") private var target = 115.0
     @AppStorage("profile.weeks") private var weeks = 13
+    @AppStorage("profile.height") private var height = 178
+    /// Nula dok plan nije počeo.
+    @AppStorage(PlanProgress.beganKgKey) private var beganKg = 0.0
 
-    private var plan: (kcal: Int, protein: Int, rate: Double) {
-        Plan.compute(start: weight, target: target, weeks: weeks)
+    private var plan: Plan.Numbers {
+        Plan.compute(start: beganKg > 0 ? beganKg : weight, now: weight, target: target, weeks: weeks, height: height, sex: Plan.sex, age: Plan.age)
     }
 
     var body: some View {
@@ -301,8 +355,10 @@ struct GoalFields: View {
     }
 
     private var verdict: String {
-        if plan.rate > 1.3 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
-        if plan.rate < 0.4 { return L("Lagan tempo. Ako hoćeš čvršće, skrati rok.") }
+        if target < Plan.healthyKg(height: height) { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
+        if plan.capped { return L("Za ovaj rok bi unos bio premali, pa je stao na bezbednoj granici. Produži rok.") }
+        if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
+        if plan.rate < weight * 0.003 { return L("Lagan tempo. Ako hoćeš čvršće, skrati rok.") }
         return L("Tempo je čvrst, ali održiv.")
     }
 

@@ -24,7 +24,7 @@ export const en: Policy = {
   phone: {
     title: "What is stored on your phone",
     text: [
-      "Meals, workouts, habits, notes, conversations, height, sex and goals are stored on your phone. They can also be in your phone's backup, if you make one.",
+      "Meals, workouts, habits, notes, conversations, height, sex, year of birth and goals are stored on your phone. They can also be in your phone's backup, if you make one.",
       "If you allow it, the app reads steps, energy burned, weight, sleep, heart rate, fitness level and workouts from Apple Health. The watch app writes your workout there. We do not sell this data or use it for ads.",
       "We read your calendar only with permission, to find free time. Apple turns speech into text, so the recording may go to its servers.",
     ],
@@ -44,6 +44,15 @@ export const en: Policy = {
     text: [
       "With your own Anthropic key, data goes straight from your phone to Anthropic, under the terms of your account with them. Our server is not involved, and the key stays on your phone.",
       "With an invite code, messages pass through our server, which forwards them and does not store them. The database holds the name on the invite, the number of messages and tokens per day, and fingerprints of the code and token instead of the originals. The token's fingerprint cannot be turned back into the token, and a code works only once. We need this to run the assistant and limit usage.",
+    ],
+  },
+  agents: {
+    title: "Agents on your computer",
+    text: [
+      "This is off until you connect a computer yourself. Your phone then sends a copy of your meals, workouts, goals and notes from the last 90 days, and its time zone. Steps, sleep and weight from Apple Health are included only if you turn them on separately.",
+      "Your phone encrypts the copy, and only your phone and your computer have the key. The copy and anything an agent logs pass through our server, which cannot read them. It sees the IP address, the time and the size of the data. The database does not say whose copy it is.",
+      "An agent on your computer, such as Claude Code, sends what it reads to the company whose model it uses, under the terms of your account with them.",
+      "When you disconnect in Account, we delete the copy from our server. We also delete it if your phone has not been in touch for 14 days.",
     ],
   },
   keep: {

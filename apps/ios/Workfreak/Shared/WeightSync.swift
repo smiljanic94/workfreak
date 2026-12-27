@@ -28,7 +28,7 @@ enum WeightSync {
     }
 
     /// Ako je merenje iz Health-a novije od unosa u aplikaciji, preuzima ga i profil, pa Nalog i početna pokazuju isto.
-    /// Plan (kalorije i proteini) se pri tome ne preračunava; on se menja samo kad korisnik sam promeni težinu ili cilj.
+    /// Plan (kalorije i proteini) se pri tome ne preračunava, osim kad se cilj dostigne (`Plan.follow`).
     @MainActor
     static func adopt(health: Double?, measuredAt: Date?) {
         guard let health, let measuredAt else { return }
@@ -42,6 +42,9 @@ enum WeightSync {
         defaults.set(rounded, forKey: weightKey)
         defaults.set(measuredAt.timeIntervalSince1970, forKey: dateKey)
         // Kalorije ostaju iste, ali početna težina plana mora da prati ispravku.
-        if PlanProgress.began != nil { PlanProgress.markStart() }
+        if PlanProgress.began != nil {
+            PlanProgress.markStart()
+            Plan.follow()
+        }
     }
 }

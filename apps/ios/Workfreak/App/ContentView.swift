@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// Četiri glavne stranice. Redosled je isti kao redosled ikonica u traci.
@@ -68,6 +69,7 @@ struct ContentView: View {
     /// Donja zona samog telefona (crtica), bez tastature. Po njoj se ravnaju obe trake.
     @State private var homeInset: CGFloat?
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.modelContext) private var context
 
     private var sheetShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
@@ -97,11 +99,31 @@ struct ContentView: View {
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
     private func refresh() async {
         guard onboardingDone else { return }
+        // Pre čitanja Health-a: ono čeka dok korisnik ne odgovori na upit za dozvolu.
+        Plan.upgrade(done: false)
+        Lifts.adoptLevel(context)
         await health.load()
         WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
+        Plan.upgrade(done: true)
         // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.
         if PlanProgress.began == nil { PlanProgress.markStart() }
         await calendar.load(askIfNeeded: false)
+        // Poslednje, jer na slaboj vezi može da potraje.
+        await AgentSync.shared.sync()
+    }
+
+    /// Uvod je odigran: skloni ga i pokaži stranicu ili prvo pokretanje.
+    private func leaveSplash() async {
+        if onboardingDone {
+            withAnimation(.easeOut(duration: SplashView.exit)) { splashDone = true }
+            try? await Task.sleep(for: .seconds(SplashView.exit))
+            splashHidden = true
+        } else {
+            // Prvo pokretanje se podigne preko znaka, pa se znak skloni ispod njega.
+            splashDone = true
+            try? await Task.sleep(for: .milliseconds(700))
+            splashHidden = true
+        }
     }
 
     var body: some View {
@@ -252,8 +274,10 @@ struct ContentView: View {
             }
 
             if !splashHidden {
-                SplashView(named: !onboardingDone, leaving: splashDone && onboardingDone)
-                    .zIndex(10)
+                SplashView(named: !onboardingDone, leaving: splashDone && onboardingDone) {
+                    Task { await leaveSplash() }
+                }
+                .zIndex(10)
             }
         }
         .foregroundStyle(Theme.ink)
@@ -262,20 +286,8 @@ struct ContentView: View {
         .task {
             // Današnji razgovor se učita odmah, da asistent pri otvaranju već stoji na njegovom kraju.
             assistant.prepare()
+            AgentSync.shared.start(container: context.container, health: health)
             await refresh()
-        }
-        .task {
-            try? await Task.sleep(for: SplashView.hold)
-            if onboardingDone {
-                withAnimation(.easeOut(duration: SplashView.exit)) { splashDone = true }
-                try? await Task.sleep(for: .seconds(SplashView.exit))
-                splashHidden = true
-            } else {
-                // Prvo pokretanje se podigne preko znaka, pa se znak skloni ispod njega.
-                splashDone = true
-                try? await Task.sleep(for: .milliseconds(700))
-                splashHidden = true
-            }
         }
         .onOpenURL { url in
             // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.

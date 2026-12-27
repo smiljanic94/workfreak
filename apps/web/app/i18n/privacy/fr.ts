@@ -24,7 +24,7 @@ export const fr: Policy = {
   phone: {
     title: "Ce qui est gardé sur ton iPhone",
     text: [
-      "Les repas, les séances, les habitudes, les notes, les conversations, la taille, le sexe et les objectifs sont gardés sur ton iPhone. Ils peuvent aussi se trouver dans sa sauvegarde, si tu en fais une.",
+      "Les repas, les séances, les habitudes, les notes, les conversations, la taille, le sexe, l'année de naissance et les objectifs sont gardés sur ton iPhone. Ils peuvent aussi se trouver dans sa sauvegarde, si tu en fais une.",
       "Si tu l'autorises, l'app lit dans Apple Health les pas, la dépense, le poids, le sommeil, le pouls, la forme physique et les séances. L'app de la montre y écrit ta séance. Nous ne vendons pas ces données et ne les utilisons pas pour la publicité.",
       "Nous lisons ton calendrier seulement avec ta permission, pour trouver des moments libres. Apple transforme la voix en texte, donc l'enregistrement peut passer par ses serveurs.",
     ],
@@ -44,6 +44,15 @@ export const fr: Policy = {
     text: [
       "Avec ta propre clé Anthropic, les données vont directement de l'iPhone à Anthropic, selon les conditions de ton compte chez eux. Notre serveur n'intervient pas et la clé reste sur l'iPhone.",
       "Avec un code d'invitation, les messages passent par notre serveur, qui les transmet et ne les garde pas. La base de données contient le nom de l'invitation, le nombre de messages et de tokens par jour, et des empreintes du code et du token à la place des originaux. L'empreinte du token ne permet pas de lire le token, et un code ne sert qu'une fois. Nous en avons besoin pour faire fonctionner l'assistant et limiter l'usage.",
+    ],
+  },
+  agents: {
+    title: "Agents sur ton ordinateur",
+    text: [
+      "C'est désactivé tant que tu ne connectes pas toi-même un ordinateur. L'iPhone envoie alors une copie de tes repas, séances, objectifs et notes des 90 derniers jours, et son fuseau horaire. Les pas, le sommeil et le poids d'Apple Health n'y sont que si tu les actives à part.",
+      "L'iPhone chiffre la copie, et seuls l'iPhone et ton ordinateur ont la clé. La copie et ce qu'un agent note passent par notre serveur, qui ne peut pas les lire. Il voit l'adresse IP, l'heure et la taille des données. La base de données n'indique pas à qui est la copie.",
+      "Un agent sur ton ordinateur, comme Claude Code, envoie ce qu'il lit à l'entreprise dont il utilise le modèle, selon les conditions de ton compte chez elle.",
+      "Quand tu déconnectes dans Compte, nous effaçons la copie de notre serveur. Nous l'effaçons aussi si l'iPhone ne donne pas signe pendant 14 jours.",
     ],
   },
   keep: {

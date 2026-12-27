@@ -13,6 +13,7 @@ struct TrainingView: View {
     @AppStorage("training.type") private var typeKey = "donji"
 
     @State private var open: Int? = 0
+    @State private var draft: WorkoutDraft?
     @State private var swapping = false
     /// U polju figure se vidi napredak umesto animacije.
     @State private var graph = false
@@ -23,7 +24,7 @@ struct TrainingView: View {
     @Environment(SwipeLock.self) private var swipeLock
 
     private var type: TrainingType {
-        TrainingPlan.types.first { $0.key == typeKey } ?? TrainingPlan.types[0]
+        TrainingPlan.type(typeKey)
     }
 
     private var today: Date {
@@ -34,8 +35,13 @@ struct TrainingView: View {
         logs.first { $0.day == today && $0.type == type.key && $0.slot == slot }
     }
 
+    /// Vežba iz treninga na tom mestu. Kad se izabere kraći trening, red koji upravo nestaje još pita za mesto kog više nema.
+    private func planned(_ slot: Int) -> String {
+        type.list.indices.contains(slot) ? type.list[slot] : type.list.last ?? ""
+    }
+
     private func exercise(_ slot: Int) -> Exercise {
-        TrainingPlan.exercise(log(slot)?.exercise ?? type.list[slot])
+        TrainingPlan.exercise(log(slot)?.exercise ?? planned(slot))
     }
 
     private func done(_ slot: Int) -> Int {
@@ -149,6 +155,9 @@ struct TrainingView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .sensoryFeedback(.impact, trigger: totalDone)
+        .sheet(item: $draft) { draft in
+            WorkoutEditor(draft: draft) { choose($0 ?? TrainingPlan.builtIn[0].key) }
+        }
     }
 
     /// Vežba na kojoj se nastavlja: otvorena ako nije gotova, inače prva nezavršena.
@@ -186,15 +195,21 @@ struct TrainingView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Menu {
-                    ForEach(TrainingPlan.types) { item in
-                        Button {
-                            choose(item)
-                        } label: {
-                            if item.key == type.key {
-                                Label(item.name, systemImage: "checkmark")
-                            } else {
-                                Text(item.name)
+                    let types = TrainingPlan.types
+                    let own = types.filter(\.isOwn)
+                    if !own.isEmpty {
+                        Section(L("Moji treninzi")) { choices(own) }
+                    }
+                    Section { choices(types.filter { !$0.isOwn }) }
+                    Section {
+                        if type.isOwn {
+                            Button(L("Izmeni „\(type.name)“"), systemImage: "pencil") { draft = WorkoutDraft(type) }
+                        }
+                        if own.count < OwnTraining.maxWorkouts {
+                            if !type.isOwn {
+                                Button(L("Prilagodi „\(type.name)“"), systemImage: "slider.horizontal.3") { draft = WorkoutDraft(type) }
                             }
+                            Button(L("Nov trening"), systemImage: "plus") { draft = .blank }
                         }
                     }
                 } label: {
@@ -238,9 +253,23 @@ struct TrainingView: View {
         }
     }
 
-    private func choose(_ item: TrainingType) {
+    private func choices(_ types: [TrainingType]) -> some View {
+        ForEach(types) { item in
+            Button {
+                choose(item.key)
+            } label: {
+                if item.key == type.key {
+                    Label(item.name, systemImage: "checkmark")
+                } else {
+                    Text(item.name)
+                }
+            }
+        }
+    }
+
+    private func choose(_ key: String) {
         withAnimation(.snappy(duration: 0.25)) {
-            typeKey = item.key
+            typeKey = key
             open = 0
             swapping = false
             graph = false
@@ -321,6 +350,10 @@ struct TrainingView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Zameni vežbu \(item.name)"))
+                // Sopstvena vežba nema predložene zamene.
+                .opacity(nextSwap(slot) == nil ? 0 : 1)
+                .disabled(nextSwap(slot) == nil)
+                .accessibilityHidden(nextSwap(slot) == nil)
             }
             .padding(.leading, 12)
             .padding(.trailing, 8)
@@ -428,10 +461,12 @@ struct TrainingView: View {
                         .font(.system(size: 13, weight: .semibold))
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Text(L("Angažuje: ") + item.muscles)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !item.isOwn {
+                    Text(L("Angažuje: ") + item.muscles)
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text(L("Oprema: ") + item.equipment)
                     .font(.system(size: 13))
                     .foregroundStyle(Theme.muted)
@@ -445,8 +480,8 @@ struct TrainingView: View {
             Image(systemName: last == nil ? "flag" : "clock.arrow.circlepath")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Theme.muted)
-                .accessibilityLabel(last == nil ? L("iz plana") : L("Prošli put"))
-            Text(last.map { Lifts.line($0, item) } ?? item.load)
+                .accessibilityLabel(last == nil ? L("polazna kilaža") : L("Prošli put"))
+            Text(last.map { Lifts.line($0, item) } ?? usualLoad(item))
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(Theme.peachInk)
                 .monospacedDigit()
@@ -523,10 +558,10 @@ struct TrainingView: View {
     }
 
     private func alternatives(_ slot: Int) -> some View {
-        let base = TrainingPlan.exercise(type.list[slot])
+        let base = TrainingPlan.exercise(planned(slot))
         let current = exercise(slot)
         var keys: [String] = []
-        for key in base.alternatives + [base.key] where key != current.key && !keys.contains(key) {
+        for key in TrainingPlan.swaps(base) + [base.key] where key != current.key && !keys.contains(key) {
             keys.append(key)
         }
 
@@ -611,12 +646,12 @@ struct TrainingView: View {
 
     /// Prva ponuđena zamena za vežbu na tom mestu, ili vežba iz plana ako je već zamenjena.
     private func nextSwap(_ slot: Int) -> String? {
-        let base = TrainingPlan.exercise(type.list[slot])
+        let base = TrainingPlan.exercise(planned(slot))
         let current = exercise(slot)
-        return (base.alternatives + [base.key]).first { $0 != current.key }
+        return (TrainingPlan.swaps(base) + [base.key]).first { $0 != current.key }
     }
 
-    /// Kilaža sa kojom se vežba radi: poslednja upisana ili ona iz plana.
+    /// Kilaža sa kojom se vežba radi: poslednja upisana ili polazna.
     private func usualLoad(_ item: Exercise) -> String {
         item.loadLabel(Lifts.startKg(item, last: lastSession(item)))
     }
@@ -633,7 +668,7 @@ struct TrainingView: View {
 
     private func entry(_ slot: Int) -> ExerciseLog {
         if let existing = log(slot) { return existing }
-        let created = ExerciseLog(day: today, type: type.key, slot: slot, exercise: type.list[slot], setsDone: 0)
+        let created = ExerciseLog(day: today, type: type.key, slot: slot, exercise: planned(slot), setsDone: 0)
         context.insert(created)
         return created
     }
