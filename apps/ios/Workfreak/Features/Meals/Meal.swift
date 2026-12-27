@@ -11,6 +11,8 @@ final class Meal {
     var carbs: Int = 0
     var fat: Int = 0
     var fromPhoto: Bool = false
+    /// Stalna oznaka obroka za agente na računaru. Prazna dok se obrok prvi put ne podeli.
+    var uid: String = ""
 
     /// Obroci poslednjih pet nedelja. Početna, asistent i pratioci ne gledaju dalje, pa se cela istorija ne učitava pri svakom upisu.
     static var recent: Predicate<Meal> {

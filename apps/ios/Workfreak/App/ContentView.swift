@@ -106,6 +106,7 @@ struct ContentView: View {
         WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
         // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.
         if PlanProgress.began == nil { PlanProgress.markStart() }
+        await AgentSync.shared.sync()
         await calendar.load(askIfNeeded: false)
     }
 
@@ -267,6 +268,7 @@ struct ContentView: View {
         .task {
             // Današnji razgovor se učita odmah, da asistent pri otvaranju već stoji na njegovom kraju.
             assistant.prepare()
+            AgentSync.shared.start(container: context.container, health: health)
             await refresh()
         }
         .task {

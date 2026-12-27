@@ -522,3 +522,16 @@ Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čo
 - **Bar-kod** (`BarcodeScanner`, `FoodLookup`): bazi Open Food Facts ide samo broj sa pakovanja. Politika privatnosti je dopunjena.
 
 Provereno u simulatoru: preračunavanje starog plana, nov trening sa sopstvenom vežbom, upis serija, sklanjanje vežbe, prelazak na kraći trening, pronađen i nepoznat proizvod. Nije provereno: skeniranje kamerom, sat i telefon zajedno, odgovori Claudea.
+
+## Korak 39: agenti na računaru (27. decembar 2026)
+
+Nalog, Agenti povezuje telefon sa programom iz foldera `mcp`. Pravila su u `docs/mailbox.md`.
+
+- **`Mailbox`** drži ključeve, zaključavanje i proveru izmena. Ne zavisi od ostatka aplikacije, pa se proverava i van nje, nad primerima iz `mcp/test/vectors.json`.
+- **`AgentSync`** preuzima izmene, upisuje one koje prođu proveru i šalje novu kopiju. Radi pri otvaranju aplikacije i tri sekunde posle upisa.
+- **`Meal.uid`** je stalna oznaka obroka. Stari obroci je dobijaju kad se prvi put podele.
+- Oznaka vežbe nosi i samu vežbu, pa se serije ne upišu na pogrešnu kad se trening izmeni.
+- Apple Health je poseban prekidač i počinje isključen. Isključeno „Sme da menja“ proverava telefon, a ne samo računar.
+- Brisanje svih podataka prvo briše kopije sa servera.
+
+Provereno u simulatoru sa pravim kodom servera i alatima iz `mcp`, uz bazu u memoriji: povezivanje, upis, ispravka, brisanje, serije, odbijene neispravne i ponovljene izmene, prekid veze. Nije provereno: skeniranje koda kamerom i brojevi iz Apple Health-a.

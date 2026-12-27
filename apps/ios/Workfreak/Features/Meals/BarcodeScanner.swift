@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import Vision
 import VisionKit
 
 /// Čita bar-kod sa pakovanja. Slika se obrađuje na telefonu; dalje ide samo pročitan broj.
@@ -9,17 +10,13 @@ struct BarcodeScanner: View {
     @Environment(\.dismiss) private var dismiss
     @State private var typed = ""
     @State private var failed = false
-    /// Telefon za skener kaže da ga nema dok kamera nije dozvoljena, pa se prvo pita.
-    @State private var asked = false
     @FocusState private var typing: Bool
-
-    private var camera: Bool { asked && !failed && DataScannerViewController.isSupported && DataScannerViewController.isAvailable }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 14) {
-                if camera {
-                    CodeCamera(onCode: finish) { failed = true }
+                if !failed {
+                    CodeScanner(symbologies: [.ean13, .ean8, .upce], isValid: FoodLookup.isCode, onCode: finish, failed: $failed)
                         .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                         .accessibilityLabel(L("Kamera traži bar-kod"))
                 }
@@ -50,7 +47,7 @@ struct BarcodeScanner: View {
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
-                if !camera { Spacer(minLength: 0) }
+                if failed { Spacer(minLength: 0) }
             }
             .padding(18)
             .background(Theme.ground.ignoresSafeArea())
@@ -61,11 +58,7 @@ struct BarcodeScanner: View {
                     Button(L("Otkaži")) { dismiss() }
                 }
             }
-            .task {
-                if DataScannerViewController.isSupported { _ = await AVCaptureDevice.requestAccess(for: .video) }
-                asked = true
-                if !camera { typing = true }
-            }
+            .onChange(of: failed) { _, failed in if failed { typing = true } }
         }
         .foregroundStyle(Theme.ink)
         .preferredColorScheme(.light)
@@ -79,14 +72,39 @@ struct BarcodeScanner: View {
     }
 }
 
+/// Kamera koja traži jedan ispravan kôd. Prvo pita za dozvolu; bez kamere je prazna i javi `failed`.
+struct CodeScanner: View {
+    var symbologies: [VNBarcodeSymbology]
+    var isValid: (String) -> Bool
+    var onCode: (String) -> Void
+    @Binding var failed: Bool
+    /// Telefon za skener kaže da ga nema dok kamera nije dozvoljena, pa se prvo pita.
+    @State private var asked = false
+
+    var body: some View {
+        Group {
+            if asked, !failed {
+                CodeCamera(symbologies: symbologies, isValid: isValid, onCode: onCode) { failed = true }
+            }
+        }
+        .task {
+            if DataScannerViewController.isSupported { _ = await AVCaptureDevice.requestAccess(for: .video) }
+            asked = true
+            if !DataScannerViewController.isSupported || !DataScannerViewController.isAvailable { failed = true }
+        }
+    }
+}
+
 private struct CodeCamera: UIViewControllerRepresentable {
+    var symbologies: [VNBarcodeSymbology]
+    var isValid: (String) -> Bool
     var onCode: (String) -> Void
     var onFail: () -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onCode: onCode) }
+    func makeCoordinator() -> Coordinator { Coordinator(isValid: isValid, onCode: onCode) }
 
     func makeUIViewController(context: Context) -> DataScannerViewController {
-        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.ean13, .ean8, .upce])], isHighlightingEnabled: true)
+        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: symbologies)], isHighlightingEnabled: true)
         scanner.delegate = context.coordinator
         return scanner
     }
@@ -107,10 +125,12 @@ private struct CodeCamera: UIViewControllerRepresentable {
 
     @MainActor
     final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        let isValid: (String) -> Bool
         let onCode: (String) -> Void
         private(set) var done = false
 
-        init(onCode: @escaping (String) -> Void) {
+        init(isValid: @escaping (String) -> Bool, onCode: @escaping (String) -> Void) {
+            self.isValid = isValid
             self.onCode = onCode
         }
 
@@ -120,7 +140,7 @@ private struct CodeCamera: UIViewControllerRepresentable {
                 return code.payloadStringValue
             }
             // Isti kôd ostaje u kadru; važi prvi put.
-            guard !done, let code = codes.first(where: FoodLookup.isCode) else { return }
+            guard !done, let code = codes.first(where: isValid) else { return }
             done = true
             scanner.stopScanning()
             onCode(code)

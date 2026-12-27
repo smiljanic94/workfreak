@@ -4,7 +4,7 @@ Lets an agent on your computer, such as Claude Code, read your day from Workfrea
 
 The iPhone keeps the original data and shares an encrypted copy through the [server](../server/README.md), which has no key for it. This program holds the key and decrypts the copy here. [docs/mailbox.md](../docs/mailbox.md) describes how.
 
-**The Agents screen in the iPhone app doesn't exist yet, so pairing with a real phone doesn't work today.** You can try everything else with made-up data.
+Pairing needs an iPhone app version with Account, Agents, and an invite code for the server.
 
 ## Try it with made-up data
 
@@ -22,7 +22,7 @@ node bin/workfreak-mcp.js pair --server https://<server address>
 claude mcp add workfreak -- node "$PWD/bin/workfreak-mcp.js"
 ```
 
-`pair` shows a QR code for the phone to scan. The code is the key to your data, so don't share it or take a picture of it. `status` checks the connection. `unpair` deletes the key from this computer and the copy from the server.
+`pair` shows a QR code. On the phone, open Account, Agents, Connect a computer and scan it. The code is the key to your data, so don't share it or take a picture of it. `status` checks the connection. `unpair` deletes the key from this computer and the copy from the server.
 
 ## Tools
 

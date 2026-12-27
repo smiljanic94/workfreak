@@ -1,6 +1,6 @@
 # Encrypted mailbox
 
-Lets an agent on your computer read and log your day without the server being able to read any of it. The program for the computer is in [`mcp`](../mcp/README.md). The iPhone app doesn't use the mailbox yet.
+Lets an agent on your computer read and log your day without the server being able to read any of it. The program for the computer is in [`mcp`](../mcp/README.md). On the phone it is under Account, Agents.
 
 The iPhone keeps the original data. It leaves an encrypted copy in a mailbox on the server, and a program on your computer picks it up and decrypts it. New entries go back the same way.
 
@@ -97,7 +97,7 @@ A mailbox holds up to 200 waiting changes, and the server holds up to 500 mailbo
 
 - Refuse changes from a computer that was paired as read-only. The computer refuses them too, but only the phone's check counts.
 - Check every number, date and name in a change before saving it, and skip a change whose meal or exercise no longer exists.
-- Remember the IDs of applied changes and skip repeats. The server could send an old one again.
+- Remember the IDs of applied changes and skip repeats. The server could send an old one again. The app also skips changes made more than 15 days ago, so it can forget old IDs.
 - Put the time in the snapshot, so the computer can tell when it is old.
 
 ## What the server can see

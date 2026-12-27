@@ -36,6 +36,7 @@ enum DataErase {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
         KeychainStore.deleteToken()
         KeychainStore.deleteKey()
+        AgentSync.shared.links.forEach { AgentSync.shared.forget($0.id) }
         AppLanguage.shared.chosen = nil
 
         // Profil, ciljevi, pristanak, predlozi i podešavanja. Ključ po ključ, da ekrani odmah vide promenu.
@@ -65,6 +66,12 @@ struct DataExport: Transferable {
             var planStart: Date?, planStartKg: Double?
         }
 
+        struct AgentRow: Encodable {
+            var computer: String, connected: Date
+            var canWrite: Bool, sharesHealth: Bool
+            var actions: [AgentLink.Deed]
+        }
+
         struct MealRow: Encodable {
             var date: Date, name: String
             var kcal: Int, protein: Int, carbs: Int, fat: Int
@@ -88,6 +95,7 @@ struct DataExport: Transferable {
         /// Razgovori po danu.
         var conversations: [String: [StoredChatItem]]
         var assistantConsent: Date?
+        var agents: [AgentRow]
         var serverName: String?
         var remindersOn: Bool
         var language: String
@@ -122,6 +130,7 @@ struct DataExport: Transferable {
             notes: AssistantMemory.shared.notes,
             conversations: ChatArchive.all(),
             assistantConsent: AssistantConsent.date,
+            agents: AgentSync.shared.links.map { .init(computer: $0.name, connected: $0.connected, canWrite: $0.canWrite, sharesHealth: $0.sharesHealth, actions: $0.deeds) },
             serverName: FamilyServer.memberName,
             remindersOn: defaults.bool(forKey: "reminders.on"),
             language: AppLanguage.shared.current.rawValue

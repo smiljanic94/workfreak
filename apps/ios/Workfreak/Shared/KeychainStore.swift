@@ -76,6 +76,15 @@ enum KeychainStore {
         noteChange()
     }
 
+    // MARK: Povezani računari
+
+    /// Tajna iz koje se izvode ključevi jednog računara (docs/mailbox.md).
+    static func readMailbox(_ id: String) -> Data? { read("mailbox-" + id).flatMap { Data(base64Encoded: $0) } }
+
+    static func saveMailbox(_ secret: Data, id: String) -> Bool { save(secret.base64EncodedString(), account: "mailbox-" + id) }
+
+    static func deleteMailbox(_ id: String) { delete("mailbox-" + id) }
+
     /// Asistent ima put do Claudea: preko porodičnog servera ili sopstvenim ključem.
     static var isConnected: Bool { hasToken || hasKey }
 

@@ -32,6 +32,8 @@ struct MealEditor: View {
     @State private var quantity = 100
     @State private var phase: Phase = .ready
     @State private var prepared = false
+    /// Vreme obroka koji se menja.
+    @State private var moment: Date?
     @State private var preparation: Task<Void, Never>?
     @FocusState private var focus: Field?
 
@@ -383,6 +385,7 @@ struct MealEditor: View {
         case .manual:
             focus = .name
         case .edit(let meal):
+            moment = meal.date
             name = meal.name
             kcal = meal.kcal
             protein = meal.protein
@@ -470,7 +473,8 @@ struct MealEditor: View {
     private func save() {
         Haptics.success()
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let meal = existing {
+        // Agent sa računara je obrok možda obrisao dok je izmena bila otvorena; tada se upisuje kao nov.
+        if let meal = existing, meal.modelContext != nil, !meal.isDeleted {
             meal.name = cleanName
             meal.kcal = scaled(kcal)
             meal.protein = scaled(protein)
@@ -479,6 +483,7 @@ struct MealEditor: View {
         } else {
             context.insert(
                 Meal(
+                    date: moment ?? .now,
                     name: cleanName,
                     kcal: scaled(kcal),
                     protein: scaled(protein),
@@ -494,7 +499,7 @@ struct MealEditor: View {
 
     private func deleteMeal() {
         Haptics.warning()
-        if let meal = existing {
+        if let meal = existing, meal.modelContext != nil, !meal.isDeleted {
             context.delete(meal)
             try? context.save()
         }

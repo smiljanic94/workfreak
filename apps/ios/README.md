@@ -43,6 +43,10 @@ People can build their own workouts and exercises. `TrainingBook` holds them, an
 
 Barcodes are looked up in [Open Food Facts](https://world.openfoodfacts.org). The app sends only the number. The scanner needs a real phone. In the simulator, type the number.
 
+## Agents
+
+Account, Agents connects the phone to the program in [`mcp`](../../mcp/README.md). [docs/mailbox.md](../../docs/mailbox.md) has the rules. `Mailbox.swift` must stay in step with `mcp/src/crypto.js`. The simulator has no camera, so there the pairing sheet has a text field for the code.
+
 ## Widgets
 
 - Intake: calories and protein left for today, on the Home Screen and the Lock Screen

@@ -46,6 +46,15 @@ export const sr = {
       "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih prosleđuje i ne čuva. U bazi su ime iz pozivnice, broj poruka i tokena po danu, a umesto koda i tokena samo njihovi otisci. Iz otiska tokena token ne može da se pročita, a kod važi samo jednom. To nam treba da bi asistent radio i da bismo ograničili potrošnju.",
     ],
   },
+  agents: {
+    title: "Agenti na tvom računaru",
+    text: [
+      "Ovo je isključeno dok sam ne povežeš računar. Tada telefon šalje kopiju obroka, treninga, ciljeva i beležaka iz poslednjih 90 dana. Koraci, san i težina iz Apple Health-a idu samo ako ih posebno uključiš.",
+      "Telefon kopiju zaključa, a ključ imaju samo telefon i tvoj računar. Kopija i ono što agent upiše prolaze kroz naš server, koji ne može da ih pročita. On vidi IP adresu, vreme i veličinu podataka. U bazi ne piše kome kopija pripada.",
+      "Agent na računaru, na primer Claude Code, ono što pročita šalje firmi čiji model koristi, po uslovima tvog naloga kod nje.",
+      "Kad u Nalogu prekineš vezu, brišemo kopiju sa servera. Brišemo je i kad se telefon ne javi 14 dana.",
+    ],
+  },
   keep: {
     title: "Koliko dugo čuvamo",
     text: [

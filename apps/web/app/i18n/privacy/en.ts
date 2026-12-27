@@ -47,6 +47,15 @@ export const en: Policy = {
       "With an invite code, messages pass through our server, which forwards them and does not store them. The database holds the name on the invite, the number of messages and tokens per day, and fingerprints of the code and token instead of the originals. The token's fingerprint cannot be turned back into the token, and a code works only once. We need this to run the assistant and limit usage.",
     ],
   },
+  agents: {
+    title: "Agents on your computer",
+    text: [
+      "This is off until you connect a computer yourself. Your phone then sends a copy of your meals, workouts, goals and notes from the last 90 days. Steps, sleep and weight from Apple Health are included only if you turn them on separately.",
+      "Your phone encrypts the copy, and only your phone and your computer have the key. The copy and anything an agent logs pass through our server, which cannot read them. It sees the IP address, the time and the size of the data. The database does not say whose copy it is.",
+      "An agent on your computer, such as Claude Code, sends what it reads to the company whose model it uses, under the terms of your account with them.",
+      "When you disconnect in Account, we delete the copy from our server. We also delete it if your phone has not been in touch for 14 days.",
+    ],
+  },
   keep: {
     title: "How long we keep data",
     text: [
