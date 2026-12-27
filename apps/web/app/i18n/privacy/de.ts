@@ -27,7 +27,6 @@ export const de: Policy = {
       "Mahlzeiten, Trainings, Gewohnheiten, Notizen, Gespräche, Größe, Geschlecht, Geburtsjahr und Ziele liegen auf deinem iPhone. Sie können auch im Backup deines iPhones sein, wenn du eines machst.",
       "Wenn du es erlaubst, liest die App Schritte, Verbrauch, Gewicht, Schlaf, Puls, Fitness und Trainings aus Apple Health. Die Watch-App schreibt dein Training dorthin. Wir verkaufen diese Daten nicht und nutzen sie nicht für Werbung.",
       "Deinen Kalender lesen wir nur mit Erlaubnis, um freie Zeiten zu finden. Sprache wandelt Apple in Text um, deshalb kann die Aufnahme auf Apples Server gelangen.",
-      "Wenn du einen Barcode scannst, gehen die Nummer auf der Packung und deine IP-Adresse an Open Food Facts, eine öffentliche Produktdatenbank in Frankreich. Das Kamerabild bleibt auf deinem iPhone.",
     ],
   },
   assistant: {

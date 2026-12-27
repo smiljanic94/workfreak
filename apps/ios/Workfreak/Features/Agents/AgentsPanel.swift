@@ -219,7 +219,7 @@ private struct PairingView: View {
         Text(L("Na računaru pokreni workfreak-mcp pair, pa skeniraj kod koji se pojavi. Skeniraj samo kod sa svog računara."))
             .font(.system(size: 14))
             .fixedSize(horizontal: false, vertical: true)
-        CodeScanner(symbologies: [.qr], isValid: { PairingCode($0) != nil }, onCode: read, failed: $cameraFailed)
+        CodeScanner(isValid: { PairingCode($0) != nil }, onCode: read, failed: $cameraFailed)
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .accessibilityLabel(L("Kamera traži kod sa računara"))
         if cameraFailed {

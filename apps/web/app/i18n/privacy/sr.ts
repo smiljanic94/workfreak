@@ -26,7 +26,6 @@ export const sr = {
       "Obroci, treninzi, navike, beleške, razgovori, visina, pol, godina rođenja i ciljevi čuvaju se na tvom telefonu. Mogu da budu i u rezervnoj kopiji telefona, ako je praviš.",
       "Ako dozvoliš, aplikacija iz Apple Health-a čita korake, potrošnju, težinu, san, puls, kondiciju i treninge. Aplikacija na satu tamo upisuje trening. Te podatke ne prodajemo i ne koristimo za reklame.",
       "Kalendar čitamo samo uz dozvolu, da nađemo slobodne termine. Govor u tekst pretvara Apple, pa snimak može da ode na njihove servere.",
-      "Kad skeniraš bar-kod, broj sa pakovanja i tvoja IP adresa idu javnoj bazi proizvoda Open Food Facts u Francuskoj. Slika sa kamere ostaje na telefonu.",
     ],
   },
   assistant: {

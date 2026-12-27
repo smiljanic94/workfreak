@@ -510,7 +510,7 @@ Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispu
 - Ko za danas kaže da neće, taj dan se više ne računa kao preostao, pa početna ne traži tu naviku do sutra.
 - Vidžet Dan dobija nov kraj slobodnog termina čim se promeni vreme leganja.
 
-## Korak 38: plan po telu, sopstveni treninzi i bar-kod (27. decembar 2026)
+## Korak 38: plan po telu, sopstveni treninzi (27. decembar 2026)
 
 Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čoveka u plan za svakoga.
 
@@ -519,9 +519,9 @@ Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čo
 - **Stari planovi** se preračunaju jednom, pri prvom otvaranju (`Plan.upgrade`).
 - **Polazne kilaže** zavise od težine, pola i iskustva. Ko već ima upisane serije, vodi se kao da redovno trenira.
 - **Sopstveni treninzi i vežbe** (`OwnTraining`, `WorkoutEditor`). Sat i vidžet dobijaju kopiju. Vežba sklonjena iz treninga ostavlja svoje serije u istoriji.
-- **Bar-kod** (`BarcodeScanner`, `FoodLookup`): bazi Open Food Facts ide samo broj sa pakovanja. Politika privatnosti je dopunjena.
+- **Bar-kod je napravljen, pa izbačen.** Od 160 nasumičnih srpskih proizvoda iz cenovnika Maxija i Idee, Open Food Facts je kalorije imao za 40%, a od 200 stranih za 68%. Obrok se i dalje slika ili opiše asistentu.
 
-Provereno u simulatoru: preračunavanje starog plana, nov trening sa sopstvenom vežbom, upis serija, sklanjanje vežbe, prelazak na kraći trening, pronađen i nepoznat proizvod. Nije provereno: skeniranje kamerom, sat i telefon zajedno, odgovori Claudea.
+Provereno u simulatoru: preračunavanje starog plana, nov trening sa sopstvenom vežbom, upis serija, sklanjanje vežbe, prelazak na kraći trening. Nije provereno: sat i telefon zajedno, odgovori Claudea.
 
 ## Korak 39: agenti na računaru (27. decembar 2026)
 
