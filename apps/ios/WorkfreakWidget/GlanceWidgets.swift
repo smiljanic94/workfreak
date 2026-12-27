@@ -275,11 +275,11 @@ struct TrainingEntry: TimelineEntry {
 
 struct TrainingProvider: TimelineProvider {
     private static func plan(_ done: [Int] = []) -> TrainingGlance {
-        let list = TrainingPlan.types[0].list
+        let list = TrainingPlan.builtIn[0].list
         let kg = list.map { TrainingPlan.exercise($0).startKg }
         return TrainingGlance(
             day: Calendar.current.startOfDay(for: .now).timeIntervalSince1970,
-            type: TrainingPlan.types[0].key,
+            type: TrainingPlan.builtIn[0].key,
             exercises: list,
             done: list.indices.map { done.indices.contains($0) ? done[$0] : 0 },
             kg: kg,
@@ -289,7 +289,7 @@ struct TrainingProvider: TimelineProvider {
     }
 
     /// Primer za galeriju vidžeta: prva vežba gotova, druga u toku.
-    private static var sample: TrainingGlance { plan([TrainingPlan.exercise(TrainingPlan.types[0].list[0]).setCount, 2]) }
+    private static var sample: TrainingGlance { plan([TrainingPlan.exercise(TrainingPlan.builtIn[0].list[0]).setCount, 2]) }
 
     func placeholder(in context: Context) -> TrainingEntry { TrainingEntry(date: .now, training: Self.sample) }
 
@@ -305,7 +305,8 @@ struct TrainingProvider: TimelineProvider {
 
     /// Pre prvog otvaranja aplikacije važi plan, bez ijedne serije.
     private func entry(_ date: Date) -> TrainingEntry {
-        TrainingEntry(date: date, training: (GlanceStore.read(TrainingGlance.self, TrainingGlance.key) ?? Self.plan()).at(date))
+        TrainingBook.shared.reload()
+        return TrainingEntry(date: date, training: (GlanceStore.read(TrainingGlance.self, TrainingGlance.key) ?? Self.plan()).at(date))
     }
 }
 

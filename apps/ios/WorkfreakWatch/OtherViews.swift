@@ -71,7 +71,7 @@ struct ExerciseListView: View {
                             .font(.system(size: 14, weight: .bold))
                             .lineLimit(2)
                             .minimumScaleFactor(0.8)
-                        Text("\(store.done(slot)) / \(item.setCount) · \(item.load)")
+                        Text("\(store.done(slot)) / \(item.setCount) · \(TrainingBook.shared.load(item))")
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Theme.navIdle)
                     }

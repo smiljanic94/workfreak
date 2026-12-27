@@ -509,3 +509,37 @@ Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispu
 - **Svoja navika** može da pređe sa „Smanji“ na „Održi“ i obrnuto. Asistent smer uzima i iz „najmanje“ i „najviše“, a kad se ne zna, pita. Izmena postojeće navike radi i kad su sva tri mesta zauzeta.
 - Ko za danas kaže da neće, taj dan se više ne računa kao preostao, pa početna ne traži tu naviku do sutra.
 - Vidžet Dan dobija nov kraj slobodnog termina čim se promeni vreme leganja.
+
+## Korak 38: plan po telu, sopstveni treninzi (27. decembar 2026)
+
+Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čoveka u plan za svakoga.
+
+- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Za 130 kg i 178 cm, muškarca, i dalje izlazi 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
+- **Tempo se računa od početne težine plana.** Ranije je svaki ručni unos manje težine podizao kalorije.
+- **Stari planovi** se preračunaju jednom, pri prvom otvaranju (`Plan.upgrade`).
+- **Polazne kilaže** zavise od težine, pola i iskustva. Ko već ima upisane serije, vodi se kao da redovno trenira.
+- **Sopstveni treninzi i vežbe** (`OwnTraining`, `WorkoutEditor`). Sat i vidžet dobijaju kopiju. Vežba sklonjena iz treninga ostavlja svoje serije u istoriji.
+- **Bar-kod je napravljen, pa izbačen.** Od 160 nasumičnih srpskih proizvoda iz cenovnika Maxija i Idee, Open Food Facts je kalorije imao za 40%, a od 200 stranih za 68%. Obrok se i dalje slika ili opiše asistentu.
+
+Provereno u simulatoru: preračunavanje starog plana, nov trening sa sopstvenom vežbom, upis serija, sklanjanje vežbe, prelazak na kraći trening. Nije provereno: sat i telefon zajedno, odgovori Claudea.
+
+## Korak 39: agenti na računaru (27. decembar 2026)
+
+Nalog, Agenti povezuje telefon sa programom iz foldera `mcp`. Pravila su u `docs/mailbox.md`.
+
+- **`Mailbox`** drži ključeve, zaključavanje i proveru izmena. Ne zavisi od ostatka aplikacije, pa se proverava i van nje, nad primerima iz `mcp/test/vectors.json`.
+- **`AgentSync`** preuzima izmene, upisuje one koje prođu proveru i šalje novu kopiju. Radi pri otvaranju aplikacije i tri sekunde posle upisa.
+- **`Meal.uid`** je stalna oznaka obroka. Stari obroci je dobijaju kad se prvi put podele.
+- Oznaka vežbe nosi i samu vežbu, pa se serije ne upišu na pogrešnu kad se trening izmeni.
+- Apple Health je poseban prekidač i počinje isključen. Isključeno „Sme da menja“ proverava telefon, a ne samo računar.
+- Brisanje svih podataka prvo briše kopije sa servera.
+
+Provereno u simulatoru sa pravim kodom servera i alatima iz `mcp`, uz bazu u memoriji: povezivanje, upis, ispravka, brisanje, serije, odbijene neispravne i ponovljene izmene, prekid veze. Nije provereno: skeniranje koda kamerom i brojevi iz Apple Health-a.
+
+### Posle pregleda koda
+
+- Manjak kalorija ne vodi ispod zdrave težine (indeks 18,5), ni kad je cilj niži. Asistent tada dobija upozorenje.
+- Kad se cilj dostigne, manjak prestaje (`Plan.follow`). Vraća se tek dva kilograma iznad cilja.
+- Stari plan se preračuna i posle čitanja težine iz Health-a.
+- Serije sa sata idu za vežbom kad je sopstveni trening u međuvremenu izmenjen.
+- Izmena agenta se skida sa servera tek kad je upis u bazu uspeo.

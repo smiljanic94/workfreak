@@ -101,6 +101,7 @@ struct WeightQuickSheet: View {
         }
         WeightSync.markManual()
         PlanProgress.markStart()
+        Plan.follow()
         Haptics.success()
         dismiss()
     }

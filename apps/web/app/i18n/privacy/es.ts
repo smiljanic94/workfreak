@@ -24,7 +24,7 @@ export const es: Policy = {
   phone: {
     title: "Qué se guarda en tu iPhone",
     text: [
-      "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
+      "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo, el año de nacimiento y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
       "Si lo permites, la app lee de Apple Health los pasos, el gasto, el peso, el sueño, el pulso, la forma física y los entrenos. La app del reloj escribe allí tu entreno. No vendemos estos datos ni los usamos para anuncios.",
       "Leemos tu calendario solo con permiso, para encontrar huecos libres. Apple convierte la voz en texto, así que la grabación puede llegar a sus servidores.",
     ],
@@ -44,6 +44,15 @@ export const es: Policy = {
     text: [
       "Con tu propia clave de Anthropic, los datos van directamente del iPhone a Anthropic, según las condiciones de tu cuenta con ellos. Nuestro servidor no interviene y la clave se queda en el iPhone.",
       "Con un código de invitación, los mensajes pasan por nuestro servidor, que los reenvía y no los guarda. La base de datos contiene el nombre de la invitación, el número de mensajes y tokens por día, y huellas del código y del token en lugar de los originales. La huella del token no permite leer el token, y un código solo sirve una vez. Lo necesitamos para que funcione el asistente y para limitar el uso.",
+    ],
+  },
+  agents: {
+    title: "Agentes en tu ordenador",
+    text: [
+      "Está desactivado hasta que tú conectes un ordenador. Entonces el iPhone envía una copia de tus comidas, entrenos, objetivos y notas de los últimos 90 días, y su zona horaria. Los pasos, el sueño y el peso de Apple Health solo se incluyen si los activas aparte.",
+      "El iPhone cifra la copia, y solo el iPhone y tu ordenador tienen la clave. La copia y lo que registra un agente pasan por nuestro servidor, que no puede leerlos. Ve la dirección IP, la hora y el tamaño de los datos. En la base de datos no consta de quién es la copia.",
+      "Un agente en tu ordenador, como Claude Code, envía lo que lee a la empresa cuyo modelo usa, según las condiciones de tu cuenta con ella.",
+      "Cuando desconectas en Cuenta, borramos la copia de nuestro servidor. También la borramos si el iPhone no se comunica durante 14 días.",
     ],
   },
   keep: {

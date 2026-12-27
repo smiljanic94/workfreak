@@ -35,6 +35,16 @@ The Account screen exports everything to `workfreak.json`, without the API key a
 
 Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on the website.
 
+## Plan and workouts
+
+Calories come from weight, height, sex and age (Mifflin-St Jeor times 1.55), minus what the deadline needs. The formula is in `Plan.compute`. If you change it, raise the version in `Plan.upgrade`, so saved plans are recalculated once.
+
+People can build their own workouts and exercises. `TrainingBook` holds them, and the widget and the watch get a copy. An exercise someone deletes is only hidden, because older sets still need its name.
+
+## Agents
+
+Account, Agents connects the phone to the program in [`mcp`](../../mcp/README.md). [docs/mailbox.md](../../docs/mailbox.md) has the rules. `Mailbox.swift` must stay in step with `mcp/src/crypto.js`. The simulator has no camera, so there the pairing sheet has a text field for the code.
+
 ## Widgets
 
 - Intake: calories and protein left for today, on the Home Screen and the Lock Screen

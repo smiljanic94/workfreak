@@ -83,12 +83,15 @@ extension PlanProgress {
     /// Početak plana. Čuva se odvojeno od težine u profilu, jer se ona menja sa svakim merenjem.
     private enum Key {
         static let day = "plan.begin.day"
-        static let kg = "plan.begin.kg"
+        static let kg = PlanProgress.beganKgKey
         static let target = "plan.begin.target"
         static let weeks = "plan.begin.weeks"
         /// Plan koji je važio pre današnje izmene, istim redom: dan, težina, cilj i rok.
         static let before = "plan.begin.before"
     }
+
+    /// Čita ga i ekran cilja, da se brojevi osveže kad počne nov plan.
+    static let beganKgKey = "plan.begin.kg"
 
     static let keys = [Key.day, Key.kg, Key.target, Key.weeks, Key.before]
 

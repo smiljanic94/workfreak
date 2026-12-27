@@ -308,7 +308,7 @@ export const sr = {
   privacy: {
     policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",
-    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Sa svojim Anthropic ključem idu pravo sa telefona. Odgovara Claude, model kompanije Anthropic. Govor u tekst pretvara Apple.",
+    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Sa svojim Anthropic ključem idu pravo sa telefona. Odgovara Claude, model kompanije Anthropic. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
     stays: {
       title: "Ostaje na telefonu",
       items: [

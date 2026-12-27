@@ -243,7 +243,7 @@ struct TrainingGlance: Codable, Equatable {
     var finished: Int { zip(items, done).reduce(0) { $0 + min($1.0.setCount, $1.1) } }
     /// Prva vežba koja nije gotova; `nil` kad je ceo trening odrađen.
     var next: Int? { zip(items, done).enumerated().first { $0.element.1 < $0.element.0.setCount }?.offset }
-    var typeName: String { (TrainingPlan.types.first { $0.key == type } ?? TrainingPlan.types[0]).name }
+    var typeName: String { TrainingPlan.type(type).name }
 }
 
 // MARK: Slobodan termin

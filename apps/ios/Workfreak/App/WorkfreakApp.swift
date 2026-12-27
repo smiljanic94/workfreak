@@ -35,6 +35,7 @@ struct WorkfreakApp: App {
                 // Podsetnici prate ono što je upisano, pa se otkažu čim im nestane razlog.
                 .background(ReminderSync())
                 .background(WidgetSync())
+                .background(AgentWatcher())
         }
         .modelContainer(container)
         .backgroundTask(.appRefresh(Reminders.checkID)) {

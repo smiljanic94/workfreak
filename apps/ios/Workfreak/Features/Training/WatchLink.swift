@@ -25,6 +25,8 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private var last: TrainingSnapshot?
     /// Ima stanja koje još nije predato za slanje.
     private var unsent = false
+    /// Poslednji sopstveni treninzi i kilaže predati za slanje.
+    private var catalog: TrainingCatalog?
 
     /// `stamp` poslednjeg stanja koje je telefon sam promenio i poslao.
     private var sentStamp: Double {
@@ -76,6 +78,11 @@ final class WatchLink: NSObject, WCSessionDelegate {
             sentStamp = current.stamp
             unsent = true
         }
+        let next = makeCatalog()
+        if next != catalog {
+            catalog = next
+            unsent = true
+        }
         transmit()
     }
 
@@ -91,7 +98,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         guard unsent, let last, WCSession.isSupported() else { return }
         let session = WCSession.default
         guard session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
-        if (try? session.updateApplicationContext(last.dictionary)) != nil {
+        if (try? session.updateApplicationContext(catalog?.adding(to: last.dictionary) ?? last.dictionary)) != nil {
             unsent = false
         }
     }
@@ -107,7 +114,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
     private func current() -> TrainingSnapshot? {
         guard let container else { return nil }
         let key = defaults.string(forKey: "training.type") ?? "donji"
-        let type = TrainingPlan.types.first { $0.key == key } ?? TrainingPlan.types[0]
+        let type = TrainingPlan.type(key)
         let logs = self.logs(type.key, on: Calendar.current.startOfDay(for: Date.now), in: container.mainContext)
         let exercises = type.list.indices.map { slot in
             logs.first { $0.slot == slot }?.exercise ?? type.list[slot]
@@ -116,6 +123,20 @@ final class WatchLink: NSObject, WCSessionDelegate {
             min(logs.first { $0.slot == slot }?.setsDone ?? 0, TrainingPlan.exercise(exercises[slot]).setCount)
         }
         return TrainingSnapshot(day: TrainingSnapshot.today, type: type.key, exercises: exercises, done: done, stamp: Date.now.timeIntervalSince1970, erased: erasedStamp > 0 ? erasedStamp : nil)
+    }
+
+    /// Sopstveni treninzi i kilaža svake vežbe koju sat može da pokaže: današnja, inače od prošlog puta, inače polazna.
+    private func makeCatalog() -> TrainingCatalog? {
+        guard let context = container?.mainContext else { return nil }
+        let today = Calendar.current.startOfDay(for: Date.now)
+        let rows = ((try? context.fetch(FetchDescriptor(predicate: ExerciseLog.today))) ?? []).filter { $0.day == today }
+        let own = TrainingBook.shared.own
+        var loads: [String: Double] = [:]
+        for key in Array(TrainingPlan.pool.keys) + own.exercises.map(\.key) {
+            let done = rows.last { $0.exercise == key && $0.entries.contains { $0 != nil } }?.entries.compactMap { $0 }.last?.kg
+            loads[key] = done ?? Lifts.startKg(TrainingPlan.exercise(key), last: LiftBook.shared.sessions(key, before: today, in: context).last)
+        }
+        return TrainingCatalog(own: own, loads: loads)
     }
 
     private func logs(_ type: String, on day: Date, in context: ModelContext) -> [ExerciseLog] {
@@ -131,17 +152,23 @@ final class WatchLink: NSObject, WCSessionDelegate {
         guard let container, incoming.isToday || (incoming.day < today && incoming.day > oldest),
               incoming.stamp > erasedStamp, incoming.stamp > receivedStamps[key] ?? 0
         else { return }
-        guard let plan = TrainingPlan.types.first(where: { $0.key == incoming.type }),
-              plan.list.count == incoming.exercises.count
-        else { return }
+        let plan = TrainingPlan.types.first { $0.key == incoming.type }
+        // Trening iz plana koji ova verzija ne poznaje.
+        guard plan != nil || incoming.type.hasPrefix("own-") else { return }
         receivedStamps = receivedStamps.filter { (Double($0.key.split(separator: "/")[0]) ?? 0) > oldest }
         receivedStamps[key] = incoming.stamp
 
         let context = container.mainContext
         let day = Date(timeIntervalSince1970: incoming.day)
-        let existing = logs(plan.key, on: day, in: context)
         // Sat je menjao baš ono što mu je telefon poslednje poslao: važi sve sa sata, i vraćena serija.
         let direct = incoming.seen > 0 && incoming.seen >= sentStamp
+        // Sopstveni trening može da promeni redosled i kad broj vežbi ostane isti, pa se po mestu spaja samo isto stanje.
+        guard let plan, plan.list.count == incoming.exercises.count, direct || !plan.key.hasPrefix("own-") else {
+            // Trening je na telefonu izmenjen ili obrisan dok je sat radio stari: serije se čuvaju po vežbi, a ne po mestu.
+            rescue(incoming, day: day, list: plan?.list ?? [], in: context)
+            return
+        }
+        let existing = logs(plan.key, on: day, in: context)
         for slot in incoming.exercises.indices {
             let count = max(0, incoming.done[slot])
             if let log = existing.first(where: { $0.slot == slot }) {
@@ -152,7 +179,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
                         log.write([])
                     }
                     // Sat ne šalje kilažu, pa nove serije ostaju bez nje.
-                    log.setDone(count, fill: nil)
+                    // Broj koji je telefon skratio, jer vežba sada ima manje serija, nije izmena: upisane serije ostaju.
+                    if count != min(log.setsDone, TrainingPlan.exercise(log.exercise).setCount) {
+                        log.setDone(count, fill: nil)
+                    }
                 } else if log.exercise == incoming.exercises[slot] {
                     // Sat je krenuo od starijeg stanja: ostaje veći broj, da se nijedna upisana serija ne izgubi.
                     log.setDone(max(log.setsDone, count), fill: nil)
@@ -175,6 +205,30 @@ final class WatchLink: NSObject, WCSessionDelegate {
             // Spojeno stanje se vraća satu, da obe strane pokazuju isto.
             push(force: true)
         }
+    }
+
+    private func rescue(_ incoming: TrainingSnapshot, day: Date, list: [String], in context: ModelContext) {
+        let existing = logs(incoming.type, on: day, in: context)
+        var taken = Set(existing.map(\.slot))
+        for (index, exercise) in incoming.exercises.enumerated() where incoming.done[index] > 0 {
+            if let log = existing.first(where: { $0.exercise == exercise }) {
+                log.setDone(max(log.setsDone, incoming.done[index]), fill: nil)
+            } else {
+                // Mesto na kom je već druga vežba ostaje njeno.
+                var slot = list.firstIndex(of: exercise)
+                if slot == nil, list.indices.contains(index), TrainingPlan.swaps(TrainingPlan.exercise(list[index])).contains(exercise) { slot = index }
+                if let wanted = slot, taken.contains(wanted) { slot = nil }
+                let place = slot ?? (ExerciseLog.offPlan...).first { !taken.contains($0) }!
+                taken.insert(place)
+                context.insert(ExerciseLog(day: day, type: incoming.type, slot: place, exercise: exercise, setsDone: incoming.done[index]))
+            }
+        }
+        try? context.save()
+        LiftBook.shared.invalidate()
+        guard incoming.isToday else { return }
+        // Stranica Trening prati isti tip koji je izabran na satu, ako on još postoji.
+        if !list.isEmpty { defaults.set(incoming.type, forKey: "training.type") }
+        push(force: true)
     }
 
     /// Veza je proradila ili je aplikacija na satu upravo instalirana: sat treba da dobije poslednje stanje.
@@ -226,6 +280,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
 struct WatchSync: View {
     @Query(filter: ExerciseLog.today) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
+    // Od ovoga zavise polazne kilaže.
+    @AppStorage(WeightSync.weightKey) private var weight = 130.0
+    @AppStorage("profile.sex") private var sex = ""
+    @AppStorage(Lifts.Level.key) private var lifting = ""
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -233,6 +291,7 @@ struct WatchSync: View {
             .accessibilityHidden(true)
             .onAppear { WatchLink.shared.push() }
             .onChange(of: key) { _, _ in WatchLink.shared.push() }
+            .onChange(of: TrainingBook.shared.own) { _, _ in WatchLink.shared.push() }
             .onChange(of: phase) { _, phase in
                 // Povratak u aplikaciju, možda u novom danu.
                 if phase == .active { WatchLink.shared.push() }
@@ -243,8 +302,8 @@ struct WatchSync: View {
     private var key: String {
         let today = Calendar.current.startOfDay(for: Date.now)
         let rows = logs.filter { $0.day == today }
-            .map { "\($0.type)/\($0.slot)/\($0.exercise)/\($0.setsDone)" }
+            .map { "\($0.type)/\($0.slot)/\($0.exercise)/\($0.setsDone)/\($0.detail)" }
             .sorted()
-        return typeKey + "|" + rows.joined(separator: ",")
+        return "\(typeKey)|\(weight)|\(sex)|\(lifting)|" + rows.joined(separator: ",")
     }
 }

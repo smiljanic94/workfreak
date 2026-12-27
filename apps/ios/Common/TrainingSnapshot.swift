@@ -26,8 +26,9 @@ struct TrainingSnapshot: Codable, Equatable {
     /// Nov dan ili nov tip: vežbe iz plana, nijedna serija.
     /// `stamp` je 0 dok korisnik nešto ne uradi, da prazno stanje nikad ne pobedi ono sa telefona.
     static func fresh(type: String) -> TrainingSnapshot {
-        let list = (TrainingPlan.types.first { $0.key == type } ?? TrainingPlan.types[0]).list
-        return TrainingSnapshot(day: today, type: type, exercises: list, done: Array(repeating: 0, count: list.count), stamp: 0)
+        // Obrisan trening se zamenjuje prvim iz plana, pa stanje mora da nosi njegov ključ.
+        let type = TrainingPlan.type(type)
+        return TrainingSnapshot(day: today, type: type.key, exercises: type.list, done: Array(repeating: 0, count: type.list.count), stamp: 0)
     }
 
     var isToday: Bool { abs(day - Self.today) < 1 }

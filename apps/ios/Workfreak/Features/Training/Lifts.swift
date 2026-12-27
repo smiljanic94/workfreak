@@ -37,9 +37,57 @@ enum Lifts {
         return kg * (1 + Double(set.reps) / 30)
     }
 
-    /// Kilaža sa kojom se počinje: ona iz poslednje serije prošlog puta, a prvi put ona iz plana.
+    /// Kilaža sa kojom se počinje: ona iz poslednje serije prošlog puta, a prvi put ona odmerena po korisniku.
     static func startKg(_ item: Exercise, last: LiftSession?) -> Double {
-        last?.sets.last?.kg ?? item.startKg
+        last?.sets.last?.kg ?? firstKg(item, body: Plan.startWeight, sex: Plan.sex, level: level)
+    }
+
+    /// Koliko je korisnik navikao na tegove. Dok ne kaže, računa se kao početnik.
+    enum Level: String, CaseIterable {
+        case new, some, regular
+
+        static let key = "profile.lifting"
+
+        var name: String {
+            switch self {
+            case .new: return L("Početnik")
+            case .some: return L("Ponekad")
+            case .regular: return L("Redovno")
+            }
+        }
+
+        fileprivate var share: Double {
+            switch self {
+            case .new: return 0.5
+            case .some: return 0.75
+            case .regular: return 1
+            }
+        }
+    }
+
+    static var level: Level { UserDefaults.standard.string(forKey: Level.key).flatMap(Level.init) ?? .new }
+
+    /// Kilaže u planu su za muškarca od 130 kg koji redovno trenira. Snaga raste sporije od težine tela, pa ide stepen 2/3.
+    /// Nikad više od plana i nikad manje od prazne šipke, odnosno najlakše bučice.
+    static func firstKg(_ item: Exercise, body: Double, sex: String, level: Level) -> Double {
+        guard item.startKg > 0, !item.isOwn else { return item.startKg }
+        let size = min(1, pow(body / 130, 2.0 / 3))
+        let share = size * (sex == "m" ? 1 : sex == "z" ? 0.6 : 0.8) * level.share
+        // Mali dodatak čuva pun broj od greške zaokruživanja: 100 kg ne sme da postane 97,5.
+        let kg = (item.startKg * share / item.kgStep + 0.001).rounded(.down) * item.kgStep
+        return min(item.startKg, max(item.leastKg, kg))
+    }
+
+    /// Ko je trenirao pre nego što se iskustvo pitalo, vodi se kao da redovno trenira.
+    static func adoptLevel(_ context: ModelContext) {
+        let asked = "profile.lifting.asked"
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: asked) else { return }
+        defaults.set(true, forKey: asked)
+        guard defaults.string(forKey: Level.key) == nil else { return }
+        var any = FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.setsDone > 0 })
+        any.fetchLimit = 1
+        if (try? context.fetchCount(any)) ?? 0 > 0 { defaults.set(Level.regular.rawValue, forKey: Level.key) }
     }
 
     /// Kada dodati: prošli put su sve serije iz plana urađene istom kilažom i do gornje granice ponavljanja.

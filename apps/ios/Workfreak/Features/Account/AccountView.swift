@@ -61,6 +61,7 @@ struct AccountView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     profile
                     assistant
+                    agents
                     memory
                     switches
                     data
@@ -98,7 +99,7 @@ struct AccountView: View {
             } message: {
                 Text(L("Brišu se obroci, treninzi, navike, razgovori, beleške, profil, podešavanja i veza sa asistentom. Ako imaš nalog na našem serveru, briše se i on. Ovo se ne može vratiti. Podaci u Apple Health-u ostaju netaknuti."))
             }
-            .serverProblemAlert($eraseProblem, phoneOnly: L("Obriši samo sa telefona"), retry: erase, onPhoneOnly: erasePhone)
+            .serverProblemAlert($eraseProblem, phoneOnly: L("Obriši samo sa telefona"), note: AgentSync.shared.links.isEmpty ? "" : " " + L("Povezan računar može da čita poslednju kopiju dok se ona ne obriše sa servera, najviše 14 dana."), retry: erase, onPhoneOnly: erasePhone)
         }
         .foregroundStyle(Theme.ink)
         .tint(Theme.ink)
@@ -112,6 +113,7 @@ struct AccountView: View {
         isErasing = true
         Task {
             do {
+                try await AgentSync.shared.disconnectAll()
                 try await FamilyServer.deleteAccount()
                 erasePhone()
             } catch {
@@ -241,6 +243,24 @@ struct AccountView: View {
                 tint: link.tint(idle: Theme.butter),
                 title: L("Asistent"),
                 value: link.summary
+            )
+        }
+        .buttonStyle(.plain)
+        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+    }
+
+    // MARK: Agenti na računaru
+
+    private var agents: some View {
+        let links = AgentSync.shared.links
+        return NavigationLink {
+            editor(L("Agenti")) { AgentsPanel() }
+        } label: {
+            row(
+                symbol: "laptopcomputer",
+                tint: links.contains { $0.lost } ? Theme.butter : links.isEmpty ? Theme.lilac : Theme.sage,
+                title: L("Agenti"),
+                value: links.isEmpty ? L("Claude Code na računaru") : links.map(\.name).joined(separator: ", ")
             )
         }
         .buttonStyle(.plain)
