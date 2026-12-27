@@ -179,7 +179,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
                         log.write([])
                     }
                     // Sat ne šalje kilažu, pa nove serije ostaju bez nje.
-                    log.setDone(count, fill: nil)
+                    // Broj koji je telefon skratio, jer vežba sada ima manje serija, nije izmena: upisane serije ostaju.
+                    if count != min(log.setsDone, TrainingPlan.exercise(log.exercise).setCount) {
+                        log.setDone(count, fill: nil)
+                    }
                 } else if log.exercise == incoming.exercises[slot] {
                     // Sat je krenuo od starijeg stanja: ostaje veći broj, da se nijedna upisana serija ne izgubi.
                     log.setDone(max(log.setsDone, count), fill: nil)

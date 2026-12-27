@@ -121,7 +121,6 @@ struct SharedSnapshot: Codable, Equatable {
         var sleep: Double?
         var weight: Double?
         enum CodingKeys: String, CodingKey { case steps, sleep = "sleep_h", weight = "weight_kg" }
-        var isEmpty: Bool { steps == nil && sleep == nil && weight == nil }
     }
 
     struct Day: Codable, Equatable {

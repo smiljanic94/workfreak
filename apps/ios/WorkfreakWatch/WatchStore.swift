@@ -107,6 +107,19 @@ final class WatchStore: NSObject, WCSessionDelegate {
         sendPast()
     }
 
+    /// Sopstveni trening je obrisan na telefonu: sat prelazi na trening iz plana, a serije koje su već urađene idu telefonu.
+    private func leaveDeleted() {
+        guard snapshot.type.hasPrefix("own-"), !TrainingPlan.types.contains(where: { $0.key == snapshot.type }) else { return }
+        archivePast()
+        if snapshot.isToday, snapshot.changedOnWatch { outbox.append(snapshot) }
+        let next = TrainingSnapshot.fresh(type: snapshot.type)
+        snapshot = shelved.removeValue(forKey: next.type) ?? next
+        picked = nil
+        unsent = false
+        save()
+        sendPast()
+    }
+
     private func archivePast() {
         outbox += ([snapshot] + shelved.values).filter { !$0.isToday && $0.changedOnWatch }
         shelved = shelved.filter { $0.value.isToday }
@@ -182,6 +195,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         Task { @MainActor in
             if let catalog { TrainingBook.shared.adopt(catalog) }
             if let waiting { self.receive(waiting) }
+            self.leaveDeleted()
             // Izmene nastale pre nego što je veza proradila.
             if self.unsent { self.send() }
             self.sendPast()
@@ -195,6 +209,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             // Prvo treninzi, pa stanje koje se na njih poziva.
             if let catalog { TrainingBook.shared.adopt(catalog) }
             self.receive(incoming)
+            self.leaveDeleted()
         }
     }
 }

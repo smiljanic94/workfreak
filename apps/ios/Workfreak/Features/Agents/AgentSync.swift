@@ -311,17 +311,20 @@ final class AgentSync {
         edit(today) { $0.training = Self.today(logs.filter { $0.day == today }, on: today, in: context) }
 
         if link.sharesHealth, let health {
-            for index in (health.history[.steps] ?? []).indices {
-                func value(_ metric: Metric) -> Double? {
-                    health.history[metric].flatMap { $0.indices.contains(index) ? $0[index].value : nil }
+            // Svaka mera za sebe: kad čitanje jedne ne uspe, ostale ipak idu.
+            func add(_ metric: Metric, _ change: (inout SharedSnapshot.Health, Double) -> Void) {
+                for entry in health.history[metric] ?? [] {
+                    guard let value = entry.value else { continue }
+                    edit(entry.date) {
+                        var shared = $0.health ?? .init()
+                        change(&shared, value)
+                        $0.health = shared
+                    }
                 }
-                let shared = SharedSnapshot.Health(
-                    steps: value(.steps).map { Int($0.rounded()) },
-                    sleep: value(.sleep).map { ($0 * 10).rounded() / 10 },
-                    weight: value(.weight).map { ($0 * 10).rounded() / 10 }
-                )
-                if !shared.isEmpty { edit(health.history[.steps]![index].date) { $0.health = shared } }
             }
+            add(.steps) { $0.steps = Int($1.rounded()) }
+            add(.sleep) { $0.sleep = ($1 * 10).rounded() / 10 }
+            add(.weight) { $0.weight = ($1 * 10).rounded() / 10 }
         }
 
         return SharedSnapshot(

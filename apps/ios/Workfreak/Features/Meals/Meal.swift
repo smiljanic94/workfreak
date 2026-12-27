@@ -103,14 +103,17 @@ enum Plan {
         let plan = numbers
         UserDefaults.standard.set(plan.kcal, forKey: "plan.kcal")
         UserDefaults.standard.set(plan.protein, forKey: "plan.protein")
-        UserDefaults.standard.set(startWeight <= targetWeight, forKey: reachedKey)
+        UserDefaults.standard.set(startWeight <= deficitEnd, forKey: reachedKey)
     }
 
     static let reachedKey = "plan.reached"
 
+    /// Težina na kojoj manjak prestaje: cilj, ili najmanja zdrava težina ako je cilj ispod nje.
+    private static var deficitEnd: Double { max(targetWeight, healthyKg(height: height)) }
+
     /// Novo merenje ne menja kalorije, osim kad se cilj dostigne: tada manjak prestaje. Vraća se tek dva kilograma iznad cilja, da ga voda ne pali i gasi.
     static func follow() {
-        let over = startWeight - targetWeight
+        let over = startWeight - deficitEnd
         guard UserDefaults.standard.bool(forKey: reachedKey) ? over > 2 : over <= 0 else { return }
         refresh()
     }

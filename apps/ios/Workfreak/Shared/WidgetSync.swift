@@ -19,6 +19,8 @@ struct WidgetSync: View {
             .accessibilityHidden(true)
             .onChange(of: day, initial: true) { _, day in send(day) }
             .onChange(of: training, initial: true) { _, training in send(training) }
+            // Naziv i broj serija sopstvene vežbe vidžet čita iz spiska treninga, a ne iz stanja.
+            .onChange(of: TrainingBook.shared.own) { _, _ in WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.training) }
             // Vidžetu ide i naziv navike, a on se menja sa jezikom.
             .onChange(of: AppLanguage.shared.current, initial: true) { _, _ in HabitStore.shared.sync() }
             // Povratak u aplikaciju, možda u novom danu ili posle odgovora na vidžetu.

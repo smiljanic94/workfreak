@@ -107,8 +107,9 @@ struct ContentView: View {
         Plan.upgrade(done: true)
         // Ko je plan postavio pre nego što se početak čuvao, kreće od danas.
         if PlanProgress.began == nil { PlanProgress.markStart() }
-        await AgentSync.shared.sync()
         await calendar.load(askIfNeeded: false)
+        // Poslednje, jer na slaboj vezi može da potraje.
+        await AgentSync.shared.sync()
     }
 
     var body: some View {
