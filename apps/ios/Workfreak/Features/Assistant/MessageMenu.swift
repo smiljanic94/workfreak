@@ -168,7 +168,7 @@ final class MessageMenu: NSObject, UITextViewDelegate, @preconcurrency UIEditMen
             end()
         }
         let share = UIAction(image: Self.icon("square.and.arrow.up", L("Podeli"))) { [self] _ in
-            share()
+            self.share()
         }
         return UIMenu(children: [copy, share])
     }
