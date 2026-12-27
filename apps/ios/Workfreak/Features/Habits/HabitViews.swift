@@ -126,7 +126,7 @@ struct HabitFace: View {
     }
 }
 
-/// Otvorena navika: četiri nedelje, brojevi i odgovor za danas. Lice pločice ostaje levo gore.
+/// Otvorena navika: četiri nedelje, brojevi i odgovor za danas ili za raniji dan izabran na mreži. Lice pločice ostaje levo gore.
 struct HabitCard: View {
     let habit: Habit
     /// Mesto lica pločice u levom uglu.
@@ -134,7 +134,20 @@ struct HabitCard: View {
     var onEdit: () -> Void
     var onClose: () -> Void
 
+    /// Raniji dan izabran na mreži; `nil` je današnji.
+    @State private var picked: Date?
+
     private var store: HabitStore { .shared }
+
+    private var today: Date { Calendar.current.startOfDay(for: .now) }
+    /// Dan na koji se odgovor odnosi.
+    private var day: Date { canPick(picked) ? picked ?? today : today }
+
+    /// Rukom se odgovara do sedam dana unazad, od dana kad je navika dodata. Ono što broji Health se ne menja.
+    private func canPick(_ day: Date?) -> Bool {
+        guard let day, !habit.isAuto else { return false }
+        return day == today || (day >= Calendar.current.startOfDay(for: habit.start) && PastDays.days(to: today).contains(day))
+    }
 
     var body: some View {
         let days = store.fourWeeks()
@@ -157,12 +170,30 @@ struct HabitCard: View {
                         Text(Fmt.dayLetter(days[index]))
                             .font(.system(size: 11, weight: .bold))
                             .foregroundStyle(Theme.muted)
+                            .accessibilityHidden(true)
                     }
                     ForEach(days, id: \.self) { day in
-                        dot(day)
+                        if canPick(day) {
+                            Button {
+                                Haptics.select()
+                                withAnimation(.snappy(duration: 0.2)) { picked = day == today ? nil : day }
+                            } label: {
+                                dot(day)
+                                    .frame(maxWidth: .infinity)
+                                    // Dodir hvata i razmak između redova.
+                                    .contentShape(Rectangle().inset(by: -4))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(day == today ? L("Danas") : PastDays.name(day))
+                            .accessibilityValue(store.mark(habit, on: day).spoken)
+                            .accessibilityAddTraits(day == self.day ? .isSelected : [])
+                        } else {
+                            dot(day)
+                                .accessibilityHidden(true)
+                        }
                     }
                 }
-                .accessibilityElement(children: .ignore)
+                .accessibilityElement(children: .contain)
                 .accessibilityLabel(summary(days))
 
                 DetailStats(items: habit.isKeep ? store.weekStats(habit) : stats(days), boxFill: Theme.ground)
@@ -182,7 +213,7 @@ struct HabitCard: View {
                     } else if habit.isKeep {
                         done
                     } else {
-                        today
+                        answers
                     }
                 }
                 .frame(minHeight: 48)
@@ -196,7 +227,7 @@ struct HabitCard: View {
     }
 
     private func dot(_ day: Date) -> some View {
-        let isToday = Calendar.current.isDateInToday(day)
+        let chosen = day == self.day
         let mark = store.mark(habit, on: day)
         return Circle()
             .fill(mark.color)
@@ -207,20 +238,20 @@ struct HabitCard: View {
                 }
             }
             .overlay {
-                if isToday {
+                if chosen {
                     Circle().strokeBorder(Theme.accent, lineWidth: 2).frame(width: 24, height: 24)
                 }
             }
             .frame(height: 24)
     }
 
-    /// Jedno dugme: danas urađeno. Isti dodir ga i vraća.
+    /// Jedno dugme: urađeno tog dana. Isti dodir ga i vraća.
     private var done: some View {
-        let on = store.answer(habit.id) == true
+        let on = store.answer(habit.id, on: day) == true
         return Button {
             if on { Haptics.select() } else { Haptics.success() }
             withAnimation(.snappy(duration: 0.2)) {
-                store.setAnswer(habit.id, on ? nil : true)
+                store.setAnswer(habit.id, on ? nil : true, on: day)
             }
         } label: {
             Image(systemName: "checkmark")
@@ -236,16 +267,17 @@ struct HabitCard: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("Danas urađeno"))
+        .accessibilityLabel(day == today ? L("Danas urađeno") : L("Urađeno: \(PastDays.name(day))"))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
-    /// Odgovor za danas: levo nije, desno desilo se. Isti dodir ga i vraća.
-    private var today: some View {
-        let answer = store.answer(habit.id)
+    /// Odgovor za izabrani dan: levo nije, desno desilo se. Isti dodir ga i vraća.
+    private var answers: some View {
+        let answer = store.answer(habit.id, on: day)
+        let name = PastDays.name(day)
         return HStack(spacing: 2) {
-            choice(false, on: answer == false, label: L("Danas nije"))
-            choice(true, on: answer == true, label: L("Danas jeste"))
+            choice(false, on: answer == false, label: day == today ? L("Danas nije") : L("Nije: \(name)"))
+            choice(true, on: answer == true, label: day == today ? L("Danas jeste") : L("Jeste: \(name)"))
         }
         .padding(2)
         .background(Capsule().fill(Theme.ground))
@@ -255,7 +287,7 @@ struct HabitCard: View {
         Button {
             Haptics.select()
             withAnimation(.snappy(duration: 0.2)) {
-                store.setAnswer(habit.id, on ? nil : value)
+                store.setAnswer(habit.id, on ? nil : value, on: day)
             }
         } label: {
             ZStack {
@@ -281,6 +313,8 @@ struct HabitCard: View {
     }
 
     private var note: String {
+        // Uz odgovor za raniji dan stoji koji je to dan.
+        if day != today { return PastDays.name(day) }
         if habit.isKeep {
             guard store.isKnown(habit) else { return L("Još nema podataka.") }
             switch store.weekState(habit) {

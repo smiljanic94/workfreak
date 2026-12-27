@@ -39,6 +39,12 @@ final class ExerciseLog {
         return #Predicate { $0.day >= from }
     }
 
+    /// Zapisi svih dana koji mogu da se menjaju rukom, sa istom zalihom kao `today`.
+    static var editable: Predicate<ExerciseLog> {
+        let from = Calendar.current.startOfDay(for: .now).addingTimeInterval(-Double(PastDays.back + 2) * 86400)
+        return #Predicate { $0.day >= from }
+    }
+
     init(day: Date, type: String, slot: Int, exercise: String, setsDone: Int) {
         self.day = day
         self.type = type

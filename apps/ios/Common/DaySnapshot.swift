@@ -25,6 +25,12 @@ enum FoodDay {
         return turned(day)..<turned(next)
     }
 
+    /// Vreme koje se upisuje uz obrok za taj dan: sada ako dan još traje. Za raniji se vreme ne zna, pa stoji podne.
+    static func moment(on day: Date, now: Date = .now) -> Date {
+        guard day != start(of: now) else { return now }
+        return Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day.addingTimeInterval(12 * 3600)
+    }
+
     /// Kada počinje sledeći dan ishrane.
     static func next(after date: Date) -> Date { range(start(of: date)).upperBound }
 }

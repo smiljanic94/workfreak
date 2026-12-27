@@ -2,16 +2,20 @@ import SwiftData
 import SwiftUI
 
 /// Stranica Trening: izabereš šta radiš danas, vidiš vežbe sa animacijom,
-/// beležiš serije i menjaš vežbu ako je sprava zauzeta.
+/// beležiš serije i menjaš vežbu ako je sprava zauzeta. Isto važi i za sedam ranijih dana.
 struct TrainingView: View {
     /// Brza radnja sa donje trake: upiši sledeću seriju.
     var quick: QuickRequest?
 
     @Environment(\.modelContext) private var context
-    /// Samo današnji zapisi; ranije kilaže čuva `LiftBook`.
-    @Query(filter: ExerciseLog.today, sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
+    /// Zapisi dana koji se menjaju; ranije kilaže čuva `LiftBook`.
+    @Query(filter: ExerciseLog.editable, sort: \ExerciseLog.day, order: .reverse) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
 
+    /// Raniji dan koji se gleda i menja; `nil` je današnji.
+    @State private var pastDay: Date?
+    /// Trening izabran za raniji dan. Današnji izbor pri tome ostaje, jer ga prate sat i vidžet.
+    @State private var pastType: String?
     @State private var open: Int? = 0
     @State private var draft: WorkoutDraft?
     @State private var swapping = false
@@ -24,15 +28,27 @@ struct TrainingView: View {
     @Environment(SwipeLock.self) private var swipeLock
 
     private var type: TrainingType {
-        TrainingPlan.type(typeKey)
+        TrainingPlan.type(isToday ? typeKey : pastType ?? typeKey)
     }
 
     private var today: Date {
         Calendar.current.startOfDay(for: Date.now)
     }
 
+    /// Dan čije se serije vide i menjaju.
+    private var day: Date { PastDays.day(pastDay, today: today) }
+    private var isToday: Bool { day == today }
+
+    /// Trening sa najviše serija tog dana, ako još postoji.
+    private func logged(on day: Date) -> String? {
+        let known = Set(TrainingPlan.types.map(\.key))
+        let sets = logs.filter { $0.day == day && $0.setsDone > 0 && known.contains($0.type) }
+            .reduce(into: [String: Int]()) { $0[$1.type, default: 0] += $1.setsDone }
+        return sets.max { ($0.value, $1.key) < ($1.value, $0.key) }?.key
+    }
+
     private func log(_ slot: Int) -> ExerciseLog? {
-        logs.first { $0.day == today && $0.type == type.key && $0.slot == slot }
+        logs.first { $0.day == day && $0.type == type.key && $0.slot == slot }
     }
 
     /// Vežba iz treninga na tom mestu. Kad se izabere kraći trening, red koji upravo nestaje još pita za mesto kog više nema.
@@ -48,6 +64,12 @@ struct TrainingView: View {
         min(log(slot)?.setsDone ?? 0, exercise(slot).setCount)
     }
 
+    /// Prelazak na drugi dan menja broj serija, ali nije upis.
+    private struct Tally: Equatable {
+        let day: Date
+        let sets: Int
+    }
+
     private struct Draft {
         var kg: Double?
         var reps: Int?
@@ -55,7 +77,7 @@ struct TrainingView: View {
 
     /// Poslednji raniji dan u kom je vežba rađena.
     private func lastSession(_ item: Exercise) -> LiftSession? {
-        LiftBook.shared.sessions(item.key, before: today, in: context).last
+        LiftBook.shared.sessions(item.key, before: day, in: context).last
     }
 
     /// Šta će upisati sledeća serija: ono što je namešteno, inače kao malopre, inače kao prošli put.
@@ -104,9 +126,9 @@ struct TrainingView: View {
         return L("Zahtevnost: \(name) · \(heavySets) od \(totalSets) serija radi ceo sistem")
     }
 
-    /// Kad je ovaj tip poslednji put rađen pre današnjeg dana.
+    /// Kad je ovaj tip poslednji put rađen pre dana koji se gleda.
     private var lastDoneLine: String {
-        guard let earlier = LiftBook.shared.lastDay(of: type.key, before: today, in: context) else { return L("Ovaj trening još nije zabeležen.") }
+        guard let earlier = LiftBook.shared.lastDay(of: type.key, before: day, in: context) else { return L("Ovaj trening još nije zabeležen.") }
         let days = Calendar.current.dateComponents([.day], from: earlier, to: today).day ?? 0
         return days == 1 ? L("Poslednji put: juče.") : L("Poslednji put: pre \(days) dana.")
     }
@@ -115,26 +137,40 @@ struct TrainingView: View {
         ScrollViewReader { scroll in
             page
                 .onChange(of: quick) { _, request in
-                    switch request?.action {
-                    case .trainingSet: quickSet()
-                    case .trainingNext:
-                        // Ista vežba koju vidžet pokazuje, i kad je otvorena neka druga.
-                        guard let slot = firstUnfinished else { return }
-                        show(slot)
-                        withAnimation(.snappy(duration: 0.3)) {
-                            // Uz prvu vežbu ostaje vidljiv i izbor treninga.
-                            if slot == 0 { scroll.scrollTo("vrh", anchor: .top) } else { scroll.scrollTo(slot, anchor: .top) }
-                        }
-                    default: break
+                    guard let action = request?.action else { return }
+                    // Brza radnja sa trake i vidžeta uvek važi za današnji dan.
+                    guard !isToday else { return run(action, scroll) }
+                    pastDay = nil
+                    Task {
+                        // Stranica se prvo vrati na danas i zatvori vežbu ranijeg dana.
+                        try? await Task.sleep(for: .milliseconds(50))
+                        run(action, scroll)
                     }
                 }
+        }
+    }
+
+    private func run(_ action: QuickAction, _ scroll: ScrollViewProxy) {
+        switch action {
+        case .trainingSet: quickSet()
+        case .trainingNext:
+            // Ista vežba koju vidžet pokazuje, i kad je otvorena neka druga.
+            guard let slot = firstUnfinished else { return }
+            show(slot)
+            withAnimation(.snappy(duration: 0.3)) {
+                // Uz prvu vežbu ostaje vidljiv i izbor treninga.
+                if slot == 0 { scroll.scrollTo("vrh", anchor: .top) } else { scroll.scrollTo(slot, anchor: .top) }
+            }
+        default: break
         }
     }
 
     private var page: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                picker.id("vrh")
+                DayStrip(today: today, picked: $pastDay, filled: Set(logs.lazy.filter { $0.setsDone > 0 }.map(\.day)))
+                    .id("vrh")
+                picker
                 VStack(spacing: 0) {
                     ForEach(Array(type.list.indices), id: \.self) { slot in
                         if slot > 0 {
@@ -154,7 +190,19 @@ struct TrainingView: View {
         }
         .scrollIndicators(.hidden)
         .underFloatingHeader()
-        .sensoryFeedback(.impact, trigger: totalDone)
+        .backToToday($pastDay)
+        .onChange(of: day) { _, _ in
+            // Bira se jednom, pri otvaranju dana: brisanje poslednje serije ne sme da prebaci na drugi trening.
+            pastType = isToday ? nil : logged(on: day)
+            open = 0
+            swapping = false
+            graph = false
+            picked = nil
+            drafts = [:]
+            // Promena ranijeg dana menja kilaže od kojih sat kreće.
+            if isToday { WatchLink.shared.push() }
+        }
+        .sensoryFeedback(.impact, trigger: Tally(day: day, sets: totalDone)) { $0.day == $1.day }
         .sheet(item: $draft) { draft in
             WorkoutEditor(draft: draft) { choose($0 ?? TrainingPlan.builtIn[0].key) }
         }
@@ -224,7 +272,7 @@ struct TrainingView: View {
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.darkTile))
                 }
-                .accessibilityLabel(L("Šta radiš danas: \(type.name). Promeni."))
+                .accessibilityLabel(isToday ? L("Šta radiš danas: \(type.name). Promeni.") : L("Trening za \(PastDays.name(day)): \(type.name). Promeni."))
 
                 Spacer(minLength: 8)
 
@@ -269,7 +317,7 @@ struct TrainingView: View {
 
     private func choose(_ key: String) {
         withAnimation(.snappy(duration: 0.25)) {
-            typeKey = key
+            if isToday { typeKey = key } else { pastType = key }
             open = 0
             swapping = false
             graph = false
@@ -388,8 +436,8 @@ struct TrainingView: View {
     }
 
     private func sets(_ slot: Int, item: Exercise, done count: Int) -> some View {
-        let past = LiftBook.shared.sessions(item.key, before: today, in: context)
-        let history = past + Lifts.sessions(item.key, logs: logs).filter { $0.day >= today }
+        let past = LiftBook.shared.sessions(item.key, before: day, in: context)
+        let history = past + Lifts.sessions(item.key, logs: logs).filter { $0.day >= day }
         let last = past.last
         let entries = log(slot)?.entries ?? []
         let chosen = picked.flatMap { $0 < count ? $0 : nil }
@@ -656,19 +704,25 @@ struct TrainingView: View {
         item.loadLabel(Lifts.startKg(item, last: lastSession(item)))
     }
 
+    private func save() {
+        try? context.save()
+        // Raniji dan je već ušao u „prošli put“.
+        LiftBook.shared.changed(on: day)
+    }
+
     private func completeAll(_ slot: Int) {
         let fill = next(slot)
         withAnimation(.snappy(duration: 0.25)) {
             entry(slot).setDone(exercise(slot).setCount, fill: fill)
             picked = nil
         }
-        try? context.save()
+        save()
         Haptics.success()
     }
 
     private func entry(_ slot: Int) -> ExerciseLog {
         if let existing = log(slot) { return existing }
-        let created = ExerciseLog(day: today, type: type.key, slot: slot, exercise: planned(slot), setsDone: 0)
+        let created = ExerciseLog(day: day, type: type.key, slot: slot, exercise: planned(slot), setsDone: 0)
         context.insert(created)
         return created
     }
@@ -692,7 +746,7 @@ struct TrainingView: View {
                 Haptics.select()
             }
         }
-        try? context.save()
+        save()
     }
 
     /// Upisuje serije do dodirnute, sa nameštenom kilažom i ponavljanjima.
@@ -705,7 +759,7 @@ struct TrainingView: View {
             // Kilaža važi i za sledeću seriju, a ponavljanja se vraćaju na plan.
             drafts[item.key] = nil
         }
-        try? context.save()
+        save()
         // Poslednja serija zatvara vežbu.
         if target >= item.setCount {
             Haptics.success()
@@ -723,7 +777,7 @@ struct TrainingView: View {
             guard list.indices.contains(chosen) else { return }
             list[chosen] = changed
             record.write(list)
-            try? context.save()
+            save()
             return
         }
         let key = exercise(slot).key
@@ -743,7 +797,7 @@ struct TrainingView: View {
             graph = false
             picked = nil
         }
-        try? context.save()
+        save()
     }
 }
 

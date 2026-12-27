@@ -41,6 +41,10 @@ Calories come from weight, height, sex and age (Mifflin-St Jeor times 1.55), min
 
 People can build their own workouts and exercises. `TrainingBook` holds them, and the widget and the watch get a copy. An exercise someone deletes is only hidden, because older sets still need its name.
 
+## Past days
+
+Meals, sets and habit answers can be added, changed and removed by hand for today and the seven days before it. `Shared/DayStrip.swift` holds the limit. A page returns to today when you leave it, so a new entry doesn't land on the wrong day. Without the assistant, the Meals page offers only manual entry, because photo estimates need Claude.
+
 ## Agents
 
 Account, Agents connects the phone to the program in [`mcp`](../../mcp/README.md). [docs/mailbox.md](../../docs/mailbox.md) has the rules. `Mailbox.swift` must stay in step with `mcp/src/crypto.js`. The simulator has no camera, so there the pairing sheet has a text field for the code.

@@ -1493,8 +1493,7 @@ enum AssistantActions {
         let today = FoodDay.start(of: now)
         guard let day = AssistantContext.isoDay.date(from: text), day <= today,
               let days = Calendar.current.dateComponents([.day], from: day, to: today).day, days <= 14 else { return nil }
-        // Za raniji dan se vreme ne zna, pa stoji podne.
-        return day == today ? now : Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: day)
+        return FoodDay.moment(on: day, now: now)
     }
 
     private static let wrongDate = "Datum nije dobar: upiši ga kao GGGG-MM-DD, najviše 14 dana unazad i nikad unapred."
