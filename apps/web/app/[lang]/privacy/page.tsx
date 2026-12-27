@@ -13,6 +13,7 @@ const sections = [
   "phone",
   "assistant",
   "ways",
+  "agents",
   "keep",
   "partners",
   "rights",

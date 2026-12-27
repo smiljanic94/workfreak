@@ -310,7 +310,7 @@ export const en: Dict = {
   privacy: {
     policy: "Privacy policy",
     title: "You know what leaves your phone.",
-    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. With your own Anthropic key, they go straight from your phone. The answers come from Claude, a model by Anthropic. Apple turns speech into text.",
+    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. With your own Anthropic key, they go straight from your phone. The answers come from Claude, a model by Anthropic. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
     stays: {
       title: "Stays on your phone",
       items: [

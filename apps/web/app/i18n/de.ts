@@ -321,7 +321,7 @@ export const de: Dict = {
   privacy: {
     policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",
-    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Mit deinem eigenen Anthropic-Schlüssel gehen sie direkt vom iPhone ab. Die Antworten kommen von Claude, einem Modell von Anthropic. Sprache wandelt Apple in Text um.",
+    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Mit deinem eigenen Anthropic-Schlüssel gehen sie direkt vom iPhone ab. Die Antworten kommen von Claude, einem Modell von Anthropic. Sprache wandelt Apple in Text um. Wenn du einen Computer verbindest, bekommt er eine verschlüsselte Kopie, die unser Server nicht lesen kann.",
     stays: {
       title: "Bleibt auf dem iPhone",
       items: [
