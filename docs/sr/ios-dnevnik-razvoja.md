@@ -490,6 +490,19 @@ Provereno u simulatoru: 42 od 42 provere računice (stari zapis navika se čita,
 
 Nije provereno: telefon, pravi podaci iz Health-a, pravi podsetnici, odgovori Claudea, izgled na ostala četiri jezika.
 
+## Korak 37: dan ishrane do 04:00 i kopiranje iz razgovora (27. decembar 2026)
+
+**Dan ishrane.** Nemanja je posle ponoći upisao ručak i večeru, a aplikacija ih je stavila u sutrašnji dan. Dan ishrane sada traje do 04:00 (`FoodDay` u `Common/DaySnapshot.swift`).
+
+- Važi svuda gde se računaju obroci: Danas, Obrok, sedam dana, pregled nedelje, vidžeti i asistent. Obroci od ranije upisani između ponoći i četiri time sami prelaze u dan kome pripadaju.
+- Podsetnik „Danas još ništa nije upisano“ i dalje gleda dan po kalendaru, pa ga noćni upis ne otkazuje.
+- Asistent u podacima dobija datum dana ishrane i obroke prethodnog dana. Alat `upisi_obrok` prima `datum` (do 14 dana unazad), a `izmeni_obrok` njime prebacuje obrok na drugi dan. Kartica za raniji dan nosi oznaku dana i ne piše koliko ostaje za danas.
+- Navike, trening, koraci i razgovor i dalje menjaju dan u ponoć.
+
+**Kopiranje.** Držanje poruke označi ceo tekst na istom mestu, a iznad iskoči meni sa dve ikonice: kopiraj i podeli (`MessageMenu.swift`). Ručice skraćuju izbor. Radi na porukama asistenta i korisnika, na karticama i na ranijem danu; dok se odgovor ispisuje, ne radi. Oblačić sve vreme drži običan tekst, pa se raspored ne menja.
+
+Provereno u simulatoru: 25 provera dana ishrane, upis u 01:29 koji ide u subotu, označavanje, skraćivanje, lepljenje, deljenje i kartica. Probni kod je uklonjen. Nije provereno: Claudeov izbor datuma u pravom razgovoru i telefon.
+
 ## Šta još nije napravljeno
 
 - Aplikacija za Apple Watch je na čekanju (korak 16).

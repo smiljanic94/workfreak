@@ -74,12 +74,21 @@ extension Date {
 }
 
 extension Array where Element == Meal {
-    /// Obroci uneti danas, od prvog ka poslednjem.
-    var eatenToday: [Meal] {
+    /// Obroci uneti danas, od prvog ka poslednjem. Dan traje do 04:00.
+    var eatenToday: [Meal] { eaten(on: FoodDay.start(of: .now)) }
+
+    /// Obroci jednog dana ishrane; `day` je njegova ponoć.
+    func eaten(on day: Date) -> [Meal] {
         // Granice dana se računaju jednom, ne za svaki obrok.
-        let start = Calendar.current.startOfDay(for: .now)
-        let end = Calendar.current.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
-        return filter { $0.date >= start && $0.date < end }.sorted { $0.date < $1.date }
+        let range = FoodDay.range(day)
+        return filter { range.contains($0.date) }.sorted { $0.date < $1.date }
+    }
+
+    /// Obroci koje asistent menja po rednom broju: prvo današnji, pa prethodni dan.
+    var numbered: (today: [Meal], before: [Meal]) {
+        let day = FoodDay.start(of: .now)
+        let before = Calendar.current.date(byAdding: .day, value: -1, to: day) ?? day.addingTimeInterval(-86400)
+        return (eaten(on: day), eaten(on: before))
     }
 
     var totalKcal: Int { reduce(0) { $0 + $1.kcal } }

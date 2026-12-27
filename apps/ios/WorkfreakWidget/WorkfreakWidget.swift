@@ -39,15 +39,15 @@ struct IntakeProvider: TimelineProvider {
         completion(IntakeEntry(date: .now, day: context.isPreview ? Self.sample : current(.now)))
     }
 
-    /// Aplikacija osvežava vidžet kad se unos promeni; sam od sebe se menja samo u ponoć.
+    /// Aplikacija osvežava vidžet kad se unos promeni; sam od sebe se menja samo kad počne nov dan ishrane.
     func getTimeline(in context: Context, completion: @escaping (Timeline<IntakeEntry>) -> Void) {
         WidgetLanguage.follow()
         let now = Date.now
-        let midnight = now.nextMidnight
+        let next = FoodDay.next(after: now)
         completion(Timeline(entries: [
             IntakeEntry(date: now, day: current(now)),
-            IntakeEntry(date: midnight, day: current(midnight)),
-        ], policy: .after(midnight.addingTimeInterval(3600))))
+            IntakeEntry(date: next, day: current(next)),
+        ], policy: .after(next.addingTimeInterval(3600))))
     }
 
     private func current(_ date: Date) -> DaySnapshot {

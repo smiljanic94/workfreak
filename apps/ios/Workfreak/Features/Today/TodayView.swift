@@ -476,10 +476,10 @@ struct TodayView: View {
     /// Sedam dana unosa, od najstarijeg do današnjeg. Dan bez upisanog obroka nema vrednost.
     private var intakeWeek: [DayValue] {
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date.now)
+        let today = FoodDay.start(of: .now)
         return (0..<7).reversed().compactMap { back -> DayValue? in
             guard let day = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
-            let total = meals.filter { calendar.isDate($0.date, inSameDayAs: day) }.totalKcal
+            let total = meals.eaten(on: day).totalKcal
             return DayValue(date: day, value: total > 0 ? Double(total) : nil)
         }
     }
