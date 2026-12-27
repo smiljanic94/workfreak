@@ -112,6 +112,20 @@ struct ContentView: View {
         await AgentSync.shared.sync()
     }
 
+    /// Uvod je odigran: skloni ga i pokaži stranicu ili prvo pokretanje.
+    private func leaveSplash() async {
+        if onboardingDone {
+            withAnimation(.easeOut(duration: SplashView.exit)) { splashDone = true }
+            try? await Task.sleep(for: .seconds(SplashView.exit))
+            splashHidden = true
+        } else {
+            // Prvo pokretanje se podigne preko znaka, pa se znak skloni ispod njega.
+            splashDone = true
+            try? await Task.sleep(for: .milliseconds(700))
+            splashHidden = true
+        }
+    }
+
     var body: some View {
         ZStack {
             Theme.ink.ignoresSafeArea()
@@ -260,8 +274,10 @@ struct ContentView: View {
             }
 
             if !splashHidden {
-                SplashView(named: !onboardingDone, leaving: splashDone && onboardingDone)
-                    .zIndex(10)
+                SplashView(named: !onboardingDone, leaving: splashDone && onboardingDone) {
+                    Task { await leaveSplash() }
+                }
+                .zIndex(10)
             }
         }
         .foregroundStyle(Theme.ink)
@@ -272,19 +288,6 @@ struct ContentView: View {
             assistant.prepare()
             AgentSync.shared.start(container: context.container, health: health)
             await refresh()
-        }
-        .task {
-            try? await Task.sleep(for: SplashView.hold)
-            if onboardingDone {
-                withAnimation(.easeOut(duration: SplashView.exit)) { splashDone = true }
-                try? await Task.sleep(for: .seconds(SplashView.exit))
-                splashHidden = true
-            } else {
-                // Prvo pokretanje se podigne preko znaka, pa se znak skloni ispod njega.
-                splashDone = true
-                try? await Task.sleep(for: .milliseconds(700))
-                splashHidden = true
-            }
         }
         .onOpenURL { url in
             // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.

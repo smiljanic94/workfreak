@@ -19,7 +19,7 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 		<key>UIImageName</key>
-		<string>WorkfreakMark</string>
+		<string>LaunchMark</string>
 		<key>UIImageRespectsSafeAreaInsets</key>
 		<false/>
 	</dict>

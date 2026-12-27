@@ -543,3 +543,13 @@ Provereno u simulatoru sa pravim kodom servera i alatima iz `mcp`, uz bazu u mem
 - Stari plan se preračuna i posle čitanja težine iz Health-a.
 - Serije sa sata idu za vežbom kad je sopstveni trening u međuvremenu izmenjen.
 - Izmena agenta se skida sa servera tek kad je upis u bazu uspeo.
+
+## Korak 40: usponi i padovi u znaku (27. decembar 2026)
+
+- **Uvodni ekran:** svetlost kroz slovo W dvaput brzo padne i sporije se popne, pri dnu tamna, na vrhu svetla. Krug se zatvori tek posle poslednjeg uspona. Prvi put traje 1,5 s, a posle 0,6 s.
+- **Sistemski ekran pokretanja** ima bledo slovo (`LaunchMark`) na istom mestu, pa prelaz nema skok.
+- Vreme uvoda se računa od trenutka kad svetlost krene (`LetterLight.onStart`). Pre toga se stranica otkrivala pre nego što se krug zatvori.
+- **Asistent:** dok razmišlja, kroz malo slovo kruži ista svetlost (`WaitingLetter`), umesto tri tačke.
+- Sličice svetlosti se izračunaju unapred (`LightField`), a vrti ih Core Animation, pa pokret teče i dok se aplikacija podiže.
+- Ikona i znak su ponovo iscrtani iz iste putanje (`Letter.path`), bez nazubljenih ivica.
+- Sa uključenim „Reduce Motion“ slovo samo pobeli, bez kruga, a u razgovoru stoji mirno.

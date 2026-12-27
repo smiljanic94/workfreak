@@ -1,20 +1,26 @@
 import SwiftUI
 
-/// Uvodni ekran: znak na tamnoplavoj, a oko njega svetlost jednom opiše krug.
-/// Znak stoji tačno gde i na sistemskom ekranu pokretanja, pa prelaz sa njega nema skok.
+/// Uvodni ekran: svetlost padne i popne se kroz slovo W dvaput, a tek posle poslednjeg uspona zatvori krug.
+/// Bledo slovo stoji tačno gde i na sistemskom ekranu pokretanja, pa prelaz sa njega nema skok.
 struct SplashView: View {
-    /// Koliko uvodni ekran stoji. Krug se za to vreme zatvori.
-    static let hold: Duration = .milliseconds(500)
     /// Koliko traje otkrivanje stranice ispod.
     static let exit = 0.35
+
+    /// Koliko uvodni ekran stoji od kad svetlost krene. Prvi put ceo pokret, da se vidi i pročita ime, a posle isto to samo brže.
+    private var hold: Double { named ? 1.5 : 0.6 }
 
     /// Ime i slogan se vide samo pri prvom pokretanju: pola sekunde nije dovoljno da se pročitaju svaki put.
     let named: Bool
     /// Uvod se sklanja: krug se raširi i nestane, a stranica se pojavi ispod njega.
     let leaving: Bool
+    /// Krug je zatvoren i uvod može da se skloni.
+    let onPlayed: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
+
+    /// Tačaka po jedinici slova. Slika `LaunchMark` je u istoj razmeri.
+    private static let scale = LightRingView.radius / 480
 
     var body: some View {
         let moving = leaving && !reduceMotion
@@ -22,18 +28,23 @@ struct SplashView: View {
             Theme.ink
                 .opacity(leaving ? 0 : 1)
             if !reduceMotion {
-                LightRing()
-                    .frame(width: 280, height: 280)
+                LightRing(total: hold)
+                    .frame(width: 160, height: 160)
                     .scaleEffect(moving ? 1.35 : 1)
                     .modifier(Fade(out: leaving))
             }
-            Image("WorkfreakMark")
-                .resizable()
-                .frame(width: 96, height: 96)
-                .scaleEffect(moving ? 1.08 : 1)
-                .modifier(Fade(out: leaving))
-                // Slika ima svoj tamni krug; ovako od nje ostaje samo belo slovo, i dok se uvod sklanja.
-                .blendMode(.lighten)
+            ZStack {
+                Image("LaunchMark")
+                LetterLight(motion: .launch(total: hold)) {
+                    Task {
+                        try? await Task.sleep(for: .seconds(hold))
+                        onPlayed()
+                    }
+                }
+                    .frame(width: Letter.bounds.width * Self.scale, height: Letter.bounds.height * Self.scale)
+            }
+            .scaleEffect(moving ? 1.08 : 1)
+            .modifier(Fade(out: leaving))
             if named {
                 VStack(spacing: 6) {
                     Text("Workfreak")
@@ -70,70 +81,59 @@ private struct Fade: ViewModifier {
     }
 }
 
-/// Tanak krug koji svetlost jednom iscrta oko znaka, sa toplim vrhom i repom koji bledi.
+/// Tanak krug koji svetlost iscrta kad izađe iz slova: kreće iznad poslednjeg uspona i ide ulevo preko vrha.
 /// Crta ga sam sistem (Core Animation), pa teče glatko i dok se aplikacija u pozadini još podiže.
 private struct LightRing: UIViewRepresentable {
-    func makeUIView(context: Context) -> LightRingView { LightRingView() }
+    /// Trajanje celog uvoda. Krug uzima poslednju trećinu.
+    let total: Double
+
+    func makeUIView(context: Context) -> LightRingView { LightRingView(total: total) }
     func updateUIView(_ view: LightRingView, context: Context) {}
 }
 
 private final class LightRingView: UIView {
-    private static let radius: CGFloat = 68
-    private static let sweep: CFTimeInterval = 0.46
+    static let radius: CGFloat = 68
+    /// Ugao na kome poslednji uspon izlazi iz slova.
+    private static let start = -58 * CGFloat.pi / 180
 
-    private let glow = CAGradientLayer()
+    private let total: Double
+    private var started = false
     private let track = CAShapeLayer()
     /// Svetlost se okreće sa vrhom, a vidi se samo na delu kruga koji je već iscrtan.
     private let lit = CALayer()
     private let light = CAGradientLayer()
     private let drawn = CAShapeLayer()
-    /// Nosi vrh svetlosti i okreće se oko sredine.
-    private let arm = CALayer()
-    private let head = CALayer()
+    /// Ceo krug, koji se pojavi na kraju i popuni mekani vrh svetlosti.
+    private let whole = CAShapeLayer()
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(total: Double) {
+        self.total = total
+        super.init(frame: .zero)
         isUserInteractionEnabled = false
 
-        let accent = UIColor(Theme.accent)
-        glow.type = .radial
-        // Oreol počinje tek izvan znaka, da slovo ostane na čistoj podlozi.
-        let clear = UIColor(Theme.darkTile).withAlphaComponent(0).cgColor
-        glow.colors = [clear, clear, UIColor(Theme.darkTile).cgColor, clear]
-        glow.locations = [0, 0.34, 0.5, 1]
-        glow.startPoint = CGPoint(x: 0.5, y: 0.5)
-        glow.endPoint = CGPoint(x: 1, y: 1)
-
-        track.fillColor = nil
+        let accent = UIColor(Theme.accent).cgColor
+        let peach = UIColor(Theme.peach)
         track.strokeColor = UIColor.white.withAlphaComponent(0.1).cgColor
-        track.lineWidth = 1
+        track.lineWidth = 1.3
 
+        // Od vrha svetlosti unazad: prvo se pojavi, pa iz breskve pređe u narandžastu.
         light.type = .conic
-        light.colors = [
-            UIColor.white.withAlphaComponent(0).cgColor,
-            UIColor.white.withAlphaComponent(0.6).cgColor,
-            accent.cgColor,
-        ]
-        light.locations = [0, 0.6, 1]
+        light.colors = [peach.withAlphaComponent(0).cgColor, peach.cgColor, accent, accent]
+        light.locations = [0, 0.12, 0.24, 1]
         light.startPoint = CGPoint(x: 0.5, y: 0.5)
-        light.endPoint = CGPoint(x: 0.5, y: 0)
+        light.endPoint = CGPoint(x: 0.5 + 0.5 * cos(Self.start), y: 0.5 + 0.5 * sin(Self.start))
 
-        drawn.fillColor = nil
         drawn.strokeColor = UIColor.white.cgColor
-        drawn.lineWidth = 2.5
+        whole.strokeColor = accent
+        for item in [drawn, whole] { item.lineWidth = 2.8 }
+        for item in [track, drawn, whole] { item.fillColor = nil }
         lit.addSublayer(light)
         lit.mask = drawn
 
-        head.bounds = CGRect(x: 0, y: 0, width: 5, height: 5)
-        head.cornerRadius = 2.5
-        head.backgroundColor = UIColor(Theme.peach).cgColor
-        head.shadowColor = accent.cgColor
-        head.shadowOpacity = 1
-        head.shadowRadius = 7
-        head.shadowOffset = .zero
-        arm.addSublayer(head)
-
-        for item in [glow, track, lit, arm] { layer.addSublayer(item) }
+        for item in [track, lit, whole] { layer.addSublayer(item) }
+        // Dok svetlost ne krene, vidi se samo bledo slovo.
+        for item in [track, whole] { item.opacity = 0 }
+        drawn.strokeEnd = 0
     }
 
     @available(*, unavailable)
@@ -143,54 +143,46 @@ private final class LightRingView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let center = CGPoint(x: bounds.midX, y: bounds.midY)
-        // Od vrha, u smeru kazaljke.
-        let circle = UIBezierPath(arcCenter: center, radius: Self.radius, startAngle: -.pi / 2, endAngle: .pi * 1.5, clockwise: true).cgPath
-        for item in [glow, track, lit, light, drawn, arm] { item.frame = bounds }
-        track.path = circle
-        drawn.path = circle
-        head.position = CGPoint(x: center.x, y: center.y - Self.radius)
+        let circle = UIBezierPath(
+            arcCenter: CGPoint(x: bounds.midX, y: bounds.midY), radius: Self.radius,
+            startAngle: Self.start, endAngle: Self.start - 2 * .pi, clockwise: false
+        ).cgPath
+        for item in [track, lit, light, drawn, whole] { item.frame = bounds }
+        for item in [track, drawn, whole] { item.path = circle }
         CATransaction.commit()
     }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        guard window != nil else { return }
-        let curve = CAMediaTimingFunction(controlPoints: 0.45, 0, 0.2, 1)
-        func run(_ target: CALayer, _ path: String, from: Double, to: Double) {
+        guard window != nil, !started else { return }
+        started = true
+        // Zajedno sa svetlošću u slovu, posle prvog prizora.
+        DispatchQueue.main.async { [weak self] in self?.start() }
+    }
+
+    private func start() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        for item in [track, whole] { item.opacity = 1 }
+        drawn.strokeEnd = 1
+        CATransaction.commit()
+        let now = layer.convertTime(CACurrentMediaTime(), from: nil)
+        let sweep = CAMediaTimingFunction(controlPoints: 0.42, 0, 0.35, 1)
+        /// Početak i kraj su udeo celog uvoda.
+        func run(_ target: CALayer, _ path: String, from: Double, to: Double, start: Double, end: Double, curve: CAMediaTimingFunction) {
             let move = CABasicAnimation(keyPath: path)
             move.fromValue = from
             move.toValue = to
-            move.duration = Self.sweep
+            move.beginTime = now + start * total
+            move.duration = (end - start) * total
             move.timingFunction = curve
+            // Do početka stoji prva vrednost.
+            move.fillMode = .backwards
             target.add(move, forKey: path)
         }
-        run(drawn, "strokeEnd", from: 0, to: 1)
-        run(light, "transform.rotation.z", from: 0, to: 2 * .pi)
-        run(arm, "transform.rotation.z", from: 0, to: 2 * .pi)
-        run(glow, "opacity", from: 0, to: 1)
-        run(track, "opacity", from: 0, to: 1)
-    }
-}
-
-/// Tri tačke koje redom zasvetle dok traje učitavanje.
-struct LoadingDots: View {
-    var color = Theme.accent
-    var size: CGFloat = 7
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
-            let time = timeline.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 7) {
-                ForEach(0..<3, id: \.self) { index in
-                    Circle()
-                        .fill(color)
-                        .frame(width: size, height: size)
-                        .opacity(reduceMotion ? 0.7 : 0.3 + 0.7 * max(0, sin(time * 4 - Double(index) * 0.9)))
-                }
-            }
-        }
-        .accessibilityHidden(true)
+        run(track, "opacity", from: 0, to: 1, start: 0, end: 0.2, curve: CAMediaTimingFunction(name: .easeOut))
+        run(drawn, "strokeEnd", from: 0, to: 1, start: 0.65, end: 1, curve: sweep)
+        run(light, "transform.rotation.z", from: 0, to: -2 * .pi, start: 0.65, end: 1, curve: sweep)
+        run(whole, "opacity", from: 0, to: 1, start: 0.88, end: 1, curve: CAMediaTimingFunction(name: .easeInEaseOut))
     }
 }
