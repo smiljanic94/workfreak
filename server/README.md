@@ -17,7 +17,7 @@ At start and every hour the server deletes:
 - unused invites after 30 days, once they have expired
 - mailboxes no phone has used for 14 days
 
-The [privacy policy](https://www.workfreak.me/privacy) promises the first three. Mailboxes have to be added to it before the iPhone app starts using them. Change the constants in `src/db.js` and the policy texts together.
+The [privacy policy](https://www.workfreak.me/privacy) promises all four. Change the constants in `src/db.js` and the policy texts together.
 
 Deleting a person doesn't delete their mailbox, because the database doesn't know whose it is. The phone deletes its own with `DELETE /v1/mailbox`.
 
