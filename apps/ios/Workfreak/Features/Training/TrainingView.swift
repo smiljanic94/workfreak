@@ -90,13 +90,7 @@ struct TrainingView: View {
         let item = exercise(slot)
         let draft = drafts[item.key]
         let last = lastSession(item)
-        let count = done(slot)
-        let kg = draft?.kg ?? log(slot)?.entries.compactMap { $0 }.last?.kg ?? Lifts.startKg(item, last: last)
-        var reps = item.repRange.lowerBound
-        if let last, last.sets.indices.contains(count), last.sets[count].kg == kg {
-            reps = last.sets[count].reps
-        }
-        return SetEntry(kg: kg, reps: draft?.reps ?? reps)
+        return .next(item, done: Array((log(slot)?.entries ?? []).prefix(item.setCount)), last: last?.sets ?? [], start: Lifts.startKg(item, last: last), kg: draft?.kg, reps: draft?.reps)
     }
 
     private var totalSets: Int {

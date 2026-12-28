@@ -685,3 +685,17 @@ Burek mnogi van Balkana ne prepoznaju, a nije ni zdrav primer.
 - **Početno podešavanje** (`OnboardingView.swift`): primer upisa je sada „Piletina, pirinač i salata · 620 kcal“, isti obrok kao na sajtu.
 - **Uputstvo asistentu** (`AssistantStore.swift`): primer za naziv komada je „Hleb, kriška“.
 - **Ostaje** u spisku reči za prepoznavanje govora (`SpeechRecognizer.swift`), da ga aplikacija razume kad ga neko izgovori.
+
+## Korak 52: sat vodi trening (28. decembar 2026)
+
+Nemanja: „analiziraj kako možemo da unapredimo UX na satu“, pa „unapredi“. Trening snage na satu vodi Workfreak, a šetnju i kondiciju Apple Trening, jer sat može da vodi samo jedan trening.
+
+- **Kilaža po seriji:** sat upisuje kilažu i ponavljanja, i to stiže na telefon. Zapis je zajednički (`SetEntry` u `Common`), a putuje u polju `detail` uz `TrainingSnapshot`. Predlog za sledeću seriju računa ista funkcija na obe strane (`SetEntry.next`); serije od prošlog puta satu šalje `TrainingCatalog.last`.
+- **Izmena:** krunica menja podvučen broj. Dodir na broj ga bira i umesto pulsa pokazuje minus i plus.
+- **Pauza** pokazuje šta sledi, vraća upravo upisanu seriju i produžava se za 30 sekundi. Ruka oseti najavu deset sekundi pre kraja. Vraćena serija ostavlja svoje brojeve nameštene, pa može samo da se ispravi.
+- **Zamena:** dodir na ime vežbe otvara crtež, urađene serije i zamene. Ako ima urađenih serija, zamena prvo pita, jer ih briše, kao i na telefonu. Mesta zamenjena na satu nosi `swapped`, da telefon ne pomeša zamenu sa drugom energijom.
+- **Kraj:** trening se završava tek iz pregleda, koji se posle poslednje serije otvori sam. Odatle se vraća na trening, čuva ili odbacuje bez upisa u Health. Neuspeo upis se vidi na ekranu.
+- **Tri stranice** umesto četiri: upravljanje, serija, spisak.
+- **Spajanje:** ostaje pravilo da se nijedna upisana serija ne izgubi. Novo je da poznata kilaža dopunjava nepoznatu, a kad su na istom mestu rađene dve različite vežbe, ona sa sata ostaje u istoriji (`ExerciseLog.offPlan`). Starija verzija na jednoj strani i dalje radi, bez kilaža.
+
+Provereno u simulatoru: 29 provera na satu (46 mm sa watchOS 27.3 i 40 mm sa 26.4) i 21 na telefonu, sa bazom u memoriji; svi ekrani na obe veličine, sa izmišljenim pulsom. Nije provereno: okretanje krunice (simulator ne prima okretanje), prava razmena između telefona i sata, puls, upis u Health, vibracije i pravi sat.

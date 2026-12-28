@@ -1,12 +1,6 @@
 import Foundation
 import SwiftData
 
-/// Jedna urađena serija: kilaža i ponavljanja. Kod sanki i plenka „ponavljanja“ su metri ili sekunde.
-struct SetEntry: Equatable {
-    var kg: Double
-    var reps: Int
-}
-
 /// Šta je urađeno za jednu vežbu u jednom danu: koja vežba je na tom mestu i koliko serija je gotovo.
 @Model
 final class ExerciseLog {
@@ -19,7 +13,7 @@ final class ExerciseLog {
     /// Ključ vežbe koja se radi na tom mestu; menja se kad se vežba zameni.
     var exercise: String = ""
     var setsDone: Int = 0
-    /// Kilaža i ponavljanja po seriji, zapisano kao „100.0x5;102.5x4“; „-“ je serija za koju se kilaža ne zna.
+    /// Kilaža i ponavljanja po seriji, u zapisu iz `SetEntry.text`.
     /// Broj serija je uvek `setsDone`: višak u ovom zapisu se ne čita, a manjak znači da se kilaža ne zna.
     var detail: String = ""
 
@@ -61,16 +55,13 @@ final class ExerciseLog {
         self.setsDone = setsDone
     }
 
-    /// Urađene serije redom; `nil` je serija bez poznate kilaže (upisana na satu ili pre nego što se kilaža pamtila).
-    var entries: [SetEntry?] {
-        let parsed = detail.split(separator: ";").map(Self.parse)
-        return (0..<max(0, setsDone)).map { $0 < parsed.count ? parsed[$0] : nil }
-    }
+    /// Urađene serije redom; `nil` je serija bez poznate kilaže (upisana na starijoj verziji za sat ili pre nego što se kilaža pamtila).
+    var entries: [SetEntry?] { SetEntry.list(detail, count: setsDone) }
 
     /// Upisuje serije i njihov broj zajedno, da se nikad ne raziđu.
     func write(_ list: [SetEntry?]) {
         setsDone = list.count
-        detail = list.contains { $0 != nil } ? list.map { $0.map { "\($0.kg)x\($0.reps)" } ?? "-" }.joined(separator: ";") : ""
+        detail = SetEntry.text(list)
     }
 
     /// Postavlja broj serija: postojeće ostaju kakve jesu, a nove dobijaju `fill`.
@@ -80,11 +71,5 @@ final class ExerciseLog {
             list.append(fill)
         }
         write(list)
-    }
-
-    private static func parse(_ text: Substring) -> SetEntry? {
-        let parts = text.split(separator: "x")
-        guard parts.count == 2, let kg = Double(parts[0]), let reps = Int(parts[1]) else { return nil }
-        return SetEntry(kg: kg, reps: reps)
     }
 }
