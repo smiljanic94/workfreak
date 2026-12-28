@@ -23,7 +23,7 @@ enum WeightSync {
     /// Ista težina, pročitana iz sačuvanih vrednosti; za mesta koja nisu ekran.
     static func current(health: Double?, measuredAt: Date?) -> Double {
         let defaults = UserDefaults.standard
-        let profile = defaults.object(forKey: weightKey) as? Double ?? 130
+        let profile = defaults.object(forKey: weightKey) as? Double ?? Plan.Defaults.weight
         return current(profile: profile, setAt: defaults.double(forKey: dateKey), health: health, measuredAt: measuredAt)
     }
 

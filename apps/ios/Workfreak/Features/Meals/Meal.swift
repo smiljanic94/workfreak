@@ -33,18 +33,28 @@ final class Meal {
 
 /// Ciljevi i plan. Postavljaju se pri prvom pokretanju; dok ih nema, važe brojevi iz početnog plana.
 enum Plan {
+    /// Brojevi pre nego što korisnik unese svoje. `kcal` i `protein` su ono što `compute` da za ostale.
+    enum Defaults {
+        static let weight = 80.0
+        static let height = 175
+        static let target = 75.0
+        static let weeks = 13
+        static let kcal = 2200
+        static let protein = 130
+    }
+
     private static func stored(_ key: String, fallback: Double) -> Double {
         let value = UserDefaults.standard.double(forKey: key)
         return value > 0 ? value : fallback
     }
 
-    static var kcalGoal: Int { Int(stored("plan.kcal", fallback: 2300)) }
-    static var proteinGoal: Int { Int(stored("plan.protein", fallback: 200)) }
-    static var startWeight: Double { stored("profile.weight", fallback: 130) }
-    static var targetWeight: Double { stored("profile.target", fallback: 115) }
-    static var weeks: Int { Int(stored("profile.weeks", fallback: 13)) }
+    static var kcalGoal: Int { Int(stored("plan.kcal", fallback: Double(Defaults.kcal))) }
+    static var proteinGoal: Int { Int(stored("plan.protein", fallback: Double(Defaults.protein))) }
+    static var startWeight: Double { stored("profile.weight", fallback: Defaults.weight) }
+    static var targetWeight: Double { stored("profile.target", fallback: Defaults.target) }
+    static var weeks: Int { Int(stored("profile.weeks", fallback: Double(Defaults.weeks))) }
 
-    static var height: Int { Int(stored("profile.height", fallback: 178)) }
+    static var height: Int { Int(stored("profile.height", fallback: Double(Defaults.height))) }
     /// „m“, „z“ ili prazno kad korisnik nije rekao.
     static var sex: String { UserDefaults.standard.string(forKey: "profile.sex") ?? "" }
     /// Godine, ako ih je korisnik uneo. Čuva se godina rođenja, da broj ne zastari.
@@ -109,6 +119,15 @@ enum Plan {
         UserDefaults.standard.set(plan.kcal, forKey: "plan.kcal")
         UserDefaults.standard.set(plan.protein, forKey: "plan.protein")
         UserDefaults.standard.set(startWeight <= deficitEnd, forKey: reachedKey)
+    }
+
+    /// Pamti profil i kad je korisnik ostavio ponuđene brojeve, da kasnija promena `Defaults` ne promeni njegov plan.
+    static func keep() {
+        let defaults = UserDefaults.standard
+        defaults.set(startWeight, forKey: WeightSync.weightKey)
+        defaults.set(targetWeight, forKey: "profile.target")
+        defaults.set(weeks, forKey: "profile.weeks")
+        defaults.set(height, forKey: "profile.height")
     }
 
     static let reachedKey = "plan.reached"

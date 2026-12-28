@@ -152,6 +152,7 @@ struct OnboardingView: View {
     private func finish() {
         // Težina iz prvog koraka je korisnikov unos: važi dok Health ne dobije novije merenje.
         WeightSync.markManual()
+        Plan.keep()
         Plan.refresh()
         Haptics.success()
         onDone()

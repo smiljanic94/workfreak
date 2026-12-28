@@ -11,12 +11,12 @@ struct AccountView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
 
-    @AppStorage("profile.weight") private var weight = 130.0
-    @AppStorage("profile.height") private var height = 178
-    @AppStorage("profile.target") private var target = 115.0
-    @AppStorage("profile.weeks") private var weeks = 13
-    @AppStorage("plan.kcal") private var planKcal = 2300
-    @AppStorage("plan.protein") private var planProtein = 200
+    @AppStorage("profile.weight") private var weight = Plan.Defaults.weight
+    @AppStorage("profile.height") private var height = Plan.Defaults.height
+    @AppStorage("profile.target") private var target = Plan.Defaults.target
+    @AppStorage("profile.weeks") private var weeks = Plan.Defaults.weeks
+    @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
+    @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
     @AppStorage("reminders.on") private var remindersOn = false
     @AppStorage("today.showBurn") private var showBurn = true
 

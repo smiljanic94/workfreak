@@ -281,7 +281,7 @@ struct WatchSync: View {
     @Query(filter: ExerciseLog.today) private var logs: [ExerciseLog]
     @AppStorage("training.type") private var typeKey = "donji"
     // Od ovoga zavise polazne kilaže.
-    @AppStorage(WeightSync.weightKey) private var weight = 130.0
+    @AppStorage(WeightSync.weightKey) private var weight = Plan.Defaults.weight
     @AppStorage("profile.sex") private var sex = ""
     @AppStorage(Lifts.Level.key) private var lifting = ""
     @Environment(\.scenePhase) private var phase
