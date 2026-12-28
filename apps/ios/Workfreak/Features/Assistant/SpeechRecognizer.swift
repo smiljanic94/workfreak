@@ -48,11 +48,12 @@ final class SpeechRecognizer {
     /// Samo opšte reči: korisnikove navike, obroci i beleške ovde ne idu.
     private static func vocabulary(_ lang: AppLang) -> [String] {
         let exercises = TrainingPlan.pool.values.map { $0.name.components(separatedBy: ",")[0] }.sorted()
-        return Array((exercises + (lang == .sr ? serbianWords : [])).prefix(100))
+        // Apple prima najviše oko sto; sa svim vežbama je više, pa naše reči idu prve.
+        return Array(((lang == .sr ? serbianWords : []) + exercises).prefix(100))
     }
 
     private static let serbianWords = [
-        "vežba", "nedelja", "sledeća serija", "mrtvo dizanje", "benč", "zgibovi", "teretana", "belančevine", "ugljeni hidrati", "kilaža",
+        "vežba", "nedelja", "sledeća serija", "mrtvo dizanje", "benč", "teretana", "belančevine", "ugljeni hidrati", "kilaža",
         "mleko", "hleb", "kafa", "belo meso", "belanca", "kiselo mleko", "pavlaka", "kajmak", "surutka", "ovsena kaša", "pirinač", "pasulj",
         "prebranac", "sarma", "ćevapi", "pljeskavica", "burek", "ajvar", "šargarepa", "paradajz", "spanać", "supa", "kašika", "šolja", "užina",
         "minimalni dan", "obriši", "upiši", "promeni", "podseti me"

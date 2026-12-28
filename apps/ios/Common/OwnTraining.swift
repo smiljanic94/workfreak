@@ -88,15 +88,56 @@ final class TrainingBook {
 
     private static let key = "training.own"
     private static let loadsKey = "training.loads"
+    private static let energyKey = "training.energy"
 
     private(set) var own: OwnTraining
     /// Samo na satu: kilaže sa kojima korisnik radi, po vežbi. Računa ih telefon.
     private(set) var loads: [String: Double]
+    /// Energija za jedan dan. Sutra se kreće iznova.
+    private(set) var pick: EnergyPick?
+
+    struct EnergyPick: Codable, Equatable {
+        var day: Double
+        var value: DayEnergy
+        /// Izabrao ju je korisnik; inače je izvedena iz sna i sme sama da se promeni.
+        var chosen: Bool
+    }
+
+    /// Koliko korisnik danas može. Dok se ne zna, dan je običan.
+    var energy: DayEnergy {
+        guard let pick, pick.day == TrainingSnapshot.today else { return .normal }
+        return pick.value
+    }
 
     private init() {
         // Vidžet nema svoje, pa čita kopiju iz zajedničke grupe.
         own = Self.stored(Self.key) ?? GlanceStore.read(OwnTraining.self, Self.key) ?? OwnTraining()
         loads = Self.stored(Self.loadsKey) ?? [:]
+        pick = Self.stored(Self.energyKey)
+    }
+
+    /// Korisnikov izbor, i vraćanje na prethodni.
+    func choose(_ value: DayEnergy) {
+        keep(EnergyPick(day: TrainingSnapshot.today, value: value, chosen: true))
+    }
+
+    /// Loš san ili loš dan unapred bira lakši trening. Korisnikov izbor za danas se ne dira.
+    func suggest(tired: Bool) {
+        let today = TrainingSnapshot.today
+        if let pick, pick.day == today, pick.chosen { return }
+        let value: DayEnergy = tired ? .low : .normal
+        guard value != energy else { return }
+        keep(EnergyPick(day: today, value: value, chosen: false))
+    }
+
+    func keep(_ next: EnergyPick?) {
+        guard next != pick else { return }
+        pick = next
+        if let next {
+            UserDefaults.standard.set(try? JSONEncoder().encode(next), forKey: Self.energyKey)
+        } else {
+            UserDefaults.standard.removeObject(forKey: Self.energyKey)
+        }
     }
 
     private static func stored<T: Decodable>(_ key: String) -> T? {
@@ -113,6 +154,7 @@ final class TrainingBook {
         own = OwnTraining()
         UserDefaults.standard.removeObject(forKey: Self.key)
         GlanceStore.save(OwnTraining?.none, Self.key)
+        keep(nil)
     }
 
     /// Vidžet živi i između dva osvežavanja, pa pre crtanja čita ponovo.
@@ -124,6 +166,7 @@ final class TrainingBook {
     /// Na satu: preuzima ono što je poslao telefon.
     func adopt(_ catalog: TrainingCatalog) {
         if catalog.own != own { save(catalog.own) }
+        if let pick = catalog.energy { keep(pick) }
         guard catalog.loads != loads else { return }
         loads = catalog.loads
         UserDefaults.standard.set(try? JSONEncoder().encode(loads), forKey: Self.loadsKey)
@@ -139,12 +182,15 @@ final class TrainingBook {
 struct TrainingCatalog: Codable, Equatable {
     var own: OwnTraining
     var loads: [String: Double]
+    /// Po njoj sat bira iste vežbe kad se tip promeni na njemu.
+    var energy: TrainingBook.EnergyPick?
 
     private static let key = "catalog"
 
-    init(own: OwnTraining, loads: [String: Double]) {
+    init(own: OwnTraining, loads: [String: Double], energy: TrainingBook.EnergyPick?) {
         self.own = own
         self.loads = loads
+        self.energy = energy
     }
 
     /// `nil` kad ga je poslala starija verzija, koja za njega ne zna.

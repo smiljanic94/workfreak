@@ -45,6 +45,14 @@ final class ExerciseLog {
         return #Predicate { $0.day >= from }
     }
 
+    /// Nova energija nudi nove vežbe: zapis bez ijedne serije bi zadržao staru, pa se sklanja. Urađeno ostaje.
+    static func clearEmpty(in context: ModelContext) {
+        let day = Calendar.current.startOfDay(for: .now)
+        let rows = (try? context.fetch(FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.day == day && $0.setsDone == 0 }))) ?? []
+        rows.filter { !$0.type.hasPrefix("own-") }.forEach(context.delete)
+        try? context.save()
+    }
+
     init(day: Date, type: String, slot: Int, exercise: String, setsDone: Int) {
         self.day = day
         self.type = type

@@ -35,6 +35,7 @@ struct AssistantView: View {
     @Environment(SwipeLock.self) private var swipeLock
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
+    @State private var follow = ScrollFollow()
 
     /// Izgovoreno, još neposlato. Vidi se gore u razgovoru kao poruka u nastajanju.
     private var spoken: String {
@@ -131,58 +132,10 @@ struct AssistantView: View {
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
-                    if !store.earlier.isEmpty {
-                        // Raniji dan: vidi se, ali je samo zapis.
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(store.earlierLabel)
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Theme.suggestionMuted)
-                                .frame(maxWidth: .infinity)
-                                .opacity(0.45)
-                            ForEach(store.earlier) { item in
-                                bubble(item)
-                                    .opacity(held == item.id || copied == item.id ? 1 : 0.45)
-                            }
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityLabel(L("\(store.earlierLabel), samo za čitanje"))
+                messages
+                    .onGeometryChange(for: ScrollSpot.self) { ScrollSpot($0) } action: { spot in
+                        if follow.moved(to: spot), staysAtEnd { toEnd(proxy) }
                     }
-                    if !store.earlier.isEmpty || !store.items.isEmpty || store.canRestore {
-                        todayDivider
-                    }
-                    if store.items.isEmpty {
-                        intro
-                            .transition(.opacity)
-                    }
-                    ForEach(store.items) { item in
-                        bubble(item)
-                            .transition(.opacity.combined(with: .offset(y: 10)))
-                    }
-                    if store.isBusy {
-                        thinkingBubble
-                            .transition(.opacity.combined(with: .offset(y: 10)))
-                    }
-                    // Poruke iz reda stoje ispod odgovora koji se čeka, pa odgovor stiže na svoje mesto.
-                    ForEach(store.waiting) { message in
-                        waitingBubble(message)
-                            .transition(.opacity)
-                    }
-                    if !spoken.isEmpty {
-                        spokenBubble
-                            .transition(.opacity)
-                    }
-                    Color.clear
-                        .frame(height: 1)
-                        .id("end")
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 14)
-                .padding(.bottom, 8)
-                .animation(.snappy(duration: 0.25), value: store.items.count)
-                .animation(.snappy(duration: 0.25), value: store.waiting.count)
-                .animation(.snappy(duration: 0.25), value: store.isBusy)
-                .animation(.snappy(duration: 0.2), value: spoken.isEmpty)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -196,18 +149,18 @@ struct AssistantView: View {
             .onAppear {
                 proxy.scrollTo("end", anchor: .bottom)
             }
-            .onChange(of: store.waiting.count) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) {
-                    proxy.scrollTo("end", anchor: .bottom)
-                }
+            .onChange(of: store.waiting.count) { _, _ in toEnd(proxy) }
+            .onChange(of: store.items.count) { _, _ in toEnd(proxy) }
+            .onChange(of: store.isBusy) { _, _ in toEnd(proxy) }
+            // Ko krene da kuca ili doda sliku, nastavlja razgovor, pa se vraća na poslednju poruku i sa starijih.
+            .onChange(of: focused) { _, isOn in
+                if isOn { toEnd(proxy) }
             }
-            .onChange(of: store.items.count) { _, _ in
-                withAnimation(.easeOut(duration: 0.25)) {
-                    proxy.scrollTo("end", anchor: .bottom)
-                }
+            .onChange(of: draft) { _, text in
+                if !text.isEmpty, !follow.atEnd { toEnd(proxy) }
             }
-            .onChange(of: store.isBusy) { _, _ in
-                proxy.scrollTo("end", anchor: .bottom)
+            .onChange(of: attachment == nil) { _, isEmpty in
+                if !isEmpty { toEnd(proxy) }
             }
             .onChange(of: store.editingCard) { _, id in
                 // Kartica otvorena za izmenu poraste; razgovor se pomeri samo koliko treba da cela stane.
@@ -217,8 +170,76 @@ struct AssistantView: View {
                 }
             }
             .onChange(of: spoken) { _, _ in
+                follow.atEnd = true
                 proxy.scrollTo("end", anchor: .bottom)
             }
+        }
+    }
+
+    private var messages: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !store.earlier.isEmpty {
+                // Raniji dan: vidi se, ali je samo zapis.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(store.earlierLabel)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(Theme.suggestionMuted)
+                        .frame(maxWidth: .infinity)
+                        .opacity(0.45)
+                    ForEach(store.earlier) { item in
+                        bubble(item)
+                            .opacity(held == item.id || copied == item.id ? 1 : 0.45)
+                    }
+                }
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(L("\(store.earlierLabel), samo za čitanje"))
+            }
+            if !store.earlier.isEmpty || !store.items.isEmpty || store.canRestore {
+                todayDivider
+            }
+            if store.items.isEmpty {
+                intro
+                    .transition(.opacity)
+            }
+            ForEach(store.items) { item in
+                bubble(item)
+                    .transition(.opacity.combined(with: .offset(y: 10)))
+            }
+            if store.isBusy {
+                thinkingBubble
+                    .transition(.opacity.combined(with: .offset(y: 10)))
+            }
+            // Poruke iz reda stoje ispod odgovora koji se čeka, pa odgovor stiže na svoje mesto.
+            ForEach(store.waiting) { message in
+                waitingBubble(message)
+                    .transition(.opacity)
+            }
+            if !spoken.isEmpty {
+                spokenBubble
+                    .transition(.opacity)
+            }
+            Color.clear
+                .frame(height: 1)
+                .id("end")
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+        .animation(.snappy(duration: 0.25), value: store.items.count)
+        .animation(.snappy(duration: 0.25), value: store.waiting.count)
+        .animation(.snappy(duration: 0.25), value: store.isBusy)
+        .animation(.snappy(duration: 0.2), value: spoken.isEmpty)
+    }
+
+    /// Kad se visina promeni, razgovor ostaje na kraju. Ne pomera se dok je tekst označen ni dok se menja neka ranija kartica.
+    private var staysAtEnd: Bool {
+        held == nil && (store.editingCard == nil || store.editingCard == store.items.last?.id)
+    }
+
+    private func toEnd(_ proxy: ScrollViewProxy) {
+        follow.atEnd = true
+        withAnimation(.easeOut(duration: 0.25)) {
+            proxy.scrollTo("end", anchor: .bottom)
         }
     }
 
@@ -1119,6 +1140,39 @@ private struct MessageHold: ViewModifier {
             .accessibilityAction(named: Text(L("Kopiraj"))) {
                 if !text.isEmpty { onCopy() }
             }
+    }
+}
+
+/// Visina razgovora, visina prostora za njega i koliko je kraj ispod vidljivog dela.
+private struct ScrollSpot: Equatable {
+    let content: CGFloat
+    let viewport: CGFloat
+    let below: CGFloat
+
+    init(_ proxy: GeometryProxy) {
+        let visible = proxy.bounds(of: .scrollView) ?? .zero
+        content = proxy.size.height
+        viewport = visible.height
+        below = proxy.size.height - visible.maxY
+    }
+}
+
+/// Da li razgovor stoji na poslednjoj poruci. Tastatura, slika ili duži odgovor to ne menjaju; menja samo potez nagore, ka starijim porukama.
+private final class ScrollFollow {
+    var atEnd = true
+    private var last: ScrollSpot?
+
+    /// `true` kad se visina promenila, a razgovor treba da ostane na kraju.
+    func moved(to new: ScrollSpot) -> Bool {
+        defer { last = new }
+        guard let old = last else { return false }
+        guard abs(old.content - new.content) < 0.5, abs(old.viewport - new.viewport) < 0.5 else { return atEnd }
+        if new.below < 40 {
+            atEnd = true
+        } else if new.below > old.below {
+            atEnd = false
+        }
+        return false
     }
 }
 

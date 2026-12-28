@@ -49,18 +49,22 @@ struct WidgetSync: View {
         let today = Calendar.current.startOfDay(for: .now)
         let type = TrainingPlan.type(typeKey)
         let mine = logs.filter { $0.day == today && $0.type == type.key }
-        let rows = type.list.indices.map { slot in mine.first { $0.slot == slot } }
-        let items = zip(rows, type.list).map { TrainingPlan.exercise($0?.exercise ?? $1) }
+        // Vidžet ne zna za mesta: dobija vežbe redom kojim se rade.
+        let rows = type.order.map { slot in mine.first { $0.slot == slot } }
+        let items = zip(rows, type.order.map { type.list[$0] }).map { TrainingPlan.exercise($0?.exercise ?? $1) }
         let start = { (item: Exercise) in Lifts.startKg(item, last: LiftBook.shared.sessions(item.key, before: today, in: context).last) }
         let kg = zip(rows, items).map { row, item in row?.entries.compactMap { $0 }.last?.kg ?? start(item) }
+        // Sutra se energija bira iznova, pa kreće običan dan.
+        let next = type.isOwn ? type : TrainingPlan.builtIn(.normal).first { $0.key == type.key } ?? type
+        let plan = next.order.map { next.list[$0] }
         return TrainingGlance(
             day: today.timeIntervalSince1970,
             type: type.key,
             exercises: items.map(\.key),
             done: zip(rows, items).map { min($0?.setsDone ?? 0, $1.setCount) },
             kg: kg,
-            plan: type.list,
-            planKg: type.list.indices.map { items[$0].key == type.list[$0] ? kg[$0] : start(TrainingPlan.exercise(type.list[$0])) }
+            plan: plan,
+            planKg: plan.map { key in items.firstIndex { $0.key == key }.map { kg[$0] } ?? start(TrainingPlan.exercise(key)) }
         )
     }
 

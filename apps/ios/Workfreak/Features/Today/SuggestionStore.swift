@@ -202,7 +202,7 @@ final class SuggestionStore {
         let properties: [String: Any] = [
             "name": ["type": "string", "description": "Sam predlog, do sedam reči. Za obrok: jelo."],
             "meta": ["type": "string", "description": "Brojevi uz predlog, kratko. Za obrok: kalorije i grami proteina."],
-            "why": ["type": "string", "description": "Jedna ili dve kratke rečenice: zašto ovo pomaže da istraje."],
+            "why": ["type": "string", "description": "Jedna ili dve kratke rečenice, ukupno do 20 reči: zašto ovo pomaže da istraje."],
             "tema": ["type": "string", "enum": ["trenutak", "navika"], "description": "navika: predlog je sledeći termin za propuštenu naviku iz beleški. Inače trenutak."],
         ]
         let schema: [String: Any] = ["type": "object", "properties": properties, "required": ["name", "meta", "why", "tema"], "additionalProperties": false]
@@ -243,6 +243,8 @@ final class SuggestionStore {
 
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Prvo činjenica, pa naredba. Bez uskličnika i bez pohvala. \
         Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom.
+
+        \(AssistantWriting.style)
 
         Predlog je savet, ne upis. Koristi samo brojeve iz podataka; ne izmišljaj obrasce iz ranijih dana, jer ih nemaš. \
         Ako se „zašto" ne može osloniti na današnje brojeve, reci opšte pravilo i tako ga nazovi. \(AppLanguage.shared.current.promptRule)

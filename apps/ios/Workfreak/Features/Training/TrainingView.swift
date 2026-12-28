@@ -16,7 +16,8 @@ struct TrainingView: View {
     @State private var pastDay: Date?
     /// Trening izabran za raniji dan. Današnji izbor pri tome ostaje, jer ga prate sat i vidžet.
     @State private var pastType: String?
-    @State private var open: Int? = 0
+    /// Otvorena je prva vežba, a koja je to zavisi od energije.
+    @State private var open: Int? = TrainingPlan.type(UserDefaults.standard.string(forKey: "training.type") ?? "donji").order.first
     @State private var draft: WorkoutDraft?
     @State private var swapping = false
     /// U polju figure se vidi napredak umesto animacije.
@@ -26,9 +27,13 @@ struct TrainingView: View {
     /// Kilaža i ponavljanja koje je korisnik namestio, a još nije upisao seriju. Ključ je vežba.
     @State private var drafts: [String: Draft] = [:]
     @Environment(SwipeLock.self) private var swipeLock
+    @Namespace private var space
 
     private var type: TrainingType {
-        TrainingPlan.type(isToday ? typeKey : pastType ?? typeKey)
+        guard !isToday else { return TrainingPlan.type(typeKey) }
+        // Energija važi samo danas, pa se raniji dan vidi po običnom planu. Upisane vežbe ostaju one koje su rađene.
+        let past = TrainingPlan.type(pastType ?? typeKey)
+        return past.isOwn ? past : TrainingPlan.builtIn(.normal).first { $0.key == past.key } ?? past
     }
 
     private var today: Date {
@@ -159,7 +164,7 @@ struct TrainingView: View {
             show(slot)
             withAnimation(.snappy(duration: 0.3)) {
                 // Uz prvu vežbu ostaje vidljiv i izbor treninga.
-                if slot == 0 { scroll.scrollTo("vrh", anchor: .top) } else { scroll.scrollTo(slot, anchor: .top) }
+                if slot == type.order.first { scroll.scrollTo("vrh", anchor: .top) } else { scroll.scrollTo(slot, anchor: .top) }
             }
         default: break
         }
@@ -172,8 +177,8 @@ struct TrainingView: View {
                     .id("vrh")
                 picker
                 VStack(spacing: 0) {
-                    ForEach(Array(type.list.indices), id: \.self) { slot in
-                        if slot > 0 {
+                    ForEach(type.order, id: \.self) { slot in
+                        if slot != type.order.first {
                             Rectangle()
                                 .fill(Theme.ground)
                                 .frame(height: 1)
@@ -190,11 +195,21 @@ struct TrainingView: View {
         }
         .scrollIndicators(.hidden)
         .underFloatingHeader()
+        // Energiju mogu da promene i asistent i san: otvorena je uvek vežba koja je na redu, a skupljen spisak ostaje skupljen.
+        .onChange(of: TrainingBook.shared.energy) { _, _ in
+            guard isToday, !type.isOwn else { return }
+            withAnimation(.snappy(duration: 0.3)) {
+                if open != nil { open = firstUnfinished }
+                swapping = false
+                graph = false
+                picked = nil
+            }
+        }
         .backToToday($pastDay)
         .onChange(of: day) { _, _ in
             // Bira se jednom, pri otvaranju dana: brisanje poslednje serije ne sme da prebaci na drugi trening.
             pastType = isToday ? nil : logged(on: day)
-            open = 0
+            open = type.order.first
             swapping = false
             graph = false
             picked = nil
@@ -217,7 +232,7 @@ struct TrainingView: View {
         open.flatMap { type.list.indices.contains($0) && isUnfinished($0) ? $0 : nil } ?? firstUnfinished
     }
 
-    private var firstUnfinished: Int? { type.list.indices.first(where: isUnfinished) }
+    private var firstUnfinished: Int? { type.order.first(where: isUnfinished) }
 
     private func isUnfinished(_ slot: Int) -> Bool { done(slot) < exercise(slot).setCount }
 
@@ -290,6 +305,8 @@ struct TrainingView: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L("Urađeno \(totalDone) od \(totalSets) serija"))
             }
+            // Sopstveni trening ima svoje vežbe, pa energija nema šta da menja.
+            if isToday, !type.isOwn { energy }
             HStack(spacing: 8) {
                 DemandBars(level: workoutDemand)
                 Text(demandLine)
@@ -303,6 +320,39 @@ struct TrainingView: View {
                 .foregroundStyle(Theme.muted)
                 .padding(.leading, 4)
         }
+    }
+
+    /// Koliko danas mogu. Menja vežbe i redosled u karticama ispod; urađeno ostaje.
+    private var energy: some View {
+        let current = TrainingBook.shared.energy
+        return HStack(spacing: 4) {
+            ForEach(DayEnergy.allCases, id: \.self) { level in
+                Button {
+                    guard level != current else { return }
+                    Haptics.select()
+                    withAnimation(.snappy(duration: 0.3)) {
+                        TrainingBook.shared.choose(level)
+                        ExerciseLog.clearEmpty(in: context)
+                    }
+                } label: {
+                    Image(systemName: level == .low ? "battery.25percent" : (level == .normal ? "battery.50percent" : "battery.100percent"))
+                        .font(.system(size: 21, weight: .semibold))
+                        .foregroundStyle(level == current ? Theme.ground : Theme.ink)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background {
+                            if level == current {
+                                Capsule().fill(Theme.darkTile).matchedGeometryEffect(id: "energija", in: space)
+                            }
+                        }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Energija danas") + ": " + level.name)
+                .accessibilityAddTraits(level == current ? .isSelected : [])
+            }
+        }
+        .padding(4)
+        .background(Capsule().fill(Theme.card))
     }
 
     private func choices(_ types: [TrainingType]) -> some View {
@@ -322,7 +372,7 @@ struct TrainingView: View {
     private func choose(_ key: String) {
         withAnimation(.snappy(duration: 0.25)) {
             if isToday { typeKey = key } else { pastType = key }
-            open = 0
+            open = type.order.first
             swapping = false
             graph = false
             picked = nil

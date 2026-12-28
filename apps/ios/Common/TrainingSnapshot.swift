@@ -11,6 +11,8 @@ struct TrainingSnapshot: Codable, Equatable {
     var exercises: [String]
     /// Urađene serije na svakom mestu.
     var done: [Int]
+    /// Mesta redom kojim se rade; `nil` ih ostavlja kako jesu.
+    var order: [Int]?
     /// Kada je stanje nastalo.
     var stamp: Double
     /// Na satu: `stamp` poslednjeg stanja preuzetog od telefona, ili 0 ako takvog nema (nov dan, tip izabran na satu).
@@ -28,7 +30,14 @@ struct TrainingSnapshot: Codable, Equatable {
     static func fresh(type: String) -> TrainingSnapshot {
         // Obrisan trening se zamenjuje prvim iz plana, pa stanje mora da nosi njegov ključ.
         let type = TrainingPlan.type(type)
-        return TrainingSnapshot(day: today, type: type.key, exercises: type.list, done: Array(repeating: 0, count: type.list.count), stamp: 0)
+        return TrainingSnapshot(day: today, type: type.key, exercises: type.list, done: Array(repeating: 0, count: type.list.count), stamp: 0, order: type.order)
+    }
+
+    /// Mesta redom kojim se rade. Nepotpun redosled ne sme da sakrije vežbu.
+    var slots: [Int] {
+        let all = Array(exercises.indices)
+        guard let order, order.sorted() == all else { return all }
+        return order
     }
 
     var isToday: Bool { abs(day - Self.today) < 1 }
@@ -39,7 +48,7 @@ struct TrainingSnapshot: Codable, Equatable {
     /// Isto stanje, bez obzira na to kada je nastalo.
     func sameContent(as other: TrainingSnapshot?) -> Bool {
         guard let other else { return false }
-        return day == other.day && type == other.type && exercises == other.exercises && done == other.done
+        return day == other.day && type == other.type && exercises == other.exercises && done == other.done && slots == other.slots
     }
 
     // MARK: Zapis za WatchConnectivity
@@ -47,10 +56,11 @@ struct TrainingSnapshot: Codable, Equatable {
     var dictionary: [String: Any] {
         var values: [String: Any] = ["day": day, "type": type, "exercises": exercises, "done": done, "stamp": stamp, "seen": seen]
         values["erased"] = erased
+        values["order"] = order
         return values
     }
 
-    init(day: Double, type: String, exercises: [String], done: [Int], stamp: Double, seen: Double = 0, erased: Double? = nil) {
+    init(day: Double, type: String, exercises: [String], done: [Int], stamp: Double, seen: Double = 0, erased: Double? = nil, order: [Int]? = nil) {
         self.day = day
         self.type = type
         self.exercises = exercises
@@ -58,6 +68,7 @@ struct TrainingSnapshot: Codable, Equatable {
         self.stamp = stamp
         self.seen = seen
         self.erased = erased
+        self.order = order
     }
 
     init?(dictionary: [String: Any]) {
@@ -68,6 +79,6 @@ struct TrainingSnapshot: Codable, Equatable {
               let stamp = dictionary["stamp"] as? Double,
               exercises.count == done.count
         else { return nil }
-        self.init(day: day, type: type, exercises: exercises, done: done, stamp: stamp, seen: dictionary["seen"] as? Double ?? 0, erased: dictionary["erased"] as? Double)
+        self.init(day: day, type: type, exercises: exercises, done: done, stamp: stamp, seen: dictionary["seen"] as? Double ?? 0, erased: dictionary["erased"] as? Double, order: dictionary["order"] as? [Int])
     }
 }

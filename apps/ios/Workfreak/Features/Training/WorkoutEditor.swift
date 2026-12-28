@@ -20,7 +20,7 @@ struct WorkoutDraft: Identifiable {
 
     /// Sopstveni trening se menja, a od onog iz plana se pravi kopija.
     init(_ type: TrainingType) {
-        self.init(key: type.isOwn ? type.key : OwnTraining.newKey(), name: type.name, list: type.list, isNew: !type.isOwn)
+        self.init(key: type.isOwn ? type.key : OwnTraining.newKey(), name: type.name, list: type.order.map { type.list[$0] }, isNew: !type.isOwn)
     }
 }
 

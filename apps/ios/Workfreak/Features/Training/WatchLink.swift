@@ -122,7 +122,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
         let done = type.list.indices.map { slot in
             min(logs.first { $0.slot == slot }?.setsDone ?? 0, TrainingPlan.exercise(exercises[slot]).setCount)
         }
-        return TrainingSnapshot(day: TrainingSnapshot.today, type: type.key, exercises: exercises, done: done, stamp: Date.now.timeIntervalSince1970, erased: erasedStamp > 0 ? erasedStamp : nil)
+        return TrainingSnapshot(day: TrainingSnapshot.today, type: type.key, exercises: exercises, done: done, stamp: Date.now.timeIntervalSince1970, erased: erasedStamp > 0 ? erasedStamp : nil, order: type.order)
     }
 
     /// Sopstveni treninzi i kilaža svake vežbe koju sat može da pokaže: današnja, inače od prošlog puta, inače polazna.
@@ -136,7 +136,7 @@ final class WatchLink: NSObject, WCSessionDelegate {
             let done = rows.last { $0.exercise == key && $0.entries.contains { $0 != nil } }?.entries.compactMap { $0 }.last?.kg
             loads[key] = done ?? Lifts.startKg(TrainingPlan.exercise(key), last: LiftBook.shared.sessions(key, before: today, in: context).last)
         }
-        return TrainingCatalog(own: own, loads: loads)
+        return TrainingCatalog(own: own, loads: loads, energy: TrainingBook.shared.pick)
     }
 
     private func logs(_ type: String, on day: Date, in context: ModelContext) -> [ExerciseLog] {
@@ -292,6 +292,7 @@ struct WatchSync: View {
             .onAppear { WatchLink.shared.push() }
             .onChange(of: key) { _, _ in WatchLink.shared.push() }
             .onChange(of: TrainingBook.shared.own) { _, _ in WatchLink.shared.push() }
+            .onChange(of: TrainingBook.shared.pick) { _, _ in WatchLink.shared.push() }
             .onChange(of: phase) { _, phase in
                 // Povratak u aplikaciju, možda u novom danu.
                 if phase == .active { WatchLink.shared.push() }

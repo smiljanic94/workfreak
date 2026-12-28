@@ -79,7 +79,9 @@ struct ContentView: View {
     }
 
     /// Koliko stranice viri pri vrhu dok je asistent otvoren. Stranica se ne smanjuje, već se cela pogura nagore.
-    private static let liftedHeight: CGFloat = 170
+    /// Uz tastaturu stranica viri manje, da u razgovoru ostane mesta za poslednje poruke.
+    private var liftedHeight: CGFloat { keyboardUp ? 96 : 170 }
+    @State private var keyboardUp = false
 
     /// Koliko je stranica podignuta: 1 kad je asistent otvoren, između dok je prst vuče nagore.
     private var lift: Double {
@@ -149,10 +151,10 @@ struct ContentView: View {
                         ) {
                             assistantOpen = false
                         }
-                        .padding(.top, Self.liftedHeight)
+                        .padding(.top, liftedHeight)
                         .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                         // Dok se stranica vuče nadole, razgovor bledi pod njom.
-                        .opacity(1 - 0.7 * Double(min(1, closePull / max(1, sheetHeight - Self.liftedHeight))))
+                        .opacity(1 - 0.7 * Double(min(1, closePull / max(1, sheetHeight - liftedHeight))))
                         .transition(.opacity)
                     }
 
@@ -213,12 +215,12 @@ struct ContentView: View {
                                     .accessibilityAddTraits(.isButton)
                             }
                         }
-                        .offset(y: assistantOpen ? -max(0, sheetHeight - Self.liftedHeight) + closePull : -openPull)
+                        .offset(y: assistantOpen ? -max(0, sheetHeight - liftedHeight) + closePull : -openPull)
 
                         BottomBar(page: $page, assistantOpen: assistantOpen, onPull: { distance in
                             // Stranica ide za prstom; puštena prenisko vraća se oprugom.
                             if distance > 0 {
-                                openPull = min(max(0, sheetHeight - Self.liftedHeight), distance)
+                                openPull = min(max(0, sheetHeight - liftedHeight), distance)
                             } else if openPull > 0 {
                                 withAnimation(.spring(duration: 0.4, bounce: 0.12)) { openPull = 0 }
                             }
@@ -267,6 +269,7 @@ struct ContentView: View {
                 .animation(.spring(duration: 0.5, bounce: 0.14), value: assistantOpen)
                 .onChange(of: geo.safeAreaInsets.bottom, initial: true) { _, inset in
                     // Tastatura povećava donju zonu; pamti se samo zona samog telefona.
+                    withAnimation(.spring(duration: 0.4, bounce: 0)) { keyboardUp = assistantOpen && inset > 120 }
                     if inset < 60 {
                         homeInset = inset
                     }
@@ -365,7 +368,7 @@ struct ContentView: View {
         DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .updating($closing) { _, state, _ in state = true }
             .onChanged { value in
-                let travel = max(0, sheetHeight - Self.liftedHeight)
+                let travel = max(0, sheetHeight - liftedHeight)
                 closePull = min(travel, max(0, value.translation.height))
             }
             .onEnded { value in

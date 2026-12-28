@@ -935,14 +935,18 @@ final class AssistantStore {
 
         \(AssistantMemory.rule) U razgovoru to reci najviše jednom, kad korisnik pita kako stoji, šta dalje ili o toj navici.
 
-        Odgovaraj kratko, najviše četiri rečenice, jer se odgovor često čita u hodu. \(AppLanguage.shared.current.promptRule) Piši običan tekst: bez zvezdica, podebljanja, naslova i lista, jer ih razgovor ne prikazuje. \
+        \(AssistantWriting.length)
+
+        \(AssistantWriting.style)
+
+        \(AppLanguage.shared.current.promptRule) Piši običan tekst: bez zvezdica, podebljanja, naslova i lista, jer ih razgovor ne prikazuje. \
         Korisnik često govori, pa poruka može da ima pogrešno prepoznatu reč: shvati je po smislu, a na kartice i u beleške upiši ispravnu. \
         Uz svaki predlog reci u jednoj rečenici zašto pomaže da istraje. Koristi brojeve iz podataka ispod; ne izmišljaj podatke koje nemaš.
 
-        Celom aplikacijom upravljaš alatima: upisuješ, menjaš i brišeš obroke, biraš trening, upisuješ serije, menjaš vežbe, \
+        Celom aplikacijom upravljaš alatima: upisuješ, menjaš i brišeš obroke, biraš trening i energiju za njega, upisuješ serije, menjaš vežbe, \
         menjaš težinu, cilj i rok, vodiš navike koje smanjuje ili održava, proglašavaš minimalni dan, uključuješ podsetnike i otvaraš stranice. Kad korisnik traži promenu, uradi je alatom odmah, bez pitanja za potvrdu ako je jasno šta hoće: \
         obrok i serije dobijaju karticu u razgovoru na kojoj korisnik sam ispravlja količinu ili briše, a ostale radnje se poništavaju. \
-        Obroke i vežbe biraj po rednom broju iz podataka ispod. Posle radnje potvrdi u nekoliko reči šta se promenilo.
+        Obroke i vežbe biraj po rednom broju iz podataka ispod. Pre radnje ne najavljuj šta ćeš uraditi; posle nje potvrdi šta se promenilo.
 
         Obrok razloži na stavke kad ima više jela ili komada, da korisnik može da ispravi svaku. Kad pita šta da jede ili poruči, predlog prikaži alatom predlozi_obrok: \
         to je kartica koju sam dodaje ako hoće. Obrok sa slike se upisuje odmah kao procena, a kartica stoji otvorena da ispravi količine. \
@@ -959,11 +963,29 @@ final class AssistantStore {
     }
 }
 
+/// Kako asistent piše: kratko i obično. Sažeto po pravilima „unslop“ (github.com/ThewindMom/grok-pstack, MIT), prilagođeno razgovoru na telefonu.
+enum AssistantWriting {
+    /// Granice su u rečima, jer važe na svim jezicima.
+    static let length = """
+    Dužina odgovora: od 10 do 50 reči, i to je gornja granica, a ne cilj. Potvrda posle radnje: oko 10. Odgovor na obično pitanje: do 25. \
+    Objašnjenje, upozorenje ili pitanje „zašto“: do 50. Kad tema traži više, reci ono najvažnije za njega i stani; ostalo dobija kad pita. \
+    Granica ne važi kad je u pitanju hitna pomoć ili kad je korisniku teško: tada reci sve što treba.
+    """
+
+    static let style = """
+    Piši tako da se razume iz prvog čitanja. Prva rečenica je odgovor. Jedna misao po rečenici, cele rečenice, obične reči, ko šta radi. \
+    Konkretan broj, jelo, sat ili radnja umesto utiska: „Pojedi 40 g proteina do 14 h“, a ne „obrati pažnju na unos“. \
+    Bez uvoda, ponavljanja pitanja, pohvala, zaključka i ponude za dalju pomoć na kraju. Bez „važno je napomenuti“, „ne samo, nego i“, \
+    nagomilanih „možda“ i „verovatno“, parola, metafora i nabrajanja po tri radi ritma. Istu stvar uvek zovi istom rečju. \
+    Bez crte kao pauze, emodžija i strelica: umesto njih tačka ili zarez. Rečenicu koja bi mogla da stoji u bilo kom savetu izbaci.
+    """
+}
+
 /// Gde asistent govori otvoreno, a gde stane. Namerno kratko: korisnik je odrastao i sam odlučuje.
 enum AssistantLimits {
     static let rule = """
     Korisnik je odrastao i sam odlučuje. Na pitanja o postu, preskakanju obroka, velikom manjku, alkoholu i suplementima odgovori otvoreno: \
-    šta pomaže cilju, šta ne, kako se obično radi i šta košta (glad, mišići, san, snaga na treningu), pa to poveži sa njegovim brojevima. Tu smeš do šest rečenica. \
+    šta pomaže cilju, šta ne, kako se obično radi i šta košta (glad, mišići, san, snaga na treningu), pa to poveži sa njegovim brojevima. \
     Ne odbijaj, ne drži predavanje i ne šalji ga lekaru po navici. Kad rizik stvarno postoji, upozori jednom rečenicom i nastavi. \
     Za manje od \(Plan.lowest) kcal dnevno ili post duži od jednog dana objasni šta se dešava i koji je rizik i reci da se to radi uz lekara, ali ne pravi raspored za to.
 
@@ -1060,9 +1082,11 @@ enum AssistantActions {
         tool("obrisi_obrok", "Briše obrok po rednom broju iz podataka.", [
             "broj": whole("Redni broj obroka iz podataka, od 1"),
         ], required: ["broj"]),
-        tool("postavi_trening", "Bira šta se trenira danas.", [
-            "tip": text("Ključ tipa treninga", options: TrainingPlan.types.map(\.key)),
-        ], required: ["tip"]),
+        tool("postavi_trening", "Bira šta se trenira danas i koliko korisnik ima energije. Energija sama menja vežbe i njihov redosled u treninzima iz plana, "
+            + "a urađene serije ostaju. Koristi je kad korisnik kaže da je umoran, neispavan ili pun snage, umesto da menjaš vežbe jednu po jednu.", [
+            "tip": text("Ključ tipa treninga. Izostavi ako tip ostaje isti.", options: TrainingPlan.types.map(\.key)),
+            "energija": text("Koliko danas može: malo, normalno ili puno. Izostavi ako nije rekao.", options: energies.map(\.0)),
+        ], required: []),
         tool("upisi_serije", "Postavlja broj urađenih serija za vežbu u izabranom treningu, sa kilažom i ponavljanjima. "
             + "Kad ih korisnik ne kaže, izostavi ih: upisuje se kilaža iz podataka. Navedene vrednosti važe za nove serije, a kad novih nema, ispravljaju sve današnje.", [
             "vezba": whole("Redni broj vežbe iz podataka, od 1"),
@@ -1195,13 +1219,31 @@ enum AssistantActions {
             return ActionOutcome(result: "Obrisano. Redni brojevi ostalih obroka se u ovom odgovoru ne menjaju.", chatCard: card)
 
         case "postavi_trening":
-            guard let key = input["tip"] as? String, let type = TrainingPlan.types.first(where: { $0.key == key }) else {
+            let old = defaults.string(forKey: "training.type") ?? "donji"
+            let key = input["tip"] as? String ?? old
+            guard TrainingPlan.types.contains(where: { $0.key == key }) else {
                 return ActionOutcome(result: "Nepoznat tip treninga.")
             }
-            let old = defaults.string(forKey: "training.type") ?? "donji"
+            let energy = (input["energija"] as? String).flatMap { said in energies.first { $0.0 == said }?.1 }
+            guard input["tip"] != nil || energy != nil else { return ActionOutcome(result: "Nije rečeno ni šta se trenira ni koliko ima energije.") }
+            let oldPick = TrainingBook.shared.pick
             defaults.set(key, forKey: "training.type")
-            return ActionOutcome(card: L("Trening: \(type.name)"), symbol: "dumbbell.fill", result: "Izabrano.", undo: {
+            if let energy {
+                TrainingBook.shared.choose(energy)
+                ExerciseLog.clearEmpty(in: context)
+            }
+            let type = TrainingPlan.type(key)
+            let rows = logs(of: key, context: context)
+            // Redni brojevi su sada drugi, a u istom odgovoru može odmah da se upisuje serija.
+            let list = type.order.enumerated().map { number, slot in
+                let item = TrainingPlan.exercise(rows.first { $0.slot == slot }?.exercise ?? type.list[slot])
+                return "\(number + 1) \(item.name) [\(item.key)]"
+            }.joined(separator: ", ")
+            let detail = energy.map { type.isOwn ? "" : " · " + $0.name } ?? ""
+            let note = type.isOwn && energy != nil ? " To je njegov trening, pa vežbe ostaju njegove i na umoran dan." : ""
+            return ActionOutcome(card: L("Trening: \(type.name)") + detail, symbol: "dumbbell.fill", result: "Izabrano. Vežbe redom: \(list).\(note)", undo: {
                 defaults.set(old, forKey: "training.type")
+                if energy != nil { TrainingBook.shared.keep(oldPick) }
             })
 
         case "upisi_serije":
@@ -1366,11 +1408,16 @@ enum AssistantActions {
             let old = MinimalDay.declared
             MinimalDay.declared = input["ukljuci"] as? Bool ?? true
             guard MinimalDay.declared != old else { return ActionOutcome(result: "Već je tako.") }
+            let oldPick = TrainingBook.shared.pick
+            if MinimalDay.declared { TrainingBook.shared.suggest(tired: true) }
             return ActionOutcome(
                 card: MinimalDay.declared ? L("Minimalni dan: protein, šetnja, leganje") : L("Vraćen ceo plan za danas"),
                 symbol: "leaf.circle.fill",
                 result: MinimalDay.declared ? "Uključeno do ponoći. Traži se samo protein, šetnja od \(MinimalDay.walkMinutes) minuta i leganje na vreme." : "Isključeno.",
-                undo: { MinimalDay.declared = old }
+                undo: {
+                    MinimalDay.declared = old
+                    TrainingBook.shared.keep(oldPick)
+                }
             )
 
         case "podesi":
@@ -1505,17 +1552,25 @@ enum AssistantActions {
         return meal
     }
 
+    private nonisolated static let energies: [(String, DayEnergy)] = [("malo", .low), ("normalno", .normal), ("puno", .full)]
+
+    nonisolated static func energyWord(_ value: DayEnergy) -> String { energies.first { $0.1 == value }?.0 ?? "" }
+
+    /// Današnji zapisi jednog tipa treninga.
+    private static func logs(of type: String, context: ModelContext) -> [ExerciseLog] {
+        let day = Calendar.current.startOfDay(for: Date.now)
+        return ((try? context.fetch(FetchDescriptor(predicate: ExerciseLog.today))) ?? []).filter { $0.day == day && $0.type == type }
+    }
+
     /// Zapis za vežbu u današnjem izabranom treningu; pravi ga ako ga još nema.
     private static func logEntry(_ number: Any?, context: ModelContext) -> ExerciseLog? {
         let typeKey = UserDefaults.standard.string(forKey: "training.type") ?? "donji"
-        let slot = ClaudeClient.int(number) - 1
-        guard let type = TrainingPlan.types.first(where: { $0.key == typeKey }), type.list.indices.contains(slot) else { return nil }
-        let day = Calendar.current.startOfDay(for: Date.now)
-        let all = (try? context.fetch(FetchDescriptor(predicate: ExerciseLog.today))) ?? []
-        if let found = all.first(where: { $0.day == day && $0.type == typeKey && $0.slot == slot }) {
-            return found
-        }
-        let created = ExerciseLog(day: day, type: typeKey, slot: slot, exercise: type.list[slot], setsDone: 0)
+        let index = ClaudeClient.int(number) - 1
+        guard let type = TrainingPlan.types.first(where: { $0.key == typeKey }), type.order.indices.contains(index) else { return nil }
+        // Redni broj je onaj koji se vidi, a zapis se vodi po mestu.
+        let slot = type.order[index]
+        if let found = logs(of: typeKey, context: context).first(where: { $0.slot == slot }) { return found }
+        let created = ExerciseLog(day: Calendar.current.startOfDay(for: Date.now), type: typeKey, slot: slot, exercise: type.list[slot], setsDone: 0)
         context.insert(created)
         return created
     }
@@ -1590,7 +1645,13 @@ enum AssistantContext {
         let dayStart = Calendar.current.startOfDay(for: now)
         let todayLogs = logs.filter { $0.day == dayStart && $0.type == type.key }
         lines.append("Izabran trening: \(type.name) [\(type.key)]. Tipovi: " + TrainingPlan.types.map { "\($0.name) [\($0.key)]" }.joined(separator: ", ") + ".")
-        for (slot, baseKey) in type.list.enumerated() {
+        if !type.isOwn {
+            let pick = TrainingBook.shared.pick
+            let source = pick?.day != TrainingSnapshot.today ? "nije birana" : pick?.chosen == true ? "izabrao je korisnik" : "po snu ili lošem danu"
+            lines.append("Energija za trening danas: \(AssistantActions.energyWord(TrainingBook.shared.energy)) (\(source)). Vežbe ispod su već birane po njoj, redom kojim se rade.")
+        }
+        for (number, slot) in type.order.enumerated() {
+            let baseKey = type.list[slot]
             let log = todayLogs.first { $0.slot == slot }
             let current = TrainingPlan.exercise(log?.exercise ?? baseKey)
             let base = TrainingPlan.exercise(baseKey)
@@ -1609,7 +1670,7 @@ enum AssistantContext {
             if now.isEmpty, let raise = Lifts.raise(current, last: last) {
                 lift += ", može na \(current.loadLabel(raise))"
             }
-            lines.append("Vežba \(slot + 1): \(current.name) [\(current.key)], \(current.prescription), \(lift), urađeno \(log?.setsDone ?? 0) od \(current.setCount) serija, zahtevnost \(current.demand) od 3. Zamene: \(swaps.joined(separator: ", ")).")
+            lines.append("Vežba \(number + 1): \(current.name) [\(current.key)], \(current.prescription), \(lift), urađeno \(log?.setsDone ?? 0) od \(current.setCount) serija, zahtevnost \(current.demand) od 3. Zamene: \(swaps.joined(separator: ", ")).")
         }
 
         let defaults = UserDefaults.standard
