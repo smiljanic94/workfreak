@@ -30,7 +30,10 @@ export const fr: Dict = {
   },
   facts: {
     phone: { title: "Pour iPhone", text: "iOS 17 ou version ultérieure" },
-    health: { title: "Apple Health", text: "l'iPhone lit seulement, la montre enregistre les séances" },
+    health: {
+      title: "Apple Health",
+      text: "l'iPhone lit seulement, la montre enregistre les séances",
+    },
     account: {
       title: "Sans compte",
       text: "seul l'assistant demande un code d'invitation",
@@ -368,6 +371,31 @@ export const fr: Dict = {
   end: {
     text: "Inscris-toi pour l'accès anticipé à l'app ou",
     link: "télécharge le code source sur GitHub",
+  },
+  key: {
+    title: "Transfère ta clé API sur ton téléphone",
+    description:
+      "Colle ta clé API Anthropic sur l'ordinateur et scanne-la avec le téléphone sous forme de QR code. La clé ne quitte pas le navigateur.",
+    lead: "Colle la clé ici, puis scanne le code avec l'app Workfreak. Ton navigateur crée le code. Cette page n'envoie la clé à personne et ne l'enregistre pas.",
+    label: "Clé API Anthropic",
+    note: "La clé disparaît quand tu fermes la page.",
+    bad: "Ce n'est pas une clé API Anthropic. Une clé complète commence par sk-ant-.",
+    admin:
+      "C'est une clé d'administration. Elle gère toute une organisation et ne marche pas dans l'app. Crée une clé API ordinaire.",
+    steps: [
+      "Dans l'app, ouvre Compte, puis Assistant.",
+      "Active le consentement et choisis « Clé personnelle ».",
+      "Touche « Scanner depuis l'ordinateur » et vise le code avec l'appareil photo.",
+    ],
+    empty: "Le code apparaît ici quand tu colles la clé.",
+    code: "QR code avec ta clé API",
+    warning:
+      "Toute personne qui scanne ce code a ta clé. Ne le prends pas en photo et ne partage pas ton écran.",
+    clear: "Retirer la clé",
+    missing: "Pas encore de clé ?",
+    create: "Crée-en une dans la Claude Console.",
+    scope:
+      "Sous « Scope », choisis un seul workspace, car une clé pour toute l'organisation ne marche pas dans l'app.",
   },
   footer: {
     terms: "Conditions d'utilisation",

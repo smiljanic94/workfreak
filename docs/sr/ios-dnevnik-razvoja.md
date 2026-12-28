@@ -641,3 +641,14 @@ Nemanja: „kod biranja tipa treninga da odredim i energiju danas, pa da mi na o
 - **Raniji dani** iz koraka 44 idu po običnom planu i nemaju bateriju, jer energija važi samo za danas.
 
 Provereno u simulatoru: 37 od 37 provera (svi spiskovi, alati asistenta na probnoj bazi, poništavanje, zapis za sat), stanje vidžeta i stranica Trening sa promenom energije posle upisane serije. Nije provereno: telefon, sat, izbor po pravom snu, pravi odgovori Claudea.
+
+## Korak 48: API ključ sa računara (28. decembar 2026)
+
+Ključ se pravi na računaru, a kucanje na telefonu je mučno. Strana workfreak.me/key ga pretvara u QR kod, a aplikacija ga skenira.
+
+- **Strana** (`KeyCode.tsx` na sajtu): kod nastaje u pregledaču. Pravila u `next.config.ts` zabranjuju toj strani svako slanje. Ključ nestaje na dugme i pri napuštanju strane.
+- **Aplikacija** (`KeyScanner.swift`): „Skeniraj sa računara“ stoji ispod polja za svoj ključ i traži pristanak, kao i ostalo povezivanje. Skeniran ključ se čuva istim putem kao nalepljen.
+- **Administratorski ključ** se odbija na oba mesta, jer upravlja celom organizacijom, a ne može da zove Claude. Strana kaže i da se izabere jedan workspace, jer ključ za celu organizaciju traži zaglavlje koje aplikacija ne šalje.
+- **Ispravka skenera** (`CodeScanner.swift`): kamera se nije pokretala ni ovde ni pri povezivanju računara. `task` je stajao na praznom `Group`, pa se nije izvršavao. Sada je na `ZStack`.
+
+Provereno: Appleov čitač iz slike strane čita tačan ključ, a pregledač je odbio sva četiri pokušaja slanja. U simulatoru su prošli pristanak, odbijanje administratorskog ključa, čuvanje i brisanje. Nije provereno: prava kamera na telefonu.

@@ -29,7 +29,10 @@ export const es: Dict = {
   },
   facts: {
     phone: { title: "Para iPhone", text: "iOS 17 o posterior" },
-    health: { title: "Apple Health", text: "el iPhone solo lee, el reloj guarda los entrenamientos" },
+    health: {
+      title: "Apple Health",
+      text: "el iPhone solo lee, el reloj guarda los entrenamientos",
+    },
     account: {
       title: "Sin cuenta",
       text: "solo el asistente pide un código de invitación",
@@ -358,6 +361,31 @@ export const es: Dict = {
   end: {
     text: "Apúntate al acceso anticipado a la app o",
     link: "descarga el código fuente en GitHub",
+  },
+  key: {
+    title: "Pasa tu clave API al teléfono",
+    description:
+      "Pega tu clave API de Anthropic en el ordenador y escanéala con el teléfono como código QR. La clave no sale del navegador.",
+    lead: "Pega la clave aquí y escanea el código con la app Workfreak. Tu navegador crea el código. Esta página no envía la clave a nadie ni la guarda.",
+    label: "Clave API de Anthropic",
+    note: "La clave desaparece cuando cierras la página.",
+    bad: "Esto no es una clave API de Anthropic. Una clave completa empieza por sk-ant-.",
+    admin:
+      "Esta es una clave de administrador. Gestiona toda una organización y no funciona en la app. Crea una clave API normal.",
+    steps: [
+      "En la app, abre Cuenta y luego Asistente.",
+      "Activa el consentimiento y elige «Clave propia».",
+      "Toca «Escanear desde el ordenador» y apunta la cámara al código.",
+    ],
+    empty: "El código aparece aquí cuando pegas la clave.",
+    code: "Código QR con tu clave API",
+    warning:
+      "Quien escanee este código tiene tu clave. No le hagas fotos ni compartas la pantalla.",
+    clear: "Quitar la clave",
+    missing: "¿No tienes clave?",
+    create: "Crea una en la Claude Console.",
+    scope:
+      "En «Scope», elige un solo workspace, porque una clave para toda la organización no funciona en la app.",
   },
   footer: {
     terms: "Condiciones de uso",

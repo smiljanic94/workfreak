@@ -29,7 +29,10 @@ export const de: Dict = {
   },
   facts: {
     phone: { title: "Für iPhone", text: "ab iOS 17" },
-    health: { title: "Apple Health", text: "das iPhone liest nur, die Uhr speichert Trainings" },
+    health: {
+      title: "Apple Health",
+      text: "das iPhone liest nur, die Uhr speichert Trainings",
+    },
     account: {
       title: "Ohne Konto",
       text: "nur der Assistent braucht einen Einladungscode",
@@ -367,6 +370,31 @@ export const de: Dict = {
   end: {
     text: "Melde dich für den frühen Zugang zur App an oder",
     link: "hol dir den Source Code auf GitHub",
+  },
+  key: {
+    title: "API-Schlüssel aufs Telefon übertragen",
+    description:
+      "Füge deinen Anthropic-API-Schlüssel am Computer ein und scanne ihn mit dem Telefon als QR-Code. Der Schlüssel verlässt den Browser nicht.",
+    lead: "Füge den Schlüssel hier ein und scanne den Code mit der Workfreak-App. Dein Browser erzeugt den Code. Diese Seite sendet den Schlüssel an niemanden und speichert ihn nicht.",
+    label: "Anthropic-API-Schlüssel",
+    note: "Der Schlüssel verschwindet, wenn du die Seite schließt.",
+    bad: "Das ist kein Anthropic-API-Schlüssel. Ein vollständiger Schlüssel beginnt mit sk-ant-.",
+    admin:
+      "Das ist ein Admin-Schlüssel. Er verwaltet eine ganze Organisation und funktioniert nicht in der App. Erstelle einen normalen API-Schlüssel.",
+    steps: [
+      "Öffne in der App Konto und dann Assistent.",
+      "Schalte die Einwilligung ein und wähle „Eigener Schlüssel“.",
+      "Tippe auf „Vom Computer scannen“ und richte die Kamera auf den Code.",
+    ],
+    empty: "Der Code erscheint hier, sobald du den Schlüssel einfügst.",
+    code: "QR-Code mit deinem API-Schlüssel",
+    warning:
+      "Wer diesen Code scannt, hat deinen Schlüssel. Fotografiere ihn nicht und teile deinen Bildschirm nicht.",
+    clear: "Schlüssel entfernen",
+    missing: "Noch kein Schlüssel?",
+    create: "Erstelle einen in der Claude Console.",
+    scope:
+      "Wähle unter „Scope“ einen einzelnen Workspace, denn ein Schlüssel für die ganze Organisation funktioniert nicht in der App.",
   },
   footer: {
     terms: "Nutzungsbedingungen",

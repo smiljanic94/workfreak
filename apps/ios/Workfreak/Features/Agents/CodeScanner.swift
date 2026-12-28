@@ -11,7 +11,8 @@ struct CodeScanner: View {
     @State private var asked = false
 
     var body: some View {
-        Group {
+        // Ne `Group`: dok je prazan, njegov `task` se ne pokreće, pa kamera nikad ne bi krenula.
+        ZStack {
             if asked, !failed {
                 CodeCamera(isValid: isValid, onCode: onCode) { failed = true }
             }

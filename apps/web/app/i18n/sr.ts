@@ -27,7 +27,10 @@ export const sr = {
   },
   facts: {
     phone: { title: "Za iPhone", text: "iOS 17 i noviji" },
-    health: { title: "Apple Health", text: "telefon samo čita, a sat upisuje trening" },
+    health: {
+      title: "Apple Health",
+      text: "telefon samo čita, a sat upisuje trening",
+    },
     account: { title: "Bez naloga", text: "samo asistent traži pozivni kod" },
     source: { title: "Open source", text: "besplatno za sve" },
     languages: {
@@ -354,6 +357,31 @@ export const sr = {
   end: {
     text: "Prijavi se za rani pristup aplikaciji ili",
     link: "preuzmi source code na GitHub-u",
+  },
+  key: {
+    title: "Prebaci API ključ na telefon",
+    description:
+      "Nalepi svoj Anthropic API ključ na računaru i skeniraj ga telefonom kao QR kod. Ključ ne napušta pregledač.",
+    lead: "Nalepi ključ ovde, pa skeniraj kod aplikacijom Workfreak. Kod nastaje u tvom pregledaču. Ova strana ključ ne šalje nikome i ne pamti ga.",
+    label: "Anthropic API ključ",
+    note: "Ključ nestaje kad zatvoriš stranu.",
+    bad: "Ovo nije Anthropic API ključ. Ceo ključ počinje sa sk-ant-.",
+    admin:
+      "Ovo je administratorski ključ. On upravlja celom organizacijom i ne radi u aplikaciji. Napravi običan API ključ.",
+    steps: [
+      "U aplikaciji otvori Nalog, pa Asistent.",
+      "Uključi pristanak i izaberi „Svoj ključ“.",
+      "Dodirni „Skeniraj sa računara“ i uperi kameru u kod.",
+    ],
+    empty: "Kod se pojavljuje ovde kad nalepiš ključ.",
+    code: "QR kod sa tvojim API ključem",
+    warning:
+      "Ko skenira ovaj kod, ima tvoj ključ. Ne slikaj ga i ne deli ekran.",
+    clear: "Skloni ključ",
+    missing: "Nemaš ključ?",
+    create: "Napravi ga u Claude konzoli.",
+    scope:
+      "Pod „Scope“ izaberi jedan workspace, jer ključ za celu organizaciju ne radi u aplikaciji.",
   },
   footer: {
     terms: "Uslovi korišćenja",

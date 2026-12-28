@@ -18,6 +18,7 @@ export const fr: Policy = {
     text: [
       "Quand tu t'inscris à l'accès anticipé, nous gardons ton e-mail et la date, avec ton consentement. Ils servent uniquement à l'invitation.",
       "Quand tu choisis une langue, le cookie « lang » la retient pendant un an. Le site n'a ni publicité ni suivi des visites.",
+      "La page workfreak.me/key transforme ta clé API en QR code dans ton navigateur. Elle n'envoie la clé ni à nous ni à d'autres et ne l'enregistre pas.",
       "Les sociétés qui hébergent le site et notre serveur traitent ton adresse IP pour pouvoir te répondre. Notre serveur la garde en mémoire 24 heures au plus pour limiter les essais répétés et ne l'écrit pas dans la base de données.",
     ],
   },

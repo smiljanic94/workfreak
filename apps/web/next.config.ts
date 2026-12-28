@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 import { serverUrl } from "./app/components/serverUrl";
+import { langs } from "./app/i18n/langs";
 import { controller } from "./app/legal";
 
 if (process.env.VERCEL_ENV === "production" && !controller) {
@@ -24,6 +25,19 @@ const csp = [
   "frame-ancestors 'none'",
 ].join("; ");
 
+// Na strani /key korisnik lepi API ključ, pa pregledač odatle ne sme da pošalje ništa. U razvoju Next.js mora da se javlja sam sebi.
+const keyCsp = [
+  "default-src 'none'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self'",
+  "font-src 'self'",
+  `connect-src ${dev ? "'self'" : "'none'"}`,
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -41,6 +55,14 @@ const nextConfig: NextConfig = {
         },
       ],
     },
+    // Posle opštih pravila, jer za isto zaglavlje važi poslednje.
+    ...["/key", `/:lang(${langs.join("|")})/key`].map((source) => ({
+      source,
+      headers: [
+        { key: "Content-Security-Policy", value: keyCsp },
+        { key: "Referrer-Policy", value: "no-referrer" },
+      ],
+    })),
   ],
 };
 

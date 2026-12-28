@@ -792,5 +792,7 @@
  "Energija danas": "Energie heute",
  "malo energije": "wenig Energie",
  "normalna energija": "normale Energie",
- "puno energije": "viel Energie"
+ "puno energije": "viel Energie",
+  "Skeniraj sa računara": "Vom Computer scannen",
+  "Na računaru otvori workfreak.me/key, nalepi ključ i skeniraj kod koji se pojavi. Skeniraj samo kod sa svog računara.": "Öffne auf dem Computer workfreak.me/key, füge den Schlüssel ein und scanne den angezeigten Code. Scanne nur einen Code von deinem eigenen Computer."
 }

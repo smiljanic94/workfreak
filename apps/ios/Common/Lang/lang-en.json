@@ -792,5 +792,7 @@
  "Energija danas": "Energy today",
  "malo energije": "low energy",
  "normalna energija": "normal energy",
- "puno energije": "high energy"
+ "puno energije": "high energy",
+  "Skeniraj sa računara": "Scan from computer",
+  "Na računaru otvori workfreak.me/key, nalepi ključ i skeniraj kod koji se pojavi. Skeniraj samo kod sa svog računara.": "On your computer, open workfreak.me/key, paste the key and scan the code it shows. Only scan a code from your own computer."
 }

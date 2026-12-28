@@ -17,6 +17,7 @@ export const sr = {
     text: [
       "Kad se prijaviš za rani pristup, uz tvoj pristanak čuvamo email i datum prijave. Koristimo ih samo za poziv.",
       "Kad izabereš jezik, pamti ga kolačić „lang“, godinu dana. Na sajtu nema reklama ni alata za praćenje poseta.",
+      "Strana workfreak.me/key pretvara tvoj API ključ u QR kod u pregledaču. Ključ ne šalje ni nama ni drugima i ne čuva ga.",
       "Firme na čijim serverima rade sajt i naš server obrađuju IP adresu da bi ti odgovorile. Naš server je drži u memoriji najviše 24 sata da ograniči broj pokušaja prijave i ne upisuje je u bazu.",
     ],
   },
