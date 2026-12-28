@@ -40,8 +40,8 @@ struct MealView: View {
     @Query(MealView.latest) private var meals: [Meal]
 
     // Čitaju se da se stranica osveži kad se plan promeni u Nalogu.
-    @AppStorage("plan.kcal") private var planKcal = 2300
-    @AppStorage("plan.protein") private var planProtein = 200
+    @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
+    @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
 
     // Menja se sa vezom i pristankom, da se slikanje pojavi čim asistent proradi.
     @AppStorage(KeychainStore.changeKey) private var linkVersion = 0

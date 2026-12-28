@@ -31,12 +31,12 @@ func settingsRoundButton(_ symbol: String, label: String, action: @escaping () -
 
 /// O tebi: težina na vagi sa lenjirom, visina, pol i BMI. Svaka promena odmah preračunava plan.
 struct ProfileFields: View {
-    @AppStorage("profile.weight") private var weight = 130.0
-    @AppStorage("profile.height") private var height = 178
+    @AppStorage("profile.weight") private var weight = Plan.Defaults.weight
+    @AppStorage("profile.height") private var height = Plan.Defaults.height
     @AppStorage("profile.sex") private var sex = ""
     @AppStorage("profile.birthYear") private var birthYear = 0
     @AppStorage(Lifts.Level.key) private var lifting = ""
-    @AppStorage("profile.target") private var target = 115.0
+    @AppStorage("profile.target") private var target = Plan.Defaults.target
     @State private var pressing = false
     /// Težina je promenjena dok je prst još na lenjiru.
     @State private var moved = false
@@ -276,10 +276,10 @@ struct ProfileFields: View {
 
 /// Cilj i plan: putanja težine, ciljna težina, rok i brojevi koji iz toga slede.
 struct GoalFields: View {
-    @AppStorage("profile.weight") private var weight = 130.0
-    @AppStorage("profile.target") private var target = 115.0
-    @AppStorage("profile.weeks") private var weeks = 13
-    @AppStorage("profile.height") private var height = 178
+    @AppStorage("profile.weight") private var weight = Plan.Defaults.weight
+    @AppStorage("profile.target") private var target = Plan.Defaults.target
+    @AppStorage("profile.weeks") private var weeks = Plan.Defaults.weeks
+    @AppStorage("profile.height") private var height = Plan.Defaults.height
     /// Nula dok plan nije počeo.
     @AppStorage(PlanProgress.beganKgKey) private var beganKg = 0.0
 

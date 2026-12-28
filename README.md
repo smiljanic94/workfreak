@@ -6,19 +6,27 @@ Plan your day, meals and training, with an assistant that works from your own nu
 | --- | --- | --- |
 | `apps/ios` | iPhone app, SwiftUI | iOS 17 or later |
 | `apps/web` | Landing page for workfreak.me, Next.js | Vercel or any Node host |
-| `server` | Holds the Anthropic API key for the iPhone app, lets people in by invite code and enforces daily limits | Any host that runs containers and Postgres |
-| `mcp` | Lets an agent on your computer read and log your day. Works with made-up data until the iPhone app can pair | Your computer, Node 20 or later |
+| `server` | Holds the Anthropic API key for people with an invite code, enforces daily limits and passes encrypted data between the phone and a computer | Any host that runs containers and Postgres |
+| `mcp` | Lets an agent on your computer read and log your day. Has a demo with made-up data that needs no phone | Your computer, Node 20 or later |
 | `docs` | Deployment guide, and development notes in Serbian | |
 
 Each folder installs, builds and tests on its own. There is no root `package.json`, so you only need the tools for the part you are working on.
 
 Workfreak is free and open source. Anyone can read the code, run their own copy or contribute.
 
-The iPhone app keeps meals and training on the phone. There are no accounts or sync yet.
+## Status
+
+Early, version 0.1, and not on the App Store yet. To try the iPhone app, build it in Xcode.
+
+- **Without AI.** You log meals, workouts, habits and weight by hand. This needs no account and no key.
+- **With the assistant.** You need your own Anthropic API key, or an invite code from whoever runs the server.
+- **With an agent on your computer.** The iPhone screen, the server and the program are ready and work together in the simulator. Pairing with a real phone's camera hasn't been tested yet. Pairing needs an invite code.
+
+The app is in Serbian, English, German, Spanish and French.
 
 ## How it fits together
 
-The iPhone holds the original data. The server passes messages along and counts them, but it never stores what they say.
+The iPhone holds the original data. The server passes messages along and counts them, but it never stores what they say. For agents it stores an encrypted copy that it can't read.
 
 ```mermaid
 flowchart LR
@@ -44,13 +52,11 @@ flowchart LR
     proxy <--> claude
     phone <-->|or your own API key| claude
     site --> signup
-    phone <-.->|encrypted| mailbox
-    mailbox <-.->|encrypted| mcp
-    mcp <-.-> agent
-    agent <-.-> claude
+    phone <-->|encrypted| mailbox
+    mailbox <-->|encrypted| mcp
+    mcp <--> agent
+    agent <--> claude
 ```
-
-Solid lines work today. Dotted lines are the agent connection, which is still being built: the server and the program for your computer are ready, the iPhone screen is not.
 
 **The assistant in the app.** You ask on the iPhone, and the app sends your message with the numbers it needs. The server adds the API key, passes the message to Claude and forgets it. The message is readable while it passes through. With your own API key, the app skips our server.
 
@@ -71,7 +77,7 @@ The encryption and the routes are described in [docs/mailbox.md](docs/mailbox.md
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports, ideas and pull requests are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 

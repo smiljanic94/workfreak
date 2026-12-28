@@ -7,6 +7,7 @@ struct WorkfreakApp: App {
     private let container: ModelContainer
 
     init() {
+        PlanProgress.restoreProfile()
         do {
             container = try Database.open()
         } catch {

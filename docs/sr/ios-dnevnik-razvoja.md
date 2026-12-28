@@ -514,7 +514,7 @@ Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispu
 
 Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čoveka u plan za svakoga.
 
-- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Za 130 kg i 178 cm, muškarca, i dalje izlazi 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
+- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Dotadašnji početni plan i dalje daje 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
 - **Tempo se računa od početne težine plana.** Ranije je svaki ručni unos manje težine podizao kalorije.
 - **Stari planovi** se preračunaju jednom, pri prvom otvaranju (`Plan.upgrade`).
 - **Polazne kilaže** zavise od težine, pola i iskustva. Ko već ima upisane serije, vodi se kao da redovno trenira.
@@ -607,3 +607,11 @@ Nemanja je primetio da se bez asistenta ne može menjati sve što je upisano. Da
 - Izmena sopstvenog treninga sada usklađuje zapise svih dana koji se menjaju, a povezani računar dobija i izmene ranijih dana.
 
 Provereno u simulatoru (iPhone 17 i 17e): dodavanje, izmena i brisanje obroka, serija i navike za ranije dane, granica od sedam dana i povratak na danas. Datumi su provereni i u četiri vremenske zone. Nije provereno na telefonu, ni sa pravim satom.
+
+## Korak 45: izmišljen početni profil (28. decembar 2026)
+
+- Početni brojevi su sada na jednom mestu, u `Plan.Defaults`: 80 kg, 175 cm, cilj 75 kg i 13 nedelja, što daje 2.200 kcal i 130 g proteina.
+- **Prvo pokretanje** pamti profil i kad korisnik ostavi ponuđene brojeve (`Plan.keep`). Kasnija promena početnih brojeva zato više ne menja nečiji plan.
+- **Ko već ima aplikaciju**, zadržava svoj plan: težina, cilj i rok se vraćaju iz zapisa o početku plana (`PlanProgress.restoreProfile`). Visina se tamo ne čuva, pa ko je nikad nije menjao treba jednom da je proveri u Nalogu.
+
+Provereno u simulatoru: nadogradnja preko stare verzije sa nepromenjenim brojevima (isti plan, isti dan početka, iste kalorije) i prvo pokretanje bez ijedne izmene. Nije provereno na telefonu.

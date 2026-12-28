@@ -3,7 +3,7 @@ import SwiftUI
 /// Brz upis današnje težine sa donje trake. Važi kao merenje: plan (kalorije i proteini) se ne preračunava,
 /// a u Apple Health se ne upisuje ništa.
 struct WeightQuickSheet: View {
-    @AppStorage(WeightSync.weightKey) private var weight = 130.0
+    @AppStorage(WeightSync.weightKey) private var weight = Plan.Defaults.weight
     @Environment(\.dismiss) private var dismiss
     @State private var value: Double
 
