@@ -214,7 +214,7 @@ export const fr: Dict = {
     },
   },
   assistant: {
-    title: "Deux parts de burek ? Dis-le, c'est tout.",
+    title: "Du poulet et du riz\u00a0? Dis-le, c'est tout.",
     lead: "Tu parles, tu écris ou tu envoies une photo. L'assistant note le repas, la série ou le poids et te dit ce qu'il reste pour aujourd'hui.",
     languages:
       "Il écoute et répond dans la langue que tu choisis\u00a0: français, anglais, allemand, espagnol ou serbe.",
@@ -226,13 +226,13 @@ export const fr: Dict = {
       restore: "Rétablir la saisie",
       undo: "Annuler la saisie",
       examples: "Exemples de messages",
-      burek: {
-        ask: "J'ai mangé deux parts de burek au fromage et un yaourt.",
-        short: "J'ai mangé un burek",
-        title: "Burek au fromage et yaourt",
-        sub: "720 kcal · 26 g de protéines",
+      meal: {
+        ask: "J'ai mangé du poulet avec du riz et une salade.",
+        short: "J'ai mangé du poulet",
+        title: "Poulet, riz et salade",
+        sub: "620 kcal · 48 g de protéines",
         answer:
-          "Il te reste 450 kcal. Pour le dîner, choisis un plat plus riche en protéines.",
+          "Il te reste 550 kcal et 28 g de protéines. Pour le dîner, une omelette aux légumes convient bien.",
         undone: "Saisie annulée. Il te reste 1\u202f170 kcal.",
       },
       squat: {

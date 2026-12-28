@@ -214,7 +214,7 @@ export const de: Dict = {
     },
   },
   assistant: {
-    title: "Zwei Stück Burek? Sag es einfach.",
+    title: "Hähnchen mit Reis? Sag es einfach.",
     lead: "Du sprichst, tippst oder schickst ein Foto. Der Assistent trägt Mahlzeit, Satz oder Gewicht ein und sagt, was für heute bleibt.",
     languages:
       "Er hört zu und antwortet in der Sprache, die du wählst: Deutsch, Englisch, Spanisch, Französisch oder Serbisch.",
@@ -226,13 +226,13 @@ export const de: Dict = {
       restore: "Eintrag wiederherstellen",
       undo: "Eintrag rückgängig machen",
       examples: "Beispielnachrichten",
-      burek: {
-        ask: "Ich hatte zwei Stück Käse-Burek und einen Joghurt.",
-        short: "Ich hatte Burek",
-        title: "Käse-Burek und Joghurt",
-        sub: "720 kcal · 26 g Protein",
+      meal: {
+        ask: "Ich hatte Hähnchen mit Reis und einen Salat.",
+        short: "Ich hatte Hähnchen",
+        title: "Hähnchen, Reis und Salat",
+        sub: "620 kcal · 48 g Protein",
         answer:
-          "Dir bleiben 450 kcal. Nimm zum Abendessen etwas mit mehr Protein.",
+          "Dir bleiben 550 kcal und 28 g Protein. Zum Abendessen passt ein Gemüseomelett.",
         undone: "Eintrag rückgängig gemacht. Dir bleiben 1.170 kcal.",
       },
       squat: {

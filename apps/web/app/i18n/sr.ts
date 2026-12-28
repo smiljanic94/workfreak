@@ -198,7 +198,7 @@ export const sr = {
     },
   },
   assistant: {
-    title: "Dve kriške bureka? Samo reci.",
+    title: "Piletina sa pirinčem? Samo reci.",
     lead: "Pričaš, kucaš ili pošalješ sliku. Asistent upiše obrok, seriju ili težinu i kaže šta ostaje za danas.",
     languages:
       "Sluša i odgovara na jeziku koji izabereš: srpskom, engleskom, nemačkom, španskom ili francuskom.",
@@ -210,13 +210,13 @@ export const sr = {
       restore: "Vrati upis",
       undo: "Poništi upis",
       examples: "Primeri poruka",
-      burek: {
-        ask: "Pojeo sam dve kriške bureka sa sirom i jogurt.",
-        short: "Pojeo sam burek",
-        title: "Burek sa sirom i jogurt",
-        sub: "720 kcal · 26 g proteina",
+      meal: {
+        ask: "Pojeo sam piletinu sa pirinčem i salatu.",
+        short: "Pojeo sam piletinu",
+        title: "Piletina, pirinač i salata",
+        sub: "620 kcal · 48 g proteina",
         answer:
-          "Ostalo ti je 450 kcal. Za večeru biraj nešto sa više proteina.",
+          "Ostalo ti je 550 kcal i 28 g proteina. Za večeru može omlet sa povrćem.",
         undone: "Upis je poništen. Ostaje ti 1.170 kcal.",
       },
       squat: {

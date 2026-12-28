@@ -11,7 +11,7 @@ import { KcalBar } from "./KcalBar";
 const goal = 2200;
 
 const talks = [
-  { key: "burek", bg: "var(--peach)", kcal: 720 },
+  { key: "meal", bg: "var(--peach)", kcal: 620 },
   { key: "squat", bg: "var(--sage)", kcal: 0 },
   { key: "left", bg: "", kcal: 0 },
   { key: "beer", bg: "var(--butter)", kcal: 420 },

@@ -204,7 +204,7 @@ export const en: Dict = {
     },
   },
   assistant: {
-    title: "Two slices of burek? Just say so.",
+    title: "Chicken and rice? Just say so.",
     lead: "Talk, type or send a photo. The assistant logs the meal, set or weight and tells you what is left for today.",
     languages:
       "It listens and answers in the language you choose: English, German, Spanish, French or Serbian.",
@@ -216,13 +216,13 @@ export const en: Dict = {
       restore: "Restore entry",
       undo: "Undo entry",
       examples: "Example messages",
-      burek: {
-        ask: "I ate two slices of cheese burek and a yogurt.",
-        short: "I ate burek",
-        title: "Cheese burek and yogurt",
-        sub: "720 kcal · 26 g protein",
+      meal: {
+        ask: "I had chicken with rice and a salad.",
+        short: "I had chicken",
+        title: "Chicken, rice and salad",
+        sub: "620 kcal · 48 g protein",
         answer:
-          "You have 450 kcal left. For dinner, pick something with more protein.",
+          "You have 550 kcal and 28 g of protein left. A vegetable omelet works for dinner.",
         undone: "Entry undone. You have 1,170 kcal left.",
       },
       squat: {
