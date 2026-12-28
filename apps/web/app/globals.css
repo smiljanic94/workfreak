@@ -1340,6 +1340,7 @@ small {
 
 /* Privatnost */
 #privatnost,
+#prica,
 #kod {
   padding-bottom: var(--gap);
 }
@@ -1378,6 +1379,128 @@ small {
   width: fit-content;
   line-height: 44px;
   font-weight: 600;
+}
+
+/* Prva verzija, nagrade i šta se promenilo */
+.awards {
+  display: grid;
+  gap: 16px;
+  list-style: none;
+}
+
+.awards li {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  padding: clamp(24px, 3vw, 36px);
+  border-radius: 32px;
+  background: var(--peach);
+  color: var(--ink);
+}
+
+.awards li + li {
+  background: var(--butter);
+}
+
+.awards strong {
+  font-size: clamp(64px, 8vw, 104px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.awards p {
+  max-width: 22em;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.awards small {
+  display: block;
+  margin-top: 6px;
+  color: #3c4776;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.awards a {
+  align-self: end;
+  width: fit-content;
+  line-height: 44px;
+  font-weight: 600;
+}
+
+.story-past {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto repeat(5, auto);
+  column-gap: clamp(20px, 3vw, 40px);
+  margin-top: 40px;
+}
+
+.story-slides {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+  list-style: none;
+}
+
+.story-slides img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: clamp(12px, 1.6vw, 20px);
+}
+
+/* Stavke „nekad“ i „danas“ stoje u istim redovima i kad se jedna prelomi. */
+.story-side,
+.story-side ul {
+  display: grid;
+  grid-template-rows: subgrid;
+}
+
+.story-side {
+  grid-row: span 5;
+}
+
+.story-side ul {
+  grid-row: span 4;
+}
+
+.story-side h3 {
+  padding-bottom: 14px;
+  font-size: 18px;
+}
+
+.story-side ul {
+  list-style: none;
+}
+
+.story-side li {
+  padding-block: 12px;
+  border-top: 1px solid var(--line-dark);
+  color: var(--on-dark);
+}
+
+@media (min-width: 700px) {
+  .awards {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1000px) {
+  .story-past {
+    grid-template-columns: 2.4fr 1fr 1fr;
+    grid-template-rows: repeat(5, auto);
+  }
+
+  .story-slides {
+    grid-column: 1;
+    grid-row: span 5;
+    margin-bottom: 0;
+  }
 }
 
 /* Politika privatnosti */

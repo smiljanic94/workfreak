@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { ChatDemo } from "../components/ChatDemo";
 import { DayTimeline } from "../components/DayTimeline";
 import { Download } from "../components/Download";
@@ -52,6 +53,20 @@ const source: {
   { key: "run", icon: "bolt", path: "/blob/main/docs/deploy.md" },
   { key: "contribute", icon: "plus", path: "/blob/main/CONTRIBUTING.md" },
 ];
+
+// Mesta su proverena na rang listi za taj dan i na strani nagrade.
+const awards = [
+  {
+    key: "hunt",
+    href: "https://www.producthunt.com/products/workfreak",
+  },
+  {
+    key: "spotlight",
+    href: "https://builtbyme.io/products/workfreak",
+  },
+] as const;
+
+const slides = ["plan", "food", "training"] as const;
 
 // Stranica ponavlja slojeve aplikacije: svetli list leži preko tamne podloge, a asistent je ispod njega.
 export default async function Home({
@@ -265,6 +280,52 @@ export default async function Home({
               ))}
             </div>
             <p className="privacy-how">{t.privacy.how}</p>
+          </div>
+        </section>
+
+        <section id="prica" className="under">
+          <div className="wrap">
+            <div className="section-head">
+              <h2>{t.story.title}</h2>
+              <p className="lead">{t.story.lead}</p>
+            </div>
+            <ul className="awards">
+              {awards.map((a) => (
+                <li key={a.key}>
+                  <strong>{t.story[a.key].place}</strong>
+                  <p>
+                    {t.story[a.key].text}
+                    <small>{t.story[a.key].when}</small>
+                  </p>
+                  <a href={a.href}>{t.story[a.key].link}</a>
+                </li>
+              ))}
+            </ul>
+            <div className="story-past">
+              <ul className="story-slides">
+                {slides.map((name) => (
+                  <li key={name}>
+                    <Image
+                      src={`/v1/${name}.webp`}
+                      alt={t.story.slides[name]}
+                      width={720}
+                      height={900}
+                      sizes="(min-width: 900px) 220px, 60vw"
+                    />
+                  </li>
+                ))}
+              </ul>
+              {([t.story.was, t.story.now] as const).map((side) => (
+                <div className="story-side" key={side.title}>
+                  <h3>{side.title}</h3>
+                  <ul>
+                    {side.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
