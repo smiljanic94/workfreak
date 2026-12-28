@@ -313,6 +313,45 @@ export const fr: Dict = {
       items: ["Nom et e-mail", "Date de naissance", "Position"],
     },
   },
+  story: {
+    title: "Tout a commencé sur le web.",
+    lead: "Le premier Workfreak était une app web, créée fin 2025. Elle a gagné un prix de la semaine et a été lancée sur Product Hunt. En octobre 2026, nous l'avons arrêtée pour repartir de zéro sur l'iPhone.",
+    hunt: {
+      place: "#12",
+      text: "du jour sur Product Hunt, parmi plus de 300 lancements",
+      when: "1er février 2026",
+      link: "Voir le lancement",
+    },
+    spotlight: {
+      place: "#1",
+      text: "de la semaine sur BuiltByMe, parmi 68 produits",
+      when: "19–25 janvier 2026",
+      link: "Voir le prix",
+    },
+    was: {
+      title: "Workfreak v1",
+      items: [
+        "Une app web",
+        "Compte obligatoire",
+        "5 $ par mois",
+        "Journal sur un serveur",
+      ],
+    },
+    now: {
+      title: "Workfreak aujourd'hui",
+      items: [
+        "App pour iPhone et Apple Watch",
+        "Sans compte",
+        "Gratuit",
+        "Journal sur ton iPhone",
+      ],
+    },
+    slides: {
+      plan: "Workfreak v1\u00a0: une journée planifiée avec des blocs pour la concentration, le sport et une réunion",
+      food: "Workfreak v1\u00a0: les calories avec des conseils sur les repas",
+      training: "Workfreak v1\u00a0: une séance de 45 minutes avec un conseil",
+    },
+  },
   source: {
     title: "Tu n'as pas à nous croire sur parole.",
     lead: "Workfreak est gratuit et open source. Le code de l'app, du serveur et de ce site est public, donc chacun peut voir ce qui est envoyé et à qui.",

@@ -295,6 +295,45 @@ export const sr = {
       items: ["Ime i email", "Datum rođenja", "Lokacija"],
     },
   },
+  story: {
+    title: "Počelo je na webu.",
+    lead: "Prvi Workfreak je bio web aplikacija, napravljena krajem 2025. Osvojila je nedeljnu nagradu i izašla na Product Hunt. U oktobru 2026. smo je ugasili i krenuli iz početka, na iPhone-u.",
+    hunt: {
+      place: "12.",
+      text: "mesto dana na Product Huntu, od preko 300 lansiranja",
+      when: "1. februar 2026.",
+      link: "Pogledaj lansiranje",
+    },
+    spotlight: {
+      place: "1.",
+      text: "mesto nedelje na sajtu BuiltByMe, od 68 proizvoda",
+      when: "19–25. januar 2026.",
+      link: "Pogledaj nagradu",
+    },
+    was: {
+      title: "Workfreak v1",
+      items: [
+        "Web aplikacija",
+        "Obavezan nalog",
+        "5 $ mesečno",
+        "Dnevnik na serveru",
+      ],
+    },
+    now: {
+      title: "Workfreak danas",
+      items: [
+        "Aplikacija za iPhone i Apple Watch",
+        "Bez naloga",
+        "Besplatno",
+        "Dnevnik na tvom telefonu",
+      ],
+    },
+    slides: {
+      plan: "Workfreak v1: raspored dana sa blokovima za fokus, trening i sastanak",
+      food: "Workfreak v1: kalorije i saveti uz obroke",
+      training: "Workfreak v1: trening od 45 minuta sa savetom",
+    },
+  },
   source: {
     title: "Ne moraš da nam veruješ na reč.",
     lead: "Workfreak je besplatan i open source. Kod aplikacije, servera i ovog sajta je javan, pa svako može da vidi šta se šalje i kome.",

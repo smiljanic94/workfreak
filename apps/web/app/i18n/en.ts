@@ -301,6 +301,45 @@ export const en: Dict = {
       items: ["Name and email", "Date of birth", "Location"],
     },
   },
+  story: {
+    title: "It started on the web.",
+    lead: "The first Workfreak was a web app, built at the end of 2025. It won a weekly award and launched on Product Hunt. In October 2026 we retired it and started over on the iPhone.",
+    hunt: {
+      place: "#12",
+      text: "of the day on Product Hunt, out of more than 300 launches",
+      when: "February 1, 2026",
+      link: "See the launch",
+    },
+    spotlight: {
+      place: "#1",
+      text: "of the week on BuiltByMe, out of 68 products",
+      when: "January 19–25, 2026",
+      link: "See the award",
+    },
+    was: {
+      title: "Workfreak v1",
+      items: [
+        "A web app",
+        "Account required",
+        "$5 a month",
+        "Log kept on a server",
+      ],
+    },
+    now: {
+      title: "Workfreak today",
+      items: [
+        "An iPhone and Apple Watch app",
+        "No account",
+        "Free",
+        "Log kept on your phone",
+      ],
+    },
+    slides: {
+      plan: "Workfreak v1: a day plan with blocks for focus, training and a meeting",
+      food: "Workfreak v1: calories with advice on meals",
+      training: "Workfreak v1: a 45-minute workout with advice",
+    },
+  },
   source: {
     title: "You don't have to take our word for it.",
     lead: "Workfreak is free and open source. The code of the app, the server and this site is public, so anyone can see what is sent and to whom.",
