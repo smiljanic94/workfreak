@@ -1460,7 +1460,7 @@ small {
 .story-past {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: auto repeat(5, auto);
+  grid-template-rows: auto repeat(6, auto);
   column-gap: clamp(20px, 3vw, 40px);
   margin-top: 40px;
 }
@@ -1489,11 +1489,11 @@ small {
 }
 
 .story-side {
-  grid-row: span 5;
+  grid-row: span 6;
 }
 
 .story-side ul {
-  grid-row: span 4;
+  grid-row: span 5;
 }
 
 .story-side h3 {
@@ -1520,12 +1520,12 @@ small {
 @media (min-width: 1000px) {
   .story-past {
     grid-template-columns: 2.4fr 1fr 1fr;
-    grid-template-rows: repeat(5, auto);
+    grid-template-rows: repeat(6, auto);
   }
 
   .story-slides {
     grid-column: 1;
-    grid-row: span 5;
+    grid-row: span 6;
     margin-bottom: 0;
   }
 }

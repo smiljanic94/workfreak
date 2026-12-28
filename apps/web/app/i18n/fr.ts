@@ -315,7 +315,7 @@ export const fr: Dict = {
   },
   story: {
     title: "Tout a commencé sur le web.",
-    lead: "Le premier Workfreak était une app web, créée fin 2025. Elle a gagné un prix de la semaine et a été lancée sur Product Hunt. En octobre 2026, nous l'avons arrêtée pour repartir de zéro sur l'iPhone.",
+    lead: "Le premier Workfreak était une app web, créée fin 2025. Elle a gagné un prix de la semaine et a été lancée sur Product Hunt, mais ce n'était pas la bonne plateforme. Nous en avons tiré les leçons pour créer la v2\u00a0: plus simple et ouverte aux agents IA.",
     hunt: {
       place: "#12",
       text: "du jour sur Product Hunt, parmi plus de 300 lancements",
@@ -335,15 +335,17 @@ export const fr: Dict = {
         "Compte obligatoire",
         "5 $ par mois",
         "Journal sur un serveur",
+        "IA seulement dans l'app",
       ],
     },
     now: {
-      title: "Workfreak aujourd'hui",
+      title: "Workfreak v2",
       items: [
         "App pour iPhone et Apple Watch",
         "Sans compte",
         "Gratuit",
         "Journal sur ton iPhone",
+        "Fonctionne avec ton agent IA",
       ],
     },
     slides: {

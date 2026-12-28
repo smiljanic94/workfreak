@@ -297,7 +297,7 @@ export const sr = {
   },
   story: {
     title: "Počelo je na webu.",
-    lead: "Prvi Workfreak je bio web aplikacija, napravljena krajem 2025. Osvojila je nedeljnu nagradu i izašla na Product Hunt. U oktobru 2026. smo je ugasili i krenuli iz početka, na iPhone-u.",
+    lead: "Prvi Workfreak je bio web aplikacija, napravljena krajem 2025. Osvojila je nedeljnu nagradu i izašla na Product Hunt, ali to nije bila prava platforma. Uzeli smo pouke iz nje i napravili v2: jednostavniju i otvorenu za AI agente.",
     hunt: {
       place: "12.",
       text: "mesto dana na Product Huntu, od preko 300 lansiranja",
@@ -317,15 +317,17 @@ export const sr = {
         "Obavezan nalog",
         "5 $ mesečno",
         "Dnevnik na serveru",
+        "AI samo u aplikaciji",
       ],
     },
     now: {
-      title: "Workfreak danas",
+      title: "Workfreak v2",
       items: [
         "Aplikacija za iPhone i Apple Watch",
         "Bez naloga",
         "Besplatno",
         "Dnevnik na tvom telefonu",
+        "Radi i sa tvojim AI agentom",
       ],
     },
     slides: {
