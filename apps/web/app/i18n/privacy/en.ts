@@ -33,17 +33,18 @@ export const en: Policy = {
   assistant: {
     title: "What goes to the assistant",
     text: [
-      "The assistant is optional. Once you connect it, data goes to Anthropic, the company that makes the Claude model. It goes when you write to the assistant and when the app itself asks for a suggestion for you.",
+      "The assistant is optional. Once you connect it, data goes to the company whose model answers. With an invite code, that is Anthropic, which makes Claude. With your own key, it is the company you choose, Anthropic or OpenAI. It goes when you write to the assistant and when the app itself asks for a suggestion for you.",
       "This includes your messages and meal photos, logged meals and workouts, habits, notes, goals, weight, sleep, steps, energy burned, resting heart rate and the hours when you are busy.",
       "The app does not send your name, email, date of birth, height, sex, location or meeting names. If you write them in a message, they go with it.",
-      "Some of this data is about your health, so we send it only with your consent. You withdraw it by disconnecting the assistant in Account.",
+      "Some of this data is about your health, so we send it only with your consent, given for each company separately. You withdraw it by disconnecting the assistant in Account.",
       "Under Anthropic's terms, it does not train models on this data and usually deletes it within 30 days. It keeps data longer when the law or protection against misuse requires it.",
+      "With every request to OpenAI, the app asks it not to store the reply. The terms of your account with OpenAI say what else it does with the data.",
     ],
   },
   ways: {
     title: "Your own key or our server",
     text: [
-      "With your own Anthropic key, data goes straight from your phone to Anthropic, under the terms of your account with them. Our server is not involved, and the key stays on your phone.",
+      "With your own key, data goes straight from your phone to Anthropic or OpenAI, depending on whose key it is, under the terms of your account with them. Our server is not involved, and the key stays on your phone.",
       "With an invite code, messages pass through our server, which forwards them and does not store them. The database holds the name on the invite, the number of messages and tokens per day, and fingerprints of the code and token instead of the originals. The token's fingerprint cannot be turned back into the token, and a code works only once. We need this to run the assistant and limit usage.",
     ],
   },
@@ -66,7 +67,7 @@ export const en: Policy = {
   partners: {
     title: "Who processes data for us",
     text: [
-      "Vercel hosts the website, Railway hosts the server and database, and Anthropic provides the assistant's answers. Data may therefore be processed in the US and other countries outside Serbia and the EU.",
+      "Vercel hosts the website, Railway hosts the server and database, and Anthropic provides the assistant's answers, or OpenAI if you add an OpenAI key. Data may therefore be processed in the US and other countries outside Serbia and the EU.",
     ],
   },
   rights: {

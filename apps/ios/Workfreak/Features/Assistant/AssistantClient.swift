@@ -35,24 +35,19 @@ enum AssistantError: LocalizedError {
         case .badImage:
             return L("Slika nije mogla da se pripremi za slanje.")
         case .http(let code, let message):
-            return L("Claude je odbio zahtev (\(code)): \(message)")
+            return L("Asistent je odbio zahtev (\(code)): \(message)")
         case .proxy(let message):
             return message
         case .noResult:
-            return L("Claude nije dao potpun odgovor. Pokušaj ponovo.")
+            return L("Asistent nije dao potpun odgovor. Pokušaj ponovo.")
         }
     }
 }
 
 /// Poziv asistenta: preko porodičnog servera ako je telefon povezan pozivnim kodom, inače direktno sopstvenim ključem.
 /// Šalju se slika tanjira bez metapodataka, tekst poruka i brojevi dana: bez imena, lokacije i drugih ličnih podataka.
-/// Oblik zahteva i odgovora zna `provider`.
+/// Oblik zahteva i odgovora zna `AssistantProvider`.
 enum AssistantClient {
-    /// Porodični server prima samo Claude.
-    private static let provider: any AssistantProvider = ClaudeProvider()
-
-    static var model: String { provider.model }
-
     static func estimateMeal(from image: UIImage) async throws -> MealEstimate {
         try checkAccess()
         guard let jpeg = strippedJPEG(from: image) else { throw AssistantError.badImage }
@@ -109,12 +104,14 @@ enum AssistantClient {
 
     /// Razgovor sa asistentom: vraća njegovu poruku, sa tekstom i pozivima alata.
     static func converse(system: String, messages: [AssistantMessage], tools: [AssistantTool]) async throws -> AssistantMessage {
-        try provider.chatReply(from: await post(provider.chatBody(system: system, messages: messages, tools: tools)))
+        let (provider, json) = try await post { $0.chatBody(system: system, messages: messages, tools: tools) }
+        return try provider.chatReply(from: json)
     }
 
     /// Jedan odgovor u zadatom obliku: JSON po datoj šemi.
     static func structured(system: String, parts: [AssistantPart], schema: [String: Any]) async throws -> [String: Any] {
-        try provider.formReply(from: await post(provider.formBody(system: system, parts: parts, schema: schema)))
+        let (provider, json) = try await post { $0.formBody(system: system, parts: parts, schema: schema) }
+        return try provider.formReply(from: json)
     }
 
     private static func checkAccess() throws {
@@ -130,25 +127,30 @@ enum AssistantClient {
     }
 
     /// Jedino mesto odakle podaci odlaze sa telefona ka asistentu, pa se pristanak proverava ovde, pre svakog zahteva.
-    private static func post(_ body: [String: Any]) async throws -> [String: Any] {
+    /// Telo pravi firma kojoj zahtev ide, a vraća se zajedno sa odgovorom, da ga ista firma i pročita.
+    private static func post(_ body: (any AssistantProvider) -> [String: Any]) async throws -> (any AssistantProvider, [String: Any]) {
         try checkAccess()
-        // Token člana ima prednost: zahtev tada ide preko porodičnog servera, koji dodaje ključ.
-        // Bez tokena se koristi sopstveni ključ, pravo ka firmi.
+        // Token člana ima prednost: zahtev tada ide preko porodičnog servera, koji dodaje ključ i prima samo Claude.
+        // Bez tokena se koristi sopstveni ključ, pravo ka firmi čiji je.
+        let provider: any AssistantProvider
         var request: URLRequest
         var viaServer = false
         if let token = KeychainStore.readToken(), let base = FamilyServer.baseURL {
+            provider = AssistantCompany.anthropic.provider
             request = URLRequest(url: base.appendingPathComponent("v1/messages"))
             request.setValue("Bearer " + token, forHTTPHeaderField: "authorization")
             viaServer = true
-        } else if let key = KeychainStore.readKey() {
-            request = provider.request(key: key)
+        } else if let own = KeychainStore.ownKey {
+            provider = own.company.provider
+            request = provider.request(key: own.key)
         } else {
             throw AssistantError.missingKey
         }
+        guard AssistantConsent.given(for: provider.company) else { throw AssistantError.noConsent }
         request.httpMethod = "POST"
-        request.timeoutInterval = viaServer ? 100 : 60
+        request.timeoutInterval = 100
         request.setValue("application/json", forHTTPHeaderField: "content-type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        request.httpBody = try JSONSerialization.data(withJSONObject: body(provider))
 
         let data: Data
         let response: URLResponse
@@ -172,7 +174,7 @@ enum AssistantClient {
             }
             throw AssistantError.http(status, message ?? L("nepoznata greška"))
         }
-        return json
+        return (provider, json)
     }
 
     static func int(_ value: Any?) -> Int {

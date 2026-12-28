@@ -46,7 +46,7 @@ export const fr: Dict = {
   },
   download: {
     badge: "Télécharger dans l'App Store",
-    note: "L'app est gratuite. L'assistant demande un code d'invitation ou ta propre clé Anthropic.",
+    note: "L'app est gratuite. L'assistant demande un code d'invitation ou ta propre clé Anthropic ou OpenAI.",
     qr: "Code QR pour télécharger l'app",
     scan: "Scanne avec ton téléphone",
   },
@@ -325,7 +325,7 @@ export const fr: Dict = {
   privacy: {
     policy: "Politique de confidentialité",
     title: "Tu sais ce qui quitte ton iPhone.",
-    lead: "Avec un code d'invitation, les messages passent par notre serveur, qui les compte pour la limite quotidienne et ne conserve pas leur contenu. Avec ta propre clé Anthropic, ils partent directement de l'iPhone. Les réponses viennent de Claude, un modèle d'Anthropic. Apple transforme la voix en texte. Si tu connectes un ordinateur, il reçoit une copie chiffrée que notre serveur ne peut pas lire.",
+    lead: "Avec un code d'invitation, les messages passent par notre serveur, qui les compte pour la limite quotidienne et ne conserve pas leur contenu. Les réponses viennent alors de Claude, un modèle d'Anthropic. Avec ta propre clé, ils vont directement de l'iPhone à la société de la clé : Anthropic ou OpenAI. Apple transforme la voix en texte. Si tu connectes un ordinateur, il reçoit une copie chiffrée que notre serveur ne peut pas lire.",
     stays: {
       title: "Reste sur l'iPhone",
       items: [
@@ -375,16 +375,16 @@ export const fr: Dict = {
   key: {
     title: "Transfère ta clé API sur ton téléphone",
     description:
-      "Colle ta clé API Anthropic sur l'ordinateur et scanne-la avec le téléphone sous forme de QR code. La clé ne quitte pas le navigateur.",
+      "Colle ta clé API Anthropic ou OpenAI sur l'ordinateur et scanne-la avec le téléphone sous forme de QR code. La clé ne quitte pas le navigateur.",
     lead: "Colle la clé ici, puis scanne le code avec l'app Workfreak. Ton navigateur crée le code. Cette page n'envoie la clé à personne et ne l'enregistre pas.",
-    label: "Clé API Anthropic",
+    label: "Clé API Anthropic ou OpenAI",
     note: "La clé disparaît quand tu fermes la page.",
-    bad: "Ce n'est pas une clé API Anthropic. Une clé complète commence par sk-ant-.",
+    bad: "Ce n'est pas une clé API complète. Une clé Anthropic commence par sk-ant-, une clé OpenAI par sk-.",
     admin:
       "C'est une clé d'administration. Elle gère toute une organisation et ne marche pas dans l'app. Crée une clé API ordinaire.",
     steps: [
       "Dans l'app, ouvre Compte, puis Assistant.",
-      "Active le consentement et choisis « Clé personnelle ».",
+      "Choisis « Clé personnelle » et la société, puis active le consentement.",
       "Touche « Scanner depuis l'ordinateur » et vise le code avec l'appareil photo.",
     ],
     empty: "Le code apparaît ici quand tu colles la clé.",
@@ -393,9 +393,10 @@ export const fr: Dict = {
       "Toute personne qui scanne ce code a ta clé. Ne le prends pas en photo et ne partage pas ton écran.",
     clear: "Retirer la clé",
     missing: "Pas encore de clé ?",
-    create: "Crée-en une dans la Claude Console.",
+    create: "Crée une clé Anthropic.",
     scope:
-      "Sous « Scope », choisis un seul workspace, car une clé pour toute l'organisation ne marche pas dans l'app.",
+      "Pour Anthropic, sous « Scope », choisis un seul workspace, car une clé pour toute l'organisation ne marche pas dans l'app.",
+    createOpenAI: "Crée une clé OpenAI.",
   },
   footer: {
     terms: "Conditions d'utilisation",

@@ -664,3 +664,16 @@ Priprema da korisnik kasnije bira firmu. Za korisnika se ništa ne menja: odgova
 - **Ostaje za OpenAI:** izbor firme, ključ po firmi, tekst pristanka i poruke o greškama, koje još pominju Claude.
 
 Provereno u simulatoru: stara i nova verzija su prošle isti probni razgovor, sa ključem i preko servera. Svih 76 zahteva i svi rezultati su isti, osim što se u kasnijim porukama više ne vraćaju polja `caller` i `citations`, koja su u API-ju neobavezna. Odgovori su bili izmišljeni, pa pravi Claude nije proveren.
+
+## Korak 50: OpenAI kao druga firma (28. decembar 2026)
+
+Ko ima svoj ključ bira između firmi Anthropic i OpenAI. Porodični server i dalje radi samo sa Claudeom.
+
+- **`AssistantCompany.swift`:** spisak firmi, oblik njihovih ključeva i veza ka politici privatnosti. Nova firma se dodaje ovde i u svom `AssistantProvider`.
+- **`OpenAIProvider.swift`:** Responses API, model `gpt-6.2-sol`. Uz svaki zahtev ide `store: false`, jer OpenAI inače čuva odgovore 30 dana.
+- **Ključ:** na telefonu je najviše jedan sopstveni ključ, u Keychainu pod imenom svoje firme. Nov ključ zamenjuje stari. Ključ jedne firme ne može da se sačuva za drugu.
+- **Pristanak** se daje za svaku firmu posebno. Raniji pristanak važi za Anthropic, pa se niko ne pita ponovo. Kad se poveže druga firma, pristanak za prethodnu se povlači.
+- **QR kod** nosi i ime firme. Ako je ključ od firme bez pristanka, aplikacija traži pristanak i novo skeniranje.
+- **Čekanje** na odgovor sa svojim ključem je 100 sekundi umesto 60, kao i preko servera.
+
+Provereno u simulatoru: Claude i server šalju iste zahteve kao pre. Izmišljeni odgovori u obliku koji propisuje OpenAI dali su iste kartice, obroke i poruke kao Claude. Prošli su i izbor firme, pristanak, pogrešan ključ, skeniranje i brisanje ključa. Nije provereno: pravi OpenAI, kvalitet njegovih odgovora na srpskom i telefon.

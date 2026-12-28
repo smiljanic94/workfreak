@@ -33,17 +33,18 @@ export const es: Policy = {
   assistant: {
     title: "Qué va al asistente",
     text: [
-      "El asistente es opcional. Cuando lo conectas, los datos van a Anthropic, la empresa que hace el modelo Claude. Van cuando le escribes y cuando la app pide por su cuenta una sugerencia para ti.",
+      "El asistente es opcional. Cuando lo conectas, los datos van a la empresa cuyo modelo responde. Con un código de invitación es Anthropic, que hace Claude. Con tu propia clave es la empresa que elijas: Anthropic u OpenAI. Van cuando le escribes y cuando la app pide por su cuenta una sugerencia para ti.",
       "Van tus mensajes y fotos de comidas, las comidas y los entrenos registrados, los hábitos, las notas, los objetivos, el peso, el sueño, los pasos, el gasto, el pulso en reposo y las horas en que tienes compromisos.",
       "La app no envía tu nombre, correo, fecha de nacimiento, altura, sexo, ubicación ni los nombres de las reuniones. Si los escribes en un mensaje, van con él.",
-      "Algunos de estos datos son sobre tu salud, así que solo los enviamos con tu consentimiento. Lo retiras al desconectar el asistente en Cuenta.",
+      "Algunos de estos datos son sobre tu salud, así que solo los enviamos con tu consentimiento, que das para cada empresa por separado. Lo retiras al desconectar el asistente en Cuenta.",
       "Según sus condiciones, Anthropic no entrena modelos con estos datos y normalmente los borra en un plazo de 30 días. Los guarda más tiempo cuando lo exige la ley o la protección contra abusos.",
+      "En cada petición a OpenAI, la app pide que no se guarde la respuesta. Las condiciones de tu cuenta con OpenAI dicen qué más hace con los datos.",
     ],
   },
   ways: {
     title: "Tu propia clave o nuestro servidor",
     text: [
-      "Con tu propia clave de Anthropic, los datos van directamente del iPhone a Anthropic, según las condiciones de tu cuenta con ellos. Nuestro servidor no interviene y la clave se queda en el iPhone.",
+      "Con tu propia clave, los datos van directamente del iPhone a Anthropic u OpenAI, según de quién sea la clave, y según las condiciones de tu cuenta con ellos. Nuestro servidor no interviene y la clave se queda en el iPhone.",
       "Con un código de invitación, los mensajes pasan por nuestro servidor, que los reenvía y no los guarda. La base de datos contiene el nombre de la invitación, el número de mensajes y tokens por día, y huellas del código y del token en lugar de los originales. La huella del token no permite leer el token, y un código solo sirve una vez. Lo necesitamos para que funcione el asistente y para limitar el uso.",
     ],
   },
@@ -66,7 +67,7 @@ export const es: Policy = {
   partners: {
     title: "Quién procesa datos por nosotros",
     text: [
-      "Vercel aloja el sitio, Railway aloja el servidor y la base de datos, y Anthropic da las respuestas del asistente. Por eso los datos pueden procesarse en EE. UU. y en otros países fuera de Serbia y de la UE.",
+      "Vercel aloja el sitio, Railway aloja el servidor y la base de datos, y Anthropic da las respuestas del asistente, u OpenAI si añades una clave suya. Por eso los datos pueden procesarse en EE. UU. y en otros países fuera de Serbia y de la UE.",
     ],
   },
   rights: {

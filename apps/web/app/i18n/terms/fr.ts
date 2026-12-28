@@ -15,7 +15,7 @@ export const fr: Terms = {
     title: "Ce que tu reçois",
     text: [
       "Workfreak est une app gratuite pour suivre les repas, les séances, le sommeil et ton planning. Elle fonctionne aussi sans l'assistant.",
-      "L'assistant fonctionne avec ta propre clé Anthropic ou avec notre code d'invitation. Avec ta clé, tu paies l'usage à Anthropic, selon ses conditions. Notre serveur est accessible uniquement sur invitation et a une limite quotidienne. Nous pouvons le modifier ou l'arrêter.",
+      "L'assistant fonctionne avec ta propre clé Anthropic ou OpenAI, ou avec notre code d'invitation. Avec ta clé, tu paies l'usage à cette société, selon ses conditions. Notre serveur est accessible uniquement sur invitation et a une limite quotidienne. Nous pouvons le modifier ou l'arrêter.",
     ],
   },
   health: {

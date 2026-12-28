@@ -5,3 +5,6 @@ export const appStoreUrl = process.env.NEXT_PUBLIC_APP_STORE_URL ?? "";
 
 /** Gde se pravi Anthropic API ključ. */
 export const consoleKeysUrl = "https://platform.claude.com/keys/api-keys";
+
+/** Gde se pravi OpenAI API ključ. */
+export const openaiKeysUrl = "https://platform.openai.com/api-keys";

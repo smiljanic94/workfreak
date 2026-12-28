@@ -6,8 +6,9 @@ import { flushSync } from "react-dom";
 
 import type { Dict } from "../i18n";
 
-/** Oblik ključa. Isti uslov je u aplikaciji, u KeyScanner.swift. */
-const looksLikeKey = /^sk-ant-[A-Za-z0-9_-]{20,300}$/;
+/** Oblik ključa. Isti uslov je u aplikaciji, u AssistantCompany.swift. */
+const looksLikeKey = /^sk-[A-Za-z0-9_-]{20,300}$/;
+const isAdmin = /^sk-(ant-admin|admin-)/;
 
 /** Mirna ivica oko koda, u poljima. Bez nje kamera teže nalazi kod. */
 const quiet = 4;
@@ -45,10 +46,11 @@ export function KeyCode({ t }: { t: Dict["key"] }) {
   }, []);
 
   const key = typed.trim();
-  const admin = key.startsWith("sk-ant-admin");
+  const admin = isAdmin.test(key);
   const valid = !admin && looksLikeKey.test(key);
   const problem = admin ? t.admin : key && !valid ? t.bad : "";
-  const code = valid ? draw(`workfreak-key:1:anthropic:${key}`) : null;
+  const company = key.startsWith("sk-ant-") ? "anthropic" : "openai";
+  const code = valid ? draw(`workfreak-key:1:${company}:${key}`) : null;
 
   return (
     <div className="key-tool">
@@ -60,7 +62,7 @@ export function KeyCode({ t }: { t: Dict["key"] }) {
           type="text"
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
-          placeholder="sk-ant-…"
+          placeholder="sk-…"
           autoComplete="off"
           autoCapitalize="none"
           autoCorrect="off"

@@ -32,17 +32,18 @@ export const sr = {
   assistant: {
     title: "Šta ide asistentu",
     text: [
-      "Asistent nije obavezan. Kad ga povežeš, podaci idu firmi Anthropic, koja pravi model Claude. Idu kad mu pišeš i kad aplikacija sama traži predlog za tebe.",
+      "Asistent nije obavezan. Kad ga povežeš, podaci idu firmi čiji model odgovara. Sa pozivnim kodom to je Anthropic, koji pravi Claude. Sa svojim ključem to je firma koju izabereš: Anthropic ili OpenAI. Idu kad mu pišeš i kad aplikacija sama traži predlog za tebe.",
       "Idu tvoje poruke i slike obroka, uneti obroci i treninzi, navike, beleške, ciljevi, težina, san, koraci, potrošnja, puls u mirovanju i sati kad si u obavezama.",
       "Ime, email, datum rođenja, visinu, pol, lokaciju i nazive sastanaka aplikacija ne šalje. Ako ih napišeš u poruci, idu sa njom.",
-      "Neki od ovih podataka govore o zdravlju, pa ih šaljemo samo uz tvoj pristanak. Povlačiš ga tako što u Nalogu prekineš vezu sa asistentom.",
+      "Neki od ovih podataka govore o zdravlju, pa ih šaljemo samo uz tvoj pristanak, za svaku firmu posebno. Povlačiš ga tako što u Nalogu prekineš vezu sa asistentom.",
       "Po uslovima firme Anthropic, ona ne trenira modele na ovim podacima i obično ih briše u roku od 30 dana. Duže ih čuva kad to traži zakon ili zaštita od zloupotrebe.",
+      "Uz svaki zahtev ka firmi OpenAI aplikacija traži da se odgovor ne sačuva. Šta OpenAI inače radi sa podacima piše u uslovima tvog naloga kod njih.",
     ],
   },
   ways: {
     title: "Svoj ključ ili naš server",
     text: [
-      "Sa svojim Anthropic ključem podaci idu pravo sa telefona firmi Anthropic, po uslovima tvog naloga kod njih. Naš server ne učestvuje, a ključ ostaje na telefonu.",
+      "Sa svojim ključem podaci idu pravo sa telefona firmi Anthropic ili OpenAI, zavisno od toga čiji je ključ, po uslovima tvog naloga kod njih. Naš server ne učestvuje, a ključ ostaje na telefonu.",
       "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih prosleđuje i ne čuva. U bazi su ime iz pozivnice, broj poruka i tokena po danu, a umesto koda i tokena samo njihovi otisci. Iz otiska tokena token ne može da se pročita, a kod važi samo jednom. To nam treba da bi asistent radio i da bismo ograničili potrošnju.",
     ],
   },
@@ -65,7 +66,7 @@ export const sr = {
   partners: {
     title: "Kome poveravamo podatke",
     text: [
-      "Sajt radi kod firme Vercel, server i baza kod firme Railway, a odgovore asistenta daje Anthropic. Podaci zato mogu da se obrađuju u SAD i drugim zemljama van Srbije i EU.",
+      "Sajt radi kod firme Vercel, server i baza kod firme Railway, a odgovore asistenta daje Anthropic, ili OpenAI ako uneseš njihov ključ. Podaci zato mogu da se obrađuju u SAD i drugim zemljama van Srbije i EU.",
     ],
   },
   rights: {

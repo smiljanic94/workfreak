@@ -2,6 +2,7 @@ import Foundation
 
 /// Claude, firma Anthropic: Messages API.
 struct ClaudeProvider: AssistantProvider {
+    let company = AssistantCompany.anthropic
     let model = "claude-sonnet-5-6"
     /// Model razmišlja pre odgovora i to se računa u ovu granicu, pa mala vrednost preseče odgovor.
     private static let maxTokens = 4096
@@ -32,7 +33,7 @@ struct ClaudeProvider: AssistantProvider {
             throw AssistantError.noResult
         }
         let blocks = json["content"] as? [[String: Any]] ?? []
-        return AssistantMessage(role: .assistant, parts: blocks.compactMap(Self.part), original: blocks)
+        return AssistantMessage(role: .assistant, parts: blocks.compactMap(Self.part), original: .init(company: company, items: blocks))
     }
 
     // MARK: Odgovor po šemi
@@ -63,7 +64,8 @@ struct ClaudeProvider: AssistantProvider {
             "max_tokens": Self.maxTokens,
             "system": system,
             "messages": messages.map { message -> [String: Any] in
-                ["role": message.role.rawValue, "content": message.original ?? message.parts.map(Self.block)]
+                let original = message.original.flatMap { $0.company == company ? $0.items : nil }
+                return ["role": message.role.rawValue, "content": original ?? message.parts.map(Self.block)]
             },
         ]
     }

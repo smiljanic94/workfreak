@@ -33,17 +33,18 @@ export const fr: Policy = {
   assistant: {
     title: "Ce qui va à l'assistant",
     text: [
-      "L'assistant est facultatif. Une fois connecté, il envoie des données à Anthropic, la société qui crée le modèle Claude. Cela arrive quand tu lui écris et quand l'app demande elle-même une suggestion pour toi.",
+      "L'assistant est facultatif. Une fois connecté, il envoie des données à la société dont le modèle répond. Avec un code d'invitation, c'est Anthropic, qui crée Claude. Avec ta propre clé, c'est la société que tu choisis : Anthropic ou OpenAI. Cela arrive quand tu lui écris et quand l'app demande elle-même une suggestion pour toi.",
       "Il s'agit de tes messages et photos de repas, des repas et séances saisis, des habitudes, des notes, des objectifs, du poids, du sommeil, des pas, de la dépense, du pouls au repos et des heures où tu es pris.",
       "L'app n'envoie pas ton nom, ton e-mail, ta date de naissance, ta taille, ton sexe, ta position ni les noms des réunions. Si tu les écris dans un message, ils partent avec lui.",
-      "Certaines de ces données concernent ta santé, nous les envoyons donc seulement avec ton consentement. Tu le retires en déconnectant l'assistant dans Compte.",
+      "Certaines de ces données concernent ta santé, nous les envoyons donc seulement avec ton consentement, donné pour chaque société séparément. Tu le retires en déconnectant l'assistant dans Compte.",
       "Selon ses conditions, Anthropic n'entraîne pas de modèles avec ces données et les efface en général sous 30 jours. Elle les garde plus longtemps quand la loi ou la protection contre les abus l'exige.",
+      "À chaque demande envoyée à OpenAI, l'app demande de ne pas enregistrer la réponse. Les conditions de ton compte chez OpenAI disent ce qu'elle fait d'autre avec les données.",
     ],
   },
   ways: {
     title: "Ta propre clé ou notre serveur",
     text: [
-      "Avec ta propre clé Anthropic, les données vont directement de l'iPhone à Anthropic, selon les conditions de ton compte chez eux. Notre serveur n'intervient pas et la clé reste sur l'iPhone.",
+      "Avec ta propre clé, les données vont directement de l'iPhone à Anthropic ou à OpenAI, selon la société de la clé, et selon les conditions de ton compte chez eux. Notre serveur n'intervient pas et la clé reste sur l'iPhone.",
       "Avec un code d'invitation, les messages passent par notre serveur, qui les transmet et ne les garde pas. La base de données contient le nom de l'invitation, le nombre de messages et de tokens par jour, et des empreintes du code et du token à la place des originaux. L'empreinte du token ne permet pas de lire le token, et un code ne sert qu'une fois. Nous en avons besoin pour faire fonctionner l'assistant et limiter l'usage.",
     ],
   },
@@ -66,7 +67,7 @@ export const fr: Policy = {
   partners: {
     title: "Qui traite des données pour nous",
     text: [
-      "Vercel héberge le site, Railway héberge le serveur et la base de données, et Anthropic fournit les réponses de l'assistant. Les données peuvent donc être traitées aux États-Unis et dans d'autres pays hors de Serbie et de l'UE.",
+      "Vercel héberge le site, Railway héberge le serveur et la base de données, et Anthropic fournit les réponses de l'assistant, ou OpenAI si tu ajoutes une clé de chez eux. Les données peuvent donc être traitées aux États-Unis et dans d'autres pays hors de Serbie et de l'UE.",
     ],
   },
   rights: {

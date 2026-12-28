@@ -11,7 +11,7 @@ export const sr = {
     title: "Šta dobijaš",
     text: [
       "Workfreak je besplatna aplikacija za praćenje obroka, treninga, sna i rasporeda. Radi i bez asistenta.",
-      "Asistent radi sa tvojim Anthropic ključem ili sa našim pozivnim kodom. Sa svojim ključem potrošnju plaćaš firmi Anthropic, po njihovim uslovima. Naš server je dostupan samo uz poziv i ima dnevni limit. Možemo da ga promenimo ili ugasimo.",
+      "Asistent radi sa tvojim ključem firme Anthropic ili OpenAI ili sa našim pozivnim kodom. Sa svojim ključem potrošnju plaćaš firmi čiji je ključ, po njihovim uslovima. Naš server je dostupan samo uz poziv i ima dnevni limit. Možemo da ga promenimo ili ugasimo.",
     ],
   },
   health: {

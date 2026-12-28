@@ -33,17 +33,18 @@ export const de: Policy = {
   assistant: {
     title: "Was an den Assistenten geht",
     text: [
-      "Der Assistent ist freiwillig. Sobald du ihn verbindest, gehen Daten an Anthropic, die Firma hinter dem Modell Claude. Das passiert, wenn du ihm schreibst und wenn die App selbst einen Vorschlag für dich holt.",
+      "Der Assistent ist freiwillig. Sobald du ihn verbindest, gehen Daten an die Firma, deren Modell antwortet. Mit einem Einladungscode ist das Anthropic, die Firma hinter Claude. Mit eigenem Schlüssel ist es die Firma, die du wählst: Anthropic oder OpenAI. Das passiert, wenn du ihm schreibst und wenn die App selbst einen Vorschlag für dich holt.",
       "Dazu gehören deine Nachrichten und Fotos von Mahlzeiten, eingetragene Mahlzeiten und Trainings, Gewohnheiten, Notizen, Ziele, Gewicht, Schlaf, Schritte, Verbrauch, Ruhepuls und die Stunden, in denen du beschäftigt bist.",
       "Name, E-Mail, Geburtsdatum, Größe, Geschlecht, Standort und Namen von Terminen schickt die App nicht. Wenn du sie in eine Nachricht schreibst, gehen sie mit.",
-      "Einige dieser Daten betreffen deine Gesundheit, deshalb schicken wir sie nur mit deiner Einwilligung. Du widerrufst sie, indem du den Assistenten im Konto trennst.",
+      "Einige dieser Daten betreffen deine Gesundheit, deshalb schicken wir sie nur mit deiner Einwilligung, für jede Firma einzeln. Du widerrufst sie, indem du den Assistenten im Konto trennst.",
       "Nach den Bedingungen von Anthropic werden mit diesen Daten keine Modelle trainiert, und sie werden meist innerhalb von 30 Tagen gelöscht. Länger bleiben sie, wenn das Gesetz oder der Schutz vor Missbrauch es verlangt.",
+      "Bei jeder Anfrage an OpenAI bittet die App darum, die Antwort nicht zu speichern. Was OpenAI sonst mit den Daten macht, steht in den Bedingungen deines Kontos dort.",
     ],
   },
   ways: {
     title: "Eigener Schlüssel oder unser Server",
     text: [
-      "Mit deinem eigenen Anthropic-Schlüssel gehen die Daten direkt vom iPhone an Anthropic, nach den Bedingungen deines Kontos dort. Unser Server ist nicht beteiligt, und der Schlüssel bleibt auf dem iPhone.",
+      "Mit deinem eigenen Schlüssel gehen die Daten direkt vom iPhone an Anthropic oder OpenAI, je nachdem, von wem der Schlüssel ist, nach den Bedingungen deines Kontos dort. Unser Server ist nicht beteiligt, und der Schlüssel bleibt auf dem iPhone.",
       "Mit einem Einladungscode laufen Nachrichten über unseren Server, der sie weiterleitet und nicht speichert. In der Datenbank stehen der Name aus der Einladung, die Zahl der Nachrichten und Tokens pro Tag und statt Code und Token nur deren Prüfwerte. Aus dem Prüfwert des Tokens lässt sich das Token nicht ablesen, und ein Code gilt nur einmal. Das brauchen wir, um den Assistenten zu betreiben und die Nutzung zu begrenzen.",
     ],
   },
@@ -66,7 +67,7 @@ export const de: Policy = {
   partners: {
     title: "Wer Daten für uns verarbeitet",
     text: [
-      "Die Website läuft bei Vercel, Server und Datenbank laufen bei Railway, und die Antworten des Assistenten kommen von Anthropic. Daten können deshalb in den USA und anderen Ländern außerhalb Serbiens und der EU verarbeitet werden.",
+      "Die Website läuft bei Vercel, Server und Datenbank laufen bei Railway, und die Antworten des Assistenten kommen von Anthropic, oder von OpenAI, wenn du einen Schlüssel von dort einträgst. Daten können deshalb in den USA und anderen Ländern außerhalb Serbiens und der EU verarbeitet werden.",
     ],
   },
   rights: {

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { KeyCode } from "../../components/KeyCode";
-import { consoleKeysUrl } from "../../components/links";
+import { consoleKeysUrl, openaiKeysUrl } from "../../components/links";
 import { serverUrl } from "../../components/serverUrl";
 import { SiteFooter } from "../../components/SiteFooter";
 import { SiteHeader } from "../../components/SiteHeader";
@@ -43,6 +43,9 @@ export default async function Key({ params }: Props) {
                 rel="noopener noreferrer"
               >
                 {t.key.create}
+              </a>{" "}
+              <a href={openaiKeysUrl} target="_blank" rel="noopener noreferrer">
+                {t.key.createOpenAI}
               </a>{" "}
               {t.key.scope}
             </p>
