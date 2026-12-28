@@ -4,6 +4,7 @@ Anyone can contribute. You can write issues and pull requests in Serbian or Engl
 
 - **Found a bug?** Open an issue with what you did, what you expected and what happened. Leave out your real health data, invite codes and keys.
 - **Have an idea?** Open an issue before writing a large change, so we can agree on the direction first.
+- **Changing a screen?** Read the start of the [design system](docs/design-system.md) first. It has a short list to check before you add something.
 - **Small fix?** Send the pull request straight away.
 - **Found a security problem?** Do not open a public issue. [SECURITY.md](SECURITY.md) says how to report it.
 

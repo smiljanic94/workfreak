@@ -699,3 +699,40 @@ Nemanja: „analiziraj kako možemo da unapredimo UX na satu“, pa „unapredi�
 - **Spajanje:** ostaje pravilo da se nijedna upisana serija ne izgubi. Novo je da poznata kilaža dopunjava nepoznatu, a kad su na istom mestu rađene dve različite vežbe, ona sa sata ostaje u istoriji (`ExerciseLog.offPlan`). Starija verzija na jednoj strani i dalje radi, bez kilaža.
 
 Provereno u simulatoru: 29 provera na satu (46 mm sa watchOS 27.3 i 40 mm sa 26.4) i 21 na telefonu, sa bazom u memoriji; svi ekrani na obe veličine, sa izmišljenim pulsom. Nije provereno: okretanje krunice (simulator ne prima okretanje), prava razmena između telefona i sata, puls, upis u Health, vibracije i pravi sat.
+
+## Korak 53: kockice kažu šta broj znači (28. decembar 2026)
+
+Nemanja: „nisu mi tačno jasne metrike za srce, spavanje i šetnju, ne znam da li prikazuje trenutno, prosek ili nešto drugo“. Na kockici je stajao go broj, a ni otvorena kartica nije imala ime podatka.
+
+- **Kockica:** uz broj stoji jedinica, a ispod njega na šta se odnosi: „danas“, „juče“, „sinoć“ ili datum poslednjeg merenja.
+- **Otvorena kartica:** pored kockice piše ime i vrsta broja, na primer „Puls u mirovanju / Prosek dana“ ili „San / Ukupno“. Dan se tu ne ponavlja, jer već stoji ispod broja.
+- **Puls u mirovanju** Apple Watch izračuna tek tokom dana. Dok današnjeg nema, stoji poslednji poznat u sedam dana, sa svojim danom (`HealthStore.recent`). Asistent i dalje dobija samo današnji.
+- **Šetnja** su sada minuti hoda za ceo dan (`Metric.walk`), po istom pravilu kao navika „Šetnja“: bar 20 minuta u komadu. Ranije je to bio broj koraka pre 10:00, pa se nije slagao sa navikom.
+
+Provereno u simulatoru sa izmišljenim podacima: sve četiri kockice i kartice, objašnjenja i računica šetnji. Nije provereno: pravi podaci na telefonu.
+
+## Korak 54: navike u zelenom i crvenom (28. decembar 2026)
+
+Nemanja: „možemo staviti ovo kao zeleno i crveno, ovako je konfuzno“. Dan kad se desilo u okviru granice imao je istu tamnoplavu tačku kao dan kad se nije desilo.
+
+- **Navika koja se smanjuje:** zeleno znači „nije se desilo“, crveno „desilo se“, i kad je u okviru granice. Dugme za odgovor ima istu boju kao tačka koju ostavlja.
+- **Dogovor se ne menja:** crven dan u okviru granice ne prekida niz i računa se u „Po dogovoru“, koje je sada prvo polje. Za to postoji nova oznaka `HabitMark.used`. Preko granice broj na pločici postaje crven.
+- **Navika koja se održava:** urađeno je zeleno. Neurađen dan ostaje prazan krug, a ne crven, jer se gleda cela nedelja.
+- **Leganje:** zeleno na vreme, crveno kasnije od dogovora.
+- **Vidžet** ima iste boje. Bez boja (obojen prikaz iOS-a) dan kad se desilo je prsten.
+- Boje su `Theme.good` i `Theme.bad`. Crvena je tamnija, da se razlikuju i kad neko ne raspoznaje zeleno i crveno.
+
+- **Upis u kartici** (Nemanja: „dugme za log treba da bude jasnije umesto ikonica“): iznad dugmadi je pitanje, „Alkohol danas?“ ili ime ranijeg dana, a ispod dva široka dugmeta „Ne“ i „Da“. Navika koja se održava ima jedno, „Urađeno“. Dugme je bledo dok čeka, a puno sa kvačicom kad je izabrano.
+- **Dobar dan se podrazumeva** (Nemanja: „dobra opcija uvek treba da bude default“): kod navike koja se smanjuje „Ne“ je izabrano i današnja tačka je zelena dok se ne upiše „Da“, i u kartici i na vidžetu. U knjizi navika odgovor i dalje ne postoji, pa večernji podsetnik stiže kao i do sada. Navika koja se održava ne može da se podrazumeva: urađeno je tek kad se upiše.
+- **Raniji dani:** menja se svaki dan sa mreže, sve četiri nedelje, i oni pre početka praćenja (ranije samo sedam dana). Uz dodir na tačku postoje i strelice za prethodni i sledeći dan.
+
+Provereno u simulatoru: pločice, kartice „Alkohol“ i „Istezanje“, odgovori „Ne“ i „Da“, izmena dana od pre 11 dana, strelica i dan bez upisa. Nisu gledani: dodir na „Urađeno“, vidžet, prekoračena granica, leganje i telefon.
+
+## Korak 55: dizajn sistem na jednom mestu (28. decembar 2026)
+
+Nemanja: projekat je otvorenog koda, pa treba prikaz ili dokument sa pravilima, da nove stvari izgledaju kao deo sistema.
+
+- **`docs/design-system.md`** (na engleskom): osam pravila, provera pre dodavanja, boje, slova, uglovi, pokret, komponente sa mestom u kodu, pisanje, vidžeti i sat, i šta još fali. Slika pregleda je u `docs/design`.
+- Na njega vode `README.md`, `CONTRIBUTING.md`, `apps/ios/README.md` i `CLAUDE.md`, pa ga čitaju i ljudi i agenti.
+- **Izvor je kod.** Boje su u `Theme.swift`. Ko promeni pravilo ili komponentu, menja i dokument u istoj izmeni.
+- Imena postoje samo za boje. Veličine slova, uglovi i razmaci su i dalje brojevi po ekranima; to je u dokumentu navedeno kao otvoreno.

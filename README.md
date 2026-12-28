@@ -8,7 +8,7 @@ Plan your day, meals and training, with an assistant that works from your own nu
 | `apps/web` | Landing page for workfreak.me, Next.js | Vercel or any Node host |
 | `server` | Holds the Anthropic API key for people with an invite code, enforces daily limits and passes encrypted data between the phone and a computer | Any host that runs containers and Postgres |
 | `mcp` | Lets an agent on your computer read and log your day. Has a demo with made-up data that needs no phone | Your computer, Node 20 or later |
-| `docs` | Deployment guide, and development notes in Serbian | |
+| `docs` | Design system, deployment guide, and development notes in Serbian | |
 
 Each folder installs, builds and tests on its own. There is no root `package.json`, so you only need the tools for the part you are working on.
 
@@ -71,6 +71,7 @@ The encryption and the routes are described in [docs/mailbox.md](docs/mailbox.md
 ## Start here
 
 - iPhone app: [apps/ios/README.md](apps/ios/README.md)
+- How it should look and feel: [docs/design-system.md](docs/design-system.md)
 - Web page: [apps/web/README.md](apps/web/README.md)
 - Server: [server/README.md](server/README.md)
 - Agents on your computer: [mcp/README.md](mcp/README.md)
