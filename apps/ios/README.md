@@ -64,11 +64,13 @@ A tap on a habit runs `HabitTapIntent` in the app's process, in the background, 
 
 ## Apple Watch
 
-The watch app shows today's training one set at a time, with a rest timer, elapsed time, pulse and active calories. It runs a workout session, so it asks for permission to read heart rate and energy and to save the workout to Apple Health. Without that permission the timer and sets still work.
+The watch app shows today's training one set at a time: weight and reps, a rest timer with the next set, exercise swaps, and a summary before the workout is saved. The Digital Crown changes the underlined number, and tapping a number shows minus and plus buttons.
+
+It runs a workout session, so it asks for permission to read heart rate and energy and to save the workout to Apple Health. Without that permission the timer and sets still work. The watch runs one workout session at a time, so starting Apple's Workout app ends this one; what was measured until then is still saved.
 
 The iPhone app embeds the watch app, so installing Workfreak on a phone with a paired watch installs both. To run only the watch app, pick the `WorkfreakWatch` scheme and a watch simulator.
 
-The phone and the watch exchange today's training (type, swapped exercises, sets done) over WatchConnectivity. The phone keeps the sets for every training type; the watch only holds what it shows. The watch therefore overrides the phone only when it changed the state the phone sent last. Otherwise the phone merges the two so that no logged set is lost, and sends the result back.
+The phone and the watch exchange today's training (type, swapped exercises, weight and reps of each set) over WatchConnectivity. The phone keeps the sets for every training type; the watch only holds what it shows. The watch therefore overrides the phone only when it changed the state the phone sent last. Otherwise the phone merges the two so that no logged set is lost, and sends the result back.
 
 The watch bundle ID is `me.workfreak.app.watchkitapp`. It has to stay the phone's bundle ID plus a suffix.
 

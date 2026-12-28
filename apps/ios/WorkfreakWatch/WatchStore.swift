@@ -20,6 +20,20 @@ final class WatchStore: NSObject, WCSessionDelegate {
     private var unsent = false
     /// Vežba koju je korisnik sam izabrao u spisku; inače se radi prva nezavršena.
     var picked: Int?
+    /// Mesto na kom je upisana poslednja serija, da se vrati baš ona i kad je na redu već sledeća vežba.
+    private(set) var latest: Int?
+
+    /// Šta krunica menja.
+    enum Field { case kg, reps }
+
+    private struct Draft {
+        var kg: Double?
+        var reps: Int?
+        var field: Field?
+    }
+
+    /// Namešteno za sledeću seriju, po vežbi. Važi dok se serija ne upiše.
+    private var drafts: [String: Draft] = [:]
 
     override init() {
         func saved<Value: Decodable>(_ key: String) -> Value? {
@@ -68,19 +82,93 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     // MARK: Izmene
 
+    /// Urađene serije vežbe, najviše onoliko koliko ih plan ima.
+    func entries(_ slot: Int) -> [SetEntry?] {
+        Array(snapshot.entries(slot).prefix(exercise(slot).setCount))
+    }
+
+    /// Šta će upisati sledeća serija. Ista računica kao na telefonu.
+    func next(_ slot: Int) -> SetEntry {
+        let item = exercise(slot)
+        let draft = drafts[item.key]
+        return .next(item, done: entries(slot), last: TrainingBook.shared.lastSets(item), start: TrainingBook.shared.startKg(item), kg: draft?.kg, reps: draft?.reps)
+    }
+
+    /// Krunica menja kilažu, a kod vežbi svojom težinom ponavljanja, dok se ne dodirne drugi broj.
+    func field(_ slot: Int) -> Field {
+        let item = exercise(slot)
+        return drafts[item.key]?.field ?? (item.isBodyweight ? .reps : .kg)
+    }
+
+    func choose(_ field: Field, _ slot: Int) {
+        drafts[exercise(slot).key, default: Draft()].field = field
+    }
+
+    /// Pomera izabrani broj za toliko koraka, u istim granicama kao na telefonu.
+    func adjust(_ slot: Int, by steps: Int) {
+        let item = exercise(slot), value = next(slot)
+        var draft = drafts[item.key] ?? Draft()
+        switch field(slot) {
+        case .kg:
+            draft.kg = min(500, max(0, value.kg + Double(steps) * item.kgStep))
+        case .reps:
+            draft.reps = min(300, max(1, value.reps + steps * (item.repUnit.isEmpty ? 1 : 5)))
+        }
+        drafts[item.key] = draft
+    }
+
     /// Upisuje sledeću seriju vežbe. Vraća true ako je to bila poslednja serija te vežbe.
     @discardableResult
     func completeSet(_ slot: Int) -> Bool {
         guard slots.contains(slot), !finished(slot) else { return true }
-        snapshot.done[slot] = done(slot) + 1
+        let item = exercise(slot)
+        snapshot.write(entries(slot) + [next(slot)], at: slot)
+        // Kilaža važi i za sledeću seriju, a ponavljanja se vraćaju na plan.
+        drafts[item.key] = drafts[item.key]?.field.map { Draft(field: $0) }
+        latest = slot
         changed()
         return finished(slot)
     }
 
-    /// Vraća poslednju upisanu seriju vežbe.
+    /// Vraća poslednju upisanu seriju vežbe. Njeni brojevi ostaju namešteni, pa može samo da se ispravi.
     func undoSet(_ slot: Int) {
         guard slots.contains(slot), done(slot) > 0 else { return }
-        snapshot.done[slot] = done(slot) - 1
+        var list = entries(slot)
+        if let entry = list.removeLast() {
+            let key = exercise(slot).key
+            drafts[key] = Draft(kg: entry.kg, reps: entry.reps, field: drafts[key]?.field)
+        }
+        snapshot.write(list, at: slot)
+        picked = slot
+        latest = nil
+        changed()
+    }
+
+    /// Mesto čija serija može da se vrati: ona upravo upisana, inače poslednja po redu.
+    var undoable: Int? {
+        if let latest, slots.contains(latest), done(latest) > 0 { return latest }
+        return slots.last { done($0) > 0 }
+    }
+
+    /// Čime vežba na tom mestu može da se zameni; vežba iz plana je na kraju, ako je već zamenjena.
+    func swaps(_ slot: Int) -> [String] {
+        guard type.list.indices.contains(slot) else { return [] }
+        let base = type.list[slot], current = snapshot.exercises[slot]
+        var keys: [String] = []
+        for key in TrainingPlan.swaps(TrainingPlan.exercise(base)) + [base] where key != current && !keys.contains(key) {
+            keys.append(key)
+        }
+        return keys
+    }
+
+    /// Menja vežbu na tom mestu. Kao i na telefonu, kreće se od prve serije.
+    func swap(_ slot: Int, to key: String) {
+        guard slots.contains(slot) else { return }
+        snapshot.exercises[slot] = key
+        snapshot.write([], at: slot)
+        snapshot.swapped = Array(Set(snapshot.swapped ?? []).union([slot])).sorted()
+        if latest == slot { latest = nil }
+        picked = slot
         changed()
     }
 
@@ -94,6 +182,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
             snapshot = .fresh(type: type.key)
         }
         picked = nil
+        latest = nil
         changed()
     }
 
@@ -103,6 +192,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         archivePast()
         snapshot = .fresh(type: snapshot.type)
         picked = nil
+        latest = nil
         save()
         sendPast()
     }
@@ -115,6 +205,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         let next = TrainingSnapshot.fresh(type: snapshot.type)
         snapshot = shelved.removeValue(forKey: next.type) ?? next
         picked = nil
+        latest = nil
         unsent = false
         save()
         sendPast()
@@ -175,9 +266,11 @@ final class WatchStore: NSObject, WCSessionDelegate {
         if !snapshot.isToday {
             archivePast()
             picked = nil
+            latest = nil
         } else if incoming.type != snapshot.type {
             shelved[snapshot.type] = snapshot
             picked = nil
+            latest = nil
         }
         // Za taj tip sada važi ono što kaže telefon.
         shelved[incoming.type] = nil

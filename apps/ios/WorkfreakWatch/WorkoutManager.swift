@@ -14,14 +14,19 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     private(set) var heartRate: Double?
     /// Aktivne kalorije od početka treninga.
     private(set) var energy: Double = 0
-    /// Sesija sa Apple Health-om nije krenula; puls i kalorije se tada ne mere.
+    /// Prosečan puls od početka treninga.
+    private(set) var averageHeart: Double?
+    /// Upis završenog treninga u Apple Health.
+    enum Finish { case none, saving, failed }
+    private(set) var finish: Finish = .none
+    /// Sesija sa Apple Health-om nije krenula ili je prekinuta; puls i kalorije se tada ne mere.
     private(set) var withoutHealth = false
 
     /// Pauza između serija: kada se završava i koliko ukupno traje.
     private(set) var restUntil: Date?
     private(set) var restTotal: TimeInterval = 0
-    /// Šta je urađeno u seriji pre pauze, na primer „100 kg × 5".
-    private(set) var restNote = ""
+    /// Toliko pre kraja pauze ruka oseti najavu.
+    private static let warning: TimeInterval = 10
 
     private let store = HKHealthStore()
     private var session: HKWorkoutSession?
@@ -47,6 +52,7 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         run += 1
         paused = false
         heartRate = nil
+        averageHeart = nil
         energy = 0
         accumulated = 0
         resumedAt = .now
@@ -111,38 +117,79 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         }
     }
 
-    /// Završava trening i upisuje ga u Apple Health.
+    /// Ima šta da se upiše u Apple Health.
+    var canSave: Bool { builder != nil }
+
+    /// Završava trening i upisuje ga u Apple Health. Ako upis ne uspe, ekran ostaje otvoren i kaže to.
     func end() async {
-        guard active else { return }
+        guard active, finish == .none else { return }
         skipRest()
+        guard let builder else { return close() }
         accumulated = elapsed(at: .now)
         resumedAt = nil
-        active = false
-        paused = false
-        let session = self.session
-        let builder = self.builder
-        self.session = nil
-        self.builder = nil
-        guard let session, let builder else { return }
-        let finish = Date.now
-        session.end()
-        do {
-            try await builder.endCollection(at: finish)
-            _ = try await builder.finishWorkout()
-        } catch {
-            // Trening je gotov i bez upisa; nema šta da se prikaže na satu.
+        finish = .saving
+        let current = run
+        // Upis ume i da ne odgovori, a trening mora da može da se zatvori.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(15))
+            guard let self, self.run == current, self.finish == .saving else { return }
+            self.finish = .failed
         }
+        let stop = Date.now
+        session?.end()
+        do {
+            try await builder.endCollection(at: stop)
+            _ = try await builder.finishWorkout()
+            if active, run == current { close() }
+        } catch {
+            if active, run == current { finish = .failed }
+        }
+    }
+
+    /// Završava trening bez upisa u Apple Health. Serije ostaju upisane.
+    func discard() {
+        guard active else { return }
+        session?.end()
+        builder?.discardWorkout()
+        close()
+    }
+
+    /// Zatvara trening na satu.
+    func close() {
+        skipRest()
+        session = nil
+        builder = nil
+        accumulated = 0
+        resumedAt = nil
+        paused = false
+        finish = .none
+        active = false
     }
 
     // MARK: Pauza između serija
 
-    func startRest(seconds: TimeInterval, note: String) {
-        restTask?.cancel()
+    func startRest(seconds: TimeInterval) {
         restTotal = seconds
-        restNote = note
-        restUntil = Date.now.addingTimeInterval(seconds)
+        count(to: Date.now.addingTimeInterval(seconds))
+    }
+
+    func extendRest(by seconds: TimeInterval) {
+        guard let restUntil else { return }
+        restTotal += seconds
+        count(to: restUntil.addingTimeInterval(seconds))
+    }
+
+    private func count(to end: Date) {
+        restTask?.cancel()
+        restUntil = end
         restTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(seconds))
+            let left = end.timeIntervalSinceNow
+            if left > Self.warning {
+                try? await Task.sleep(for: .seconds(left - Self.warning))
+                guard !Task.isCancelled else { return }
+                WKInterfaceDevice.current().play(.directionUp)
+            }
+            try? await Task.sleep(for: .seconds(max(0, end.timeIntervalSinceNow)))
             guard !Task.isCancelled else { return }
             // Kraj pauze se oseti na ruci.
             WKInterfaceDevice.current().play(.notification)
@@ -162,15 +209,20 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         let heartType = HKQuantityType(.heartRate)
         let energyType = HKQuantityType(.activeEnergyBurned)
         var heart: Double?
+        var average: Double?
         var burned: Double?
         if collectedTypes.contains(heartType) {
-            heart = workoutBuilder.statistics(for: heartType)?.mostRecentQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute()))
+            let unit = HKUnit.count().unitDivided(by: .minute())
+            let statistics = workoutBuilder.statistics(for: heartType)
+            heart = statistics?.mostRecentQuantity()?.doubleValue(for: unit)
+            average = statistics?.averageQuantity()?.doubleValue(for: unit)
         }
         if collectedTypes.contains(energyType) {
             burned = workoutBuilder.statistics(for: energyType)?.sumQuantity()?.doubleValue(for: .kilocalorie())
         }
         Task { @MainActor in
             if let heart { self.heartRate = heart }
+            if let average { self.averageHeart = average }
             if let burned { self.energy = burned }
         }
     }
@@ -181,9 +233,11 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         Task { @MainActor in
-            // Sesija je pala: štoperica i serije nastavljaju bez merenja.
+            // Sesija je pala, na primer jer je pokrenut Apple Trening: štoperica i serije nastavljaju bez merenja,
+            // a ono što je dotle izmereno upisuje se na kraju.
+            guard workoutSession === self.session else { return }
             self.session = nil
-            self.builder = nil
+            self.heartRate = nil
             self.withoutHealth = true
         }
     }

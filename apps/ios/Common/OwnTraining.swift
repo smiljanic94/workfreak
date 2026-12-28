@@ -88,11 +88,14 @@ final class TrainingBook {
 
     private static let key = "training.own"
     private static let loadsKey = "training.loads"
+    private static let lastKey = "training.last"
     private static let energyKey = "training.energy"
 
     private(set) var own: OwnTraining
     /// Samo na satu: kilaže sa kojima korisnik radi, po vežbi. Računa ih telefon.
     private(set) var loads: [String: Double]
+    /// Samo na satu: serije od prošlog puta, po vežbi, u zapisu iz `SetEntry.text`.
+    private var last: [String: String]
     /// Energija za jedan dan. Sutra se kreće iznova.
     private(set) var pick: EnergyPick?
 
@@ -113,6 +116,7 @@ final class TrainingBook {
         // Vidžet nema svoje, pa čita kopiju iz zajedničke grupe.
         own = Self.stored(Self.key) ?? GlanceStore.read(OwnTraining.self, Self.key) ?? OwnTraining()
         loads = Self.stored(Self.loadsKey) ?? [:]
+        last = Self.stored(Self.lastKey) ?? [:]
         pick = Self.stored(Self.energyKey)
     }
 
@@ -167,9 +171,21 @@ final class TrainingBook {
     func adopt(_ catalog: TrainingCatalog) {
         if catalog.own != own { save(catalog.own) }
         if let pick = catalog.energy { keep(pick) }
+        if let sets = catalog.last, sets != last {
+            last = sets
+            UserDefaults.standard.set(try? JSONEncoder().encode(last), forKey: Self.lastKey)
+        }
         guard catalog.loads != loads else { return }
         loads = catalog.loads
         UserDefaults.standard.set(try? JSONEncoder().encode(loads), forKey: Self.loadsKey)
+    }
+
+    /// Kilaža od koje sat kreće, i serije od prošlog puta.
+    func startKg(_ item: Exercise) -> Double { loads[item.key] ?? item.startKg }
+
+    func lastSets(_ item: Exercise) -> [SetEntry] {
+        let text = last[item.key] ?? ""
+        return SetEntry.list(text, count: text.split(separator: ";").count).compactMap { $0 }
     }
 
     /// Kilaža kako se čita na satu. Dok telefon ne javi svoju, ona iz plana.
@@ -182,14 +198,17 @@ final class TrainingBook {
 struct TrainingCatalog: Codable, Equatable {
     var own: OwnTraining
     var loads: [String: Double]
+    /// Serije od prošlog puta, da sat predloži ista ponavljanja kao telefon.
+    var last: [String: String]?
     /// Po njoj sat bira iste vežbe kad se tip promeni na njemu.
     var energy: TrainingBook.EnergyPick?
 
     private static let key = "catalog"
 
-    init(own: OwnTraining, loads: [String: Double], energy: TrainingBook.EnergyPick?) {
+    init(own: OwnTraining, loads: [String: Double], last: [String: String], energy: TrainingBook.EnergyPick?) {
         self.own = own
         self.loads = loads
+        self.last = last
         self.energy = energy
     }
 

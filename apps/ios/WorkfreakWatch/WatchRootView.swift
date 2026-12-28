@@ -1,4 +1,5 @@
 import SwiftUI
+import WatchKit
 
 /// Koren aplikacije na satu: pre treninga izbor i početak, tokom treninga stranice koje se listaju.
 struct WatchRootView: View {
@@ -36,6 +37,8 @@ struct StartView: View {
                     HStack(spacing: 6) {
                         Text(store.type.name)
                             .font(.system(size: 17, weight: .heavy))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         Image(systemName: "chevron.down")
                             .font(.system(size: 11, weight: .bold))
                     }
@@ -100,31 +103,56 @@ struct StartView: View {
     }
 }
 
-/// Tokom treninga: levo upravljanje, u sredini serija ili pauza, desno pregled, pa spisak vežbi.
+/// Tokom treninga: levo upravljanje, u sredini serija ili pauza, desno spisak vežbi. Na kraju pregled.
 struct ActiveView: View {
     enum Tab: Hashable {
-        case controls, main, metrics, list
+        case controls, main, list
     }
 
     let store: WatchStore
     let workout: WorkoutManager
     @State private var tab: Tab = .main
+    /// Otvoren pregled pre nego što su sve serije gotove.
+    @State private var finishing = false
 
     var body: some View {
+        NavigationStack {
+            Group {
+                if finishing || store.allDone || workout.finish != .none {
+                    finish
+                } else {
+                    pages
+                }
+            }
+            .toolbar {
+                // Uz sat na vrhu, da ne zauzima red. Upravljanje ima svoje, veće vreme.
+                ToolbarItem(placement: .topBarLeading) {
+                    if tab != .controls || finishing || store.allDone {
+                        ElapsedText(workout: workout, size: 15)
+                    }
+                }
+            }
+        }
+    }
+
+    private var pages: some View {
         TabView(selection: $tab) {
-            ControlsView(workout: workout)
-                .tag(Tab.controls)
+            ControlsView(workout: workout) {
+                workout.skipRest()
+                withAnimation(.snappy(duration: 0.3)) { finishing = true }
+            }
+            .tag(Tab.controls)
             Group {
                 if workout.restUntil != nil {
-                    RestView(workout: workout)
-                } else {
-                    SetView(store: store, workout: workout)
+                    RestView(store: store, workout: workout)
+                } else if let slot = store.current {
+                    SetView(store: store, workout: workout, slot: slot, visible: tab == .main)
+                        // Nova vežba ili serija sa telefona je nov prikaz: krunica kreće od nule.
+                        .id(slot)
                 }
             }
             .animation(.snappy(duration: 0.3), value: workout.restUntil != nil)
             .tag(Tab.main)
-            MetricsView(store: store, workout: workout)
-                .tag(Tab.metrics)
             ExerciseListView(store: store) {
                 workout.skipRest()
                 withAnimation { tab = .main }
@@ -133,6 +161,27 @@ struct ActiveView: View {
         }
         .tabViewStyle(.page)
     }
+
+    /// Ako su sve serije gotove, nazad znači vratiti poslednju; inače samo zatvoriti pregled.
+    @ViewBuilder private var finish: some View {
+        let undo = store.allDone
+        FinishView(
+            store: store, workout: workout,
+            backSymbol: undo ? "arrow.uturn.backward" : "chevron.left",
+            backLabel: undo ? L("Vrati poslednju seriju") : L("Nazad")
+        ) {
+            withAnimation(.snappy(duration: 0.3)) {
+                if undo, let slot = store.undoable { store.undoSet(slot) }
+                tab = .main
+                finishing = false
+            }
+        }
+    }
+}
+
+/// Satovi od 40 i 41 mm: isti raspored, a crteži i brojevi manji.
+enum WatchSize {
+    static let compact = WKInterfaceDevice.current().screenBounds.width < 180
 }
 
 /// Vreme kao 18:42, ili 1:05:20 posle jednog sata.

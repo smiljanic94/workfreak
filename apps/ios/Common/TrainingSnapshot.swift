@@ -11,6 +11,10 @@ struct TrainingSnapshot: Codable, Equatable {
     var exercises: [String]
     /// Urađene serije na svakom mestu.
     var done: [Int]
+    /// Kilaža i ponavljanja urađenih serija na svakom mestu, u zapisu iz `SetEntry.text`; `nil` šalje verzija koja za njih ne zna.
+    var detail: [String]?
+    /// Na satu: mesta na kojima je vežba zamenjena posle poslednjeg stanja preuzetog od telefona.
+    var swapped: [Int]?
     /// Mesta redom kojim se rade; `nil` ih ostavlja kako jesu.
     var order: [Int]?
     /// Kada je stanje nastalo.
@@ -30,7 +34,7 @@ struct TrainingSnapshot: Codable, Equatable {
     static func fresh(type: String) -> TrainingSnapshot {
         // Obrisan trening se zamenjuje prvim iz plana, pa stanje mora da nosi njegov ključ.
         let type = TrainingPlan.type(type)
-        return TrainingSnapshot(day: today, type: type.key, exercises: type.list, done: Array(repeating: 0, count: type.list.count), stamp: 0, order: type.order)
+        return TrainingSnapshot(day: today, type: type.key, exercises: type.list, done: Array(repeating: 0, count: type.list.count), detail: Array(repeating: "", count: type.list.count), stamp: 0, order: type.order)
     }
 
     /// Mesta redom kojim se rade. Nepotpun redosled ne sme da sakrije vežbu.
@@ -38,6 +42,24 @@ struct TrainingSnapshot: Codable, Equatable {
         let all = Array(exercises.indices)
         guard let order, order.sorted() == all else { return all }
         return order
+    }
+
+    /// Urađene serije na mestu; `nil` je serija bez poznate kilaže.
+    func entries(_ slot: Int) -> [SetEntry?] {
+        SetEntry.list(note(slot), count: done[slot])
+    }
+
+    /// Upisuje serije i njihov broj zajedno, da se nikad ne raziđu.
+    mutating func write(_ list: [SetEntry?], at slot: Int) {
+        var notes = exercises.indices.map(note)
+        notes[slot] = SetEntry.text(list)
+        detail = notes
+        done[slot] = list.count
+    }
+
+    private func note(_ slot: Int) -> String {
+        guard let detail, detail.count == exercises.count else { return "" }
+        return detail[slot]
     }
 
     var isToday: Bool { abs(day - Self.today) < 1 }
@@ -49,6 +71,7 @@ struct TrainingSnapshot: Codable, Equatable {
     func sameContent(as other: TrainingSnapshot?) -> Bool {
         guard let other else { return false }
         return day == other.day && type == other.type && exercises == other.exercises && done == other.done && slots == other.slots
+            && exercises.indices.map(note) == other.exercises.indices.map(other.note)
     }
 
     // MARK: Zapis za WatchConnectivity
@@ -57,14 +80,18 @@ struct TrainingSnapshot: Codable, Equatable {
         var values: [String: Any] = ["day": day, "type": type, "exercises": exercises, "done": done, "stamp": stamp, "seen": seen]
         values["erased"] = erased
         values["order"] = order
+        values["detail"] = detail
+        values["swapped"] = swapped
         return values
     }
 
-    init(day: Double, type: String, exercises: [String], done: [Int], stamp: Double, seen: Double = 0, erased: Double? = nil, order: [Int]? = nil) {
+    init(day: Double, type: String, exercises: [String], done: [Int], detail: [String]? = nil, swapped: [Int]? = nil, stamp: Double, seen: Double = 0, erased: Double? = nil, order: [Int]? = nil) {
         self.day = day
         self.type = type
         self.exercises = exercises
         self.done = done
+        self.detail = detail
+        self.swapped = swapped
         self.stamp = stamp
         self.seen = seen
         self.erased = erased
@@ -79,6 +106,6 @@ struct TrainingSnapshot: Codable, Equatable {
               let stamp = dictionary["stamp"] as? Double,
               exercises.count == done.count
         else { return nil }
-        self.init(day: day, type: type, exercises: exercises, done: done, stamp: stamp, seen: dictionary["seen"] as? Double ?? 0, erased: dictionary["erased"] as? Double, order: dictionary["order"] as? [Int])
+        self.init(day: day, type: type, exercises: exercises, done: done, detail: dictionary["detail"] as? [String], swapped: dictionary["swapped"] as? [Int], stamp: stamp, seen: dictionary["seen"] as? Double ?? 0, erased: dictionary["erased"] as? Double, order: dictionary["order"] as? [Int])
     }
 }
