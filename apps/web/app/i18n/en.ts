@@ -303,7 +303,8 @@ export const en: Dict = {
   },
   story: {
     title: "It started on the web.",
-    lead: "The first Workfreak was a web app, built at the end of 2025. It won a weekly award and launched on Product Hunt. In October 2026 we retired it and started over on the iPhone.",
+    lead: "The first Workfreak was a web app, built at the end of 2025. It won a weekly award and launched on Product Hunt, but it wasn't the right platform. We took the lessons and built v2: simpler, with open source code that anyone can check.",
+    own: "Your data stays yours. The log lives on your phone, and we have no copy that we can read. You can also connect your own AI agent, under the privacy terms you already have with its company.",
     hunt: {
       place: "#12",
       text: "of the day on Product Hunt, out of more than 300 launches",
@@ -323,15 +324,19 @@ export const en: Dict = {
         "Account required",
         "$5 a month",
         "Log kept on a server",
+        "AI only inside the app",
+        "Closed code",
       ],
     },
     now: {
-      title: "Workfreak today",
+      title: "Workfreak v2",
       items: [
         "An iPhone and Apple Watch app",
         "No account",
         "Free",
         "Log kept on your phone",
+        "Works with your own AI agent",
+        "Open source",
       ],
     },
     slides: {

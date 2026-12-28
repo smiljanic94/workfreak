@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Fragment } from "react";
 import { ChatDemo } from "../components/ChatDemo";
 import { DayTimeline } from "../components/DayTimeline";
 import { Download } from "../components/Download";
@@ -95,7 +96,9 @@ export default async function Home({
                 <h1>
                   {/* Prelom ide između rečenica, a ne usred druge. */}
                   {t.hero.title.split(/(?<=\.) /).map((part) => (
-                    <span key={part}>{part} </span>
+                    <Fragment key={part}>
+                      <span>{part}</span>{" "}
+                    </Fragment>
                   ))}
                 </h1>
                 <p className="lead">{t.hero.lead}</p>
@@ -291,7 +294,10 @@ export default async function Home({
           <div className="wrap">
             <div className="section-head">
               <h2>{t.story.title}</h2>
-              <p className="lead">{t.story.lead}</p>
+              <div className="copy">
+                <p className="lead">{t.story.lead}</p>
+                <p className="lead">{t.story.own}</p>
+              </div>
             </div>
             <ul className="awards">
               {awards.map((a) => (
