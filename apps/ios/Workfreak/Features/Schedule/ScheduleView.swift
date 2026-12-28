@@ -6,14 +6,14 @@ struct ScheduleView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 frame
                 eventsSection
                 if calendar.status == .ready {
                     freeSection
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, Space.page)
             .padding(.top, 4)
             .padding(.bottom, 16)
         }
@@ -27,7 +27,7 @@ struct ScheduleView: View {
     private var frame: some View {
         HStack(spacing: 6) {
             anchor(symbol: "sunrise", title: L("Ustajanje"), value: "08:00–09:30", tint: Theme.butter)
-            anchor(symbol: "dumbbell", title: L("Trening"), value: L("pre posla"), tint: Theme.sage)
+            anchor(symbol: "dumbbell", title: L("Trening"), value: L("pre posla"), tint: Theme.sky)
             anchor(symbol: "moon", title: L("Ekrani"), value: L("do \(Evening.clock)"), tint: Theme.lilac)
         }
     }
@@ -35,22 +35,22 @@ struct ScheduleView: View {
     private func anchor(symbol: String, title: String, value: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.symbol(17))
                 // Ikone nisu iste visine; stalna visina drži sve tri pločice jednakim.
                 .frame(height: 20)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.captionStrong))
                     .foregroundStyle(Theme.peachInk)
                 Text(value)
-                    .font(.system(size: 14, weight: .heavy))
+                    .font(.app(.action))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(tint))
+        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(tint))
         .accessibilityElement(children: .combine)
     }
 
@@ -63,15 +63,15 @@ struct ScheduleView: View {
         case .unknown:
             VStack(alignment: .leading, spacing: 10) {
                 Text(L("Da vidiš sastanke i slobodne termine, dozvoli čitanje kalendara. Aplikacija ga samo čita, a asistent dobija jedino kad si zauzet, bez naziva sastanaka."))
-                    .font(.system(size: 14))
+                    .font(.app(.body))
                     .foregroundStyle(Theme.muted)
                 Button {
                     Task { await calendar.load(askIfNeeded: true) }
                 } label: {
                     Text(L("Dozvoli kalendar"))
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.app(.value))
                         .foregroundStyle(Theme.ground)
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, 16)
                         .frame(minHeight: 46)
                         .background(Capsule().fill(Theme.ink))
                 }
@@ -79,7 +79,7 @@ struct ScheduleView: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
         case .denied:
             note(L("Čitanje kalendara nije dozvoljeno. Uključi ga u Settings → Workfreak → Calendars."))
         case .ready:
@@ -97,7 +97,7 @@ struct ScheduleView: View {
                         row(event)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
             }
         }
     }
@@ -109,21 +109,21 @@ struct ScheduleView: View {
         return HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(event.allDay ? L("Ceo dan") : Fmt.time(event.start))
-                    .font(.system(size: 15, weight: .heavy))
+                    .font(.app(.value))
                 if !event.allDay {
                     Text(Fmt.time(event.end))
-                        .font(.system(size: 12))
+                        .font(.app(.caption))
                         .foregroundStyle(Theme.muted)
                 }
             }
             .frame(width: 62, alignment: .leading)
             Text(event.title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.app(.medium))
                 .lineLimit(2)
             Spacer(minLength: 0)
             if live {
                 Text(L("sada"))
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.app(.micro))
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(Capsule().fill(Theme.peach))
@@ -148,15 +148,15 @@ struct ScheduleView: View {
                 ForEach(slots) { slot in
                     HStack {
                         Text(Fmt.time(slot.start) + "–" + Fmt.time(slot.end))
-                            .font(.system(size: 15, weight: .heavy))
+                            .font(.app(.value))
                         Spacer(minLength: 8)
                         Text(duration(slot.minutes))
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.app(.label))
                             .foregroundStyle(Theme.peachInk)
                     }
                     .padding(.horizontal, 16)
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.sage))
+                    .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.sage))
                     .accessibilityElement(children: .combine)
                 }
             }
@@ -172,16 +172,16 @@ struct ScheduleView: View {
 
     private func note(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 15))
+            .font(.app(.reading))
             .foregroundStyle(Theme.muted)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .bold))
+            .font(.app(.label))
             .foregroundStyle(Theme.muted)
             .padding(.top, 4)
             .padding(.leading, 4)

@@ -166,7 +166,7 @@ struct TrainingView: View {
 
     private var page: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 DayStrip(today: today, picked: $pastDay, filled: Set(logs.lazy.filter { $0.setsDone > 0 }.map(\.day)))
                     .id("vrh")
                 picker
@@ -181,9 +181,9 @@ struct TrainingView: View {
                         row(slot)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, Space.page)
             .padding(.top, 4)
             .padding(.bottom, 16)
         }
@@ -274,14 +274,14 @@ struct TrainingView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         Text(type.name)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.app(.button))
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.symbol(13, .bold))
                     }
                     .foregroundStyle(Theme.ground)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.darkTile))
                 }
@@ -291,9 +291,9 @@ struct TrainingView: View {
 
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(totalDone) / \(totalSets)")
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.app(.heading))
                     Text(L("serija"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(.captionStrong))
                         .foregroundStyle(Theme.muted)
                 }
                 .accessibilityElement(children: .ignore)
@@ -301,16 +301,16 @@ struct TrainingView: View {
             }
             // Sopstveni trening ima svoje vežbe, pa energija nema šta da menja.
             if isToday, !type.isOwn { energy }
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 DemandBars(level: workoutDemand)
                 Text(demandLine)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
             }
             .padding(.leading, 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(demandLine)
             Text(lastDoneLine)
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .padding(.leading, 4)
         }
@@ -330,7 +330,7 @@ struct TrainingView: View {
                     }
                 } label: {
                     Image(systemName: level == .low ? "battery.25percent" : (level == .normal ? "battery.50percent" : "battery.100percent"))
-                        .font(.system(size: 21, weight: .semibold))
+                        .font(.symbol(21))
                         .foregroundStyle(level == current ? Theme.ground : Theme.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
@@ -388,7 +388,7 @@ struct TrainingView: View {
             trailing: nextSwap(slot).map { key in
                 SwipeAction(symbol: "arrow.triangle.2.circlepath", label: L("Zameni sledećom zamenom"), tint: Theme.sky) { swap(slot, to: key) }
             },
-            cornerRadius: 18
+            cornerRadius: Radius.row
           ) {
             HStack(spacing: 12) {
                 Button {
@@ -397,12 +397,12 @@ struct TrainingView: View {
                     HStack(spacing: 12) {
                         FigureView(key: item.figure, animated: !isOpen)
                             .frame(width: 60, height: 51)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(finished ? Theme.sage : Theme.ground))
+                            .background(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous).fill(finished ? Theme.sage : Theme.ground))
                             // Gotova vežba: zelena sličica sa kvačicom.
                             .overlay(alignment: .bottomTrailing) {
                                 if finished {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 11, weight: .heavy))
+                                        .font(.symbol(11, .heavy))
                                         .foregroundStyle(Color.white)
                                         .frame(width: 22, height: 22)
                                         .background(Circle().fill(Theme.ink))
@@ -414,14 +414,14 @@ struct TrainingView: View {
                             .animation(.snappy(duration: 0.25), value: finished)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.app(.strong))
                                 .foregroundStyle(finished ? Theme.muted : Theme.ink)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                             HStack(spacing: 6) {
                                 DemandBars(level: item.demand)
                                 Text(meta(item, load: item.loadLabel(next(slot).kg), done: count))
-                                    .font(.system(size: 13))
+                                    .font(.app(.note))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
                             }
@@ -437,7 +437,7 @@ struct TrainingView: View {
                     swipeLock.tap { toggleSwap(slot) }
                 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.symbol(15))
                         .foregroundStyle(isOpen && swapping ? Theme.ground : Theme.ink)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(isOpen && swapping ? Theme.ink : Theme.ground))
@@ -507,7 +507,7 @@ struct TrainingView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { graph.toggle() }
                     } label: {
                         Image(systemName: "chart.line.uptrend.xyaxis")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.symbol(15))
                             .foregroundStyle(graph ? Theme.card : Theme.ink)
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(graph ? Theme.ink : Theme.card))
@@ -519,12 +519,12 @@ struct TrainingView: View {
                 }
             }
             .frame(height: 170)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.ground))
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.ground))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
 
             lastLine(item, last: last, current: next(slot).kg, finished: count >= item.setCount)
 
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 StepTile(
                     label: L("Kilaža"),
                     value: (item.isBodyweight && value.kg > 0 ? "+" : "") + Fmt.kilos(value.kg),
@@ -551,20 +551,20 @@ struct TrainingView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                     DemandBars(level: item.demand)
                     Text(L("Zahtevnost \(item.demandName). ") + item.demandNote)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.app(.label))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if !item.isOwn {
                     Text(L("Angažuje: ") + item.muscles)
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(L("Oprema: ") + item.equipment)
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
             }
         }
@@ -572,13 +572,13 @@ struct TrainingView: View {
 
     /// Prošli put i, kad je zaslužen, sledeći korak. Visina je stalna i kad predloga nema.
     private func lastLine(_ item: Exercise, last: LiftSession?, current: Double, finished: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             Image(systemName: last == nil ? "flag" : "clock.arrow.circlepath")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.symbol(14))
                 .foregroundStyle(Theme.muted)
                 .accessibilityLabel(last == nil ? L("polazna kilaža") : L("Prošli put"))
             Text(last.map { Lifts.line($0, item) } ?? usualLoad(item))
-                .font(.system(size: 15, weight: .bold))
+                .font(.app(.value))
                 .foregroundStyle(Theme.peachInk)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -594,9 +594,9 @@ struct TrainingView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 12, weight: .heavy))
+                            .font(.symbol(12, .heavy))
                         Text(Fmt.kilos(raise))
-                            .font(.system(size: 14, weight: .heavy))
+                            .font(.app(.action))
                             .monospacedDigit()
                     }
                     .padding(.horizontal, 12)
@@ -625,14 +625,14 @@ struct TrainingView: View {
                 if ready, entry == nil {
                     // Serija bez poznate kilaže: sa sata ili od ranije.
                     Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.symbol(16, .heavy))
                 } else {
                     Text("\(entry?.reps ?? index + 1)")
-                        .font(.system(size: 17, weight: .heavy))
+                        .font(.app(.card))
                 }
                 if let entry, !(item.isBodyweight && entry.kg == 0) {
                     Text(Fmt.kilos(entry.kg))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.app(.micro))
                 }
             }
             .monospacedDigit()
@@ -664,7 +664,7 @@ struct TrainingView: View {
         return VStack(alignment: .leading, spacing: 8) {
             if current.key == base.key, let why = base.why {
                 Text(why)
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .padding(.horizontal, 4)
             }
@@ -679,11 +679,11 @@ struct TrainingView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
                                 Text(option.name)
-                                    .font(.system(size: 15, weight: .bold))
+                                    .font(.app(.value))
                                     .lineLimit(1)
                                 if key == base.key {
                                     Text(L("iz plana"))
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(.app(.micro))
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
                                         .background(Capsule().fill(Theme.sky))
@@ -692,7 +692,7 @@ struct TrainingView: View {
                             HStack(spacing: 6) {
                                 DemandBars(level: option.demand)
                                 Text(option.prescription + " · " + usualLoad(option) + " · " + option.equipment)
-                                    .font(.system(size: 12))
+                                    .font(.app(.caption))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
                             }
@@ -701,7 +701,7 @@ struct TrainingView: View {
                     }
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ground))
+                    .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.ground))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Zameni sa: \(option.name), \(option.prescription), \(usualLoad(option)), zahtevnost \(option.demandName)"))
@@ -856,7 +856,7 @@ struct DemandBars: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(1...3, id: \.self) { step in
-                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                Capsule()
                     .fill(step <= level ? Theme.ink : Theme.navIdle.opacity(0.4))
                     .frame(width: 4, height: CGFloat(4 + step * 3))
             }

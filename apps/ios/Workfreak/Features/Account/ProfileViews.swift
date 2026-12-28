@@ -7,13 +7,13 @@ func settingsCard<Content: View>(@ViewBuilder _ content: () -> Content) -> some 
     content()
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
 }
 
 @MainActor
 func settingsLabel(_ text: String) -> some View {
     Text(text)
-        .font(.system(size: 13, weight: .bold))
+        .font(.app(.label))
         .foregroundStyle(Theme.muted)
 }
 
@@ -21,7 +21,7 @@ func settingsLabel(_ text: String) -> some View {
 func settingsRoundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         Image(systemName: symbol)
-            .font(.system(size: 16, weight: .bold))
+            .font(.symbol(16, .bold))
             .frame(width: 46, height: 46)
             .background(Circle().fill(Theme.ground))
     }
@@ -79,7 +79,7 @@ struct ProfileFields: View {
     }
 
     private var about: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             settingsCard {
                 VStack(spacing: 14) {
                     settingsLabel(L("Težina sada"))
@@ -90,26 +90,26 @@ struct ProfileFields: View {
                         // a decimala se uvek piše, pa se cifre pri prevlačenju ne pomeraju.
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             Text(Fmt.number(888.8, digits: 1))
-                                .font(.system(size: 40, weight: .heavy))
+                                .font(.app(.big))
                                 .monospacedDigit()
                                 .lineLimit(1)
                                 .hidden()
                                 .overlay(alignment: .trailing) {
                                     Text(Fmt.number(weight, digits: 1))
-                                        .font(.system(size: 40, weight: .heavy))
+                                        .font(.app(.big))
                                         .monospacedDigit()
                                         .lineLimit(1)
                                         .fixedSize()
                                         .foregroundStyle(Theme.ink)
                                 }
                             Text("kg")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.app(.medium))
                                 .foregroundStyle(Theme.ink)
                         }
                         .padding(.horizontal, 22)
                         .frame(height: 62)
-                        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.sage))
-                        HStack(spacing: 46) {
+                        .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.sage))
+                        HStack(spacing: 46) { // mimo sistema: razmak između stopala na vagi
                             footprint
                             footprint
                         }
@@ -117,7 +117,7 @@ struct ProfileFields: View {
                     .padding(.vertical, 18)
                     .frame(maxWidth: 230)
                     .frame(maxWidth: .infinity)
-                    .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.ground))
+                    .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Theme.ground))
                     .scaleEffect(pressing ? 0.97 : 1)
                     .animation(.snappy(duration: 0.2), value: pressing)
                     .accessibilityHidden(true)
@@ -129,7 +129,7 @@ struct ProfileFields: View {
             settingsCard {
                 HStack(spacing: 14) {
                     Image(systemName: "figure.stand")
-                        .font(.system(size: CGFloat(height) * 0.36))
+                        .font(.symbol(CGFloat(height) * 0.36, .regular))
                         .frame(width: 70, height: 84, alignment: .bottom)
                         .animation(.snappy(duration: 0.2), value: height)
                         .accessibilityHidden(true)
@@ -137,10 +137,10 @@ struct ProfileFields: View {
                         settingsLabel(L("Visina"))
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text("\(height)")
-                                .font(.system(size: 30, weight: .heavy))
+                                .font(.app(.number))
                                 .monospacedDigit()
                             Text("cm")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.app(.medium))
                                 .foregroundStyle(Theme.muted)
                         }
                     }
@@ -156,17 +156,17 @@ struct ProfileFields: View {
                         settingsLabel(L("Pol i godine"))
                         optional
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         choice(L("Muški"), on: sex == "m") { sex = sex == "m" ? "" : "m" }
                         choice(L("Ženski"), on: sex == "z") { sex = sex == "z" ? "" : "z" }
                     }
                     HStack(spacing: 14) {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text(age.map { "\($0)" } ?? "–")
-                                .font(.system(size: 30, weight: .heavy))
+                                .font(.app(.number))
                                 .monospacedDigit()
                             Text(L("god."))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.app(.medium))
                                 .foregroundStyle(Theme.muted)
                         }
                         .accessibilityElement(children: .combine)
@@ -178,7 +178,7 @@ struct ProfileFields: View {
                             .buttonRepeatBehavior(.enabled)
                     }
                     Text(L("Zbog tačnije računice kalorija. Možeš da preskočiš."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                 }
             }
@@ -189,13 +189,13 @@ struct ProfileFields: View {
                         settingsLabel(L("Tegovi"))
                         optional
                     }
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         ForEach(Lifts.Level.allCases, id: \.self) { level in
                             choice(level.name, on: lifting == level.rawValue) { lifting = lifting == level.rawValue ? "" : level.rawValue }
                         }
                     }
                     Text(L("Po ovome i po težini biram kilažu kad vežbu radiš prvi put."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -207,7 +207,7 @@ struct ProfileFields: View {
                         settingsLabel("BMI")
                         Spacer(minLength: 8)
                         Text(Fmt.number(bmi, digits: 1))
-                            .font(.system(size: 22, weight: .heavy))
+                            .font(.app(.title))
                             .monospacedDigit()
                     }
                     GeometryReader { geo in
@@ -224,13 +224,13 @@ struct ProfileFields: View {
                     .frame(height: 14)
                     .accessibilityHidden(true)
                     Text(L("za računicu, ne za ocenu"))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                 }
             }
 
             Text(L("Sve se menja kasnije na ekranu Nalog."))
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .padding(.horizontal, 4)
         }
@@ -244,7 +244,7 @@ struct ProfileFields: View {
 
     private var optional: some View {
         Text(L("opciono"))
-            .font(.system(size: 11, weight: .bold))
+            .font(.app(.micro))
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .background(Capsule().fill(Theme.ground))
@@ -261,7 +261,7 @@ struct ProfileFields: View {
     private func choice(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .bold))
+                .font(.app(.value))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .foregroundStyle(on ? Theme.ground : Theme.ink)
@@ -294,7 +294,7 @@ struct GoalFields: View {
     }
 
     private var goal: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             settingsCard {
                 pathChart
             }
@@ -305,10 +305,10 @@ struct GoalFields: View {
                         settingsLabel(L("Ciljna težina"))
                         Spacer(minLength: 8)
                         Text(Fmt.number(target, digits: 1))
-                            .font(.system(size: 30, weight: .heavy))
+                            .font(.app(.number))
                             .monospacedDigit()
                         Text("kg")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.app(.medium))
                             .foregroundStyle(Theme.muted)
                     }
                     RulerPicker(value: $target, range: 40...max(40.5, weight - 0.5), label: L("Ciljna težina"), unit: "kg") { _ in }
@@ -321,10 +321,10 @@ struct GoalFields: View {
                         settingsLabel(L("Rok"))
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
                             Text("\(weeks)")
-                                .font(.system(size: 30, weight: .heavy))
+                                .font(.app(.number))
                                 .monospacedDigit()
                             Text(L("nedelja"))
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.app(.medium))
                                 .foregroundStyle(Theme.muted)
                         }
                     }
@@ -336,14 +336,14 @@ struct GoalFields: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 Text(L("Plan iz ovih brojeva"))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.captionStrong))
                     .foregroundStyle(Theme.navIdle)
-                HStack(alignment: .top, spacing: 8) {
+                HStack(alignment: .top, spacing: Space.row) {
                     planNumber(Fmt.number(plan.kcal), L("kcal na dan treninga"))
                     planNumber("\(plan.protein) g", L("proteina dnevno"))
                     planNumber(Fmt.number(plan.rate, digits: 2) + " kg", L("nedeljno"))
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                     if warns {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(Theme.accent)
@@ -352,12 +352,12 @@ struct GoalFields: View {
                     Text(verdict)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.system(size: 14, weight: .semibold))
+                .font(.app(.action))
             }
             .foregroundStyle(Theme.ground)
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.darkTile))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.darkTile))
         }
     }
 
@@ -375,12 +375,12 @@ struct GoalFields: View {
     private func planNumber(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 20, weight: .heavy))
+                .font(.app(.heading))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(caption)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.app(.micro))
                 .foregroundStyle(Theme.navIdle)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -417,15 +417,15 @@ struct GoalFields: View {
                 context.fill(dot, with: .color(Theme.ink))
             }
             context.draw(
-                Text(startText).font(.system(size: 13, weight: .heavy)),
+                Text(startText).font(.app(.label)),
                 at: CGPoint(x: start.x, y: start.y - 14)
             )
             context.draw(
-                Text(endText).font(.system(size: 13, weight: .heavy)),
+                Text(endText).font(.app(.label)),
                 at: CGPoint(x: end.x, y: max(10, end.y - 14))
             )
             context.draw(
-                Text(L("\(weeks) nedelja")).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.muted),
+                Text(L("\(weeks) nedelja")).font(.app(.captionStrong)).foregroundStyle(Theme.muted),
                 at: CGPoint(x: size.width / 2, y: size.height - 8)
             )
         }

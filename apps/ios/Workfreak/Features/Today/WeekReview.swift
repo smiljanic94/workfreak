@@ -114,11 +114,11 @@ struct WeekReviewCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 10) {
                 Image(systemName: "calendar.badge.checkmark")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.symbol(15))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.sage))
                 Text(L("Tvoja nedelja"))
-                    .font(.system(size: 17, weight: .heavy))
+                    .font(.app(.card))
                 Spacer(minLength: 0)
                 DetailRoundButton(symbol: "xmark", label: L("Zatvori"), fill: Theme.ground, action: onClose)
             }
@@ -127,36 +127,36 @@ struct WeekReviewCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack(spacing: 5) {
                             Image(systemName: item.symbol)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.symbol(13))
                             Spacer(minLength: 0)
                             Image(systemName: item.good ? "checkmark" : "arrow.down")
-                                .font(.system(size: 10, weight: .heavy))
+                                .font(.symbol(10, .heavy))
                                 .foregroundStyle(item.good ? Theme.ink : Theme.accent)
                         }
                         Text(item.value)
-                            .font(.system(size: 16, weight: .heavy))
+                            .font(.app(.strong))
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Text(item.label)
-                            .font(.system(size: 12))
+                            .font(.app(.caption))
                             .foregroundStyle(Theme.muted)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
                     .padding(10)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
+                    .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("\(item.label): \(item.value), " + (item.good ? L("u planu") : L("ispod plana")))
                 }
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                 Image(systemName: "arrow.turn.down.right")
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(.symbol(13, .heavy))
                     .foregroundStyle(Theme.accent)
                     .accessibilityLabel(L("Jedna promena"))
                 Text(review.change)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.app(.value))
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.top, 2)
@@ -167,7 +167,7 @@ struct WeekReviewCard: View {
         .padding(.leading, 14)
         .padding(.trailing, DetailCorner.trailing)
         .padding(.bottom, 14)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Nedeljni pregled"))
     }

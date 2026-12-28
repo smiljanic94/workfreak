@@ -44,7 +44,7 @@ struct SwipeAction {
 struct SwipeRow<Content: View>: View {
     var leading: SwipeAction?
     var trailing: SwipeAction?
-    var cornerRadius: CGFloat = 22
+    var cornerRadius: CGFloat = Radius.tile
     @ViewBuilder var content: () -> Content
 
     @Environment(SwipeLock.self) private var lock
@@ -155,7 +155,7 @@ struct SwipeRow<Content: View>: View {
             item.action()
         } label: {
             Image(systemName: item.symbol)
-                .font(.system(size: 18, weight: .bold))
+                .font(.symbol(18, .bold))
                 .foregroundStyle(Theme.ink)
                 .frame(width: reveal - 8)
                 .frame(maxHeight: .infinity)

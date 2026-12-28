@@ -4,7 +4,7 @@ How Workfreak looks, moves and talks, so that something new feels like it was al
 
 ![Colors, type, corners and components of the Workfreak app](design/design-system.png)
 
-The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/Theme.swift), shared by the iPhone app, the watch app and the widgets. If this page and the code disagree, trust the code and fix this page in the same pull request.
+The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/Theme.swift), and text styles, corners and spacing in [`Common/Style.swift`](../apps/ios/Common/Style.swift). If this page and the code disagree, trust the code and fix this page in the same pull request.
 
 ## The short version
 
@@ -21,7 +21,8 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 
 - [ ] Does it belong to one of the four pages, to Account or to the assistant? There is no fifth page.
 - [ ] Can an existing component do it? See [Components](#components).
-- [ ] Are all colors from `Theme`? Add a new one only when it has a new meaning.
+- [ ] Does `python3 apps/ios/check-design.py` pass? See [The check](#the-check).
+- [ ] Do you need a new color, text style or corner? Add one only when it has a new meaning, in the same place as the others.
 - [ ] Does it look right with no data, with a lot of data and with the longest text in all five languages?
 - [ ] Does anything move when the data arrives, or when you tap?
 - [ ] Can you reach every action without a gesture?
@@ -38,19 +39,21 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 | `ink` | `#071952` | Text, icons, primary buttons, the selected state, the assistant's layer |
 | `muted` | `#5A6283` | Captions, units, hints |
 | `accent` | `#F0894A` | The assistant |
-| `peach`, `peachSoft` | `#F7D8BF`, `#FBEADC` | Food: the card and the rows inside it |
+| `peach`, `peachSoft` | `#F7D8BF`, `#FBEADC` | Food: the card and the rows inside it. In the chat, what the person said |
 | `peachInk` | `#4A5380` | Secondary text on peach |
 | `sky` | `#D3E4EE` | Weight and training |
 | `sage` | `#DCE7CC` | Sleep, finished things, what the assistant saved |
 | `butter` | `#F4E7B4` | Walking |
 | `lilac` | `#E7D9EE` | Account, bedtime, what the assistant remembers |
-| `good`, `bad` | `#4C9F68`, `#C93B2E` | Habits only |
+| `good`, `bad` | `#4C9F68`, `#C93B2E` | Habits. `bad` is also for errors and deleting |
+| `goodInk` | `#2C6E3F` | Green text on white, where `good` is too light |
 | `darkTile` | `#172E76` | Boxes and buttons on `ink` |
 | `navIdle` | `#97A1C8` | Idle icons on `ink`, empty dots and dashed outlines |
 | `suggestionMuted`, `suggestionBody` | `#B9C1DE`, `#E3E7F4` | Labels and text on `ink` |
 
 - Never use pure black for text or surfaces. The one place for black is the dimming behind an open card, at 40 percent (`DetailDim`).
 - A pastel has a job. Reuse the one that matches the meaning. Don't pick one because it looks nice next to its neighbor.
+- The meal editor is the one place where pastels only tell things apart: protein `sky`, carbs `butter`, fat `sage`.
 - One large pastel card carries a page. Small tiles may use their own pastel. Everything else stays on `card`.
 - `accent` is a fill with `ink` on it, not a text color. Apart from the assistant, it is only a thin mark for "now" or "look here", like the outline on today. The watch has no assistant screen, so there it marks Start.
 - `good` means it didn't happen or it is done. `bad` means it happened. A day without a habit you want to keep is empty, not red, because the week is what counts. Meals, weight and training never turn red.
@@ -59,21 +62,28 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 
 ## Type
 
-The app uses the system font through `.font(.system(size:weight:))`. The website uses Plus Jakarta Sans.
+The app uses the system font. Pick a style by what the text is, not by its size: `.font(.app(.body))`. Icons take their size from the circle or row they stand in: `.font(.symbol(18, .bold))`. The website uses Plus Jakarta Sans.
 
-| Role | Size, weight | Example |
-| --- | --- | --- |
-| Main number of a page | 52 heavy | 2,150 |
-| Main number of an open card or editor | 34 heavy, 30 in Account | 78.4 kg |
-| Page name | 19 heavy, tracking −0.3 | Today |
-| Card title, question, answer button | 17 heavy | Alcohol today? |
-| Primary button | 17 bold | Save 540 kcal |
-| Value in a number box | 16 heavy | 72 bpm |
-| Value on a tile | 15 heavy | 7.6 h |
-| Text | 14 regular, 15 in the chat | |
-| Label, second line | 13 semibold | |
-| Label in a number box | 12 regular | 7-day average |
-| Unit, day, period | 11 semibold or bold | last night |
+| Style | Size, weight | Use | Example |
+| --- | --- | --- | --- |
+| `hero` | 52 heavy | The one number a page is about | 2,150 |
+| `big` | 40 heavy | A number you set or follow on its own card: the scale, food eaten today | 1,250 |
+| `number` | 30 heavy | The main number of a card or an editor, and the title of a setup step | 78.4 kg |
+| `title` | 22 heavy | A number in a field that you change | 120 g |
+| `heading` | 20 heavy | The page name, the title of a sheet, a total in a row | Today |
+| `card` | 17 heavy | A card title, a question, a button that logs something | Alcohol today? |
+| `button` | 17 bold | The main button, and a name being typed | Save 540 kcal |
+| `strong` | 16 heavy | A value in a number box, the name of an item in a list | 72 bpm |
+| `value` | 15 heavy | A value on a tile, a smaller title, a button inside a card | 7.6 h |
+| `medium` | 15 semibold | Emphasized text in a row, and the unit next to a large number | Omelette and bread |
+| `reading` | 15 regular | Text people read for longer: the chat, an introduction, a text field | How am I doing today? |
+| `action` | 14 bold | A small button, a choice, a number in a row | Try again |
+| `body` | 14 regular | An explanation | Total sleep last night, without time awake. |
+| `label` | 13 semibold | The name above a field or a group, the second line of a title | Suggestion for your next meal |
+| `note` | 13 regular | A smaller remark | You can change all of this later. |
+| `captionStrong` | 12 semibold | A short name next to a value | Protein |
+| `caption` | 12 regular | The label in a number box | 7-day average |
+| `micro` | 11 semibold | The smallest text: unit, day, period. Nothing smaller | last night |
 
 - Make things important with weight before size.
 - 11 is the smallest text. Below that there are only symbols.
@@ -82,20 +92,23 @@ The app uses the system font through `.font(.system(size:weight:))`. The website
 
 ## Space, corners and depth
 
-- 18 from the screen edge, 12 between cards, 8 between things in a row, 6 between the four metric tiles, 14 or 16 inside a card.
+- `Space.page` (18) from the screen edge, `Space.cards` (12) between cards, `Space.row` (8) between things in a row. Inside a card use 2, 4, 6, 8, 10, 12, 14 or 16.
 - Corners are always `style: .continuous`. The bigger the surface, the rounder:
 
-| Corner | Where |
-| --- | --- |
-| 14 | Thumbnail |
-| 16 | Number box, field, day |
-| 18 | Row inside a card |
-| 20 | Chat message |
-| 22 | Tile, list row, assistant card |
-| 26 | Full-width card |
-| 28 | The main cards: intake, suggestion, week |
-| 30 | A card that is open above the page |
-| Capsule | Buttons, the header, progress |
+| `Radius` | Corner | Where |
+| --- | --- | --- |
+| `bar` | 8 | A bar in a chart |
+| `thumb` | 14 | Thumbnail |
+| `box` | 16 | Number box, field, day |
+| `row` | 18 | Row inside a card |
+| `bubble` | 20 | Chat message |
+| `tile` | 22 | Tile, list row, assistant card |
+| `card` | 26 | Full-width card |
+| `hero` | 28 | The main cards: intake, suggestion, week |
+| `open` | 30 | A card that is open above the page |
+| `page` | 40 | The bottom edge of the page |
+
+Buttons, the header and progress marks are a `Capsule`.
 
 - Shadows are soft and tinted. A card uses `Theme.shadow, radius: 14, y: 8`, a tile `radius: 8, y: 5`, the peach card `Theme.peachShadow, radius: 13, y: 10`.
 - Separate things with space or a fill, not with borders or lines. A dashed outline means "not there yet": an empty place, or a proposal waiting for a yes.
@@ -168,11 +181,23 @@ Use SF Symbols, semibold or bold. No emoji and no other icon sets. One icon mean
 
 The website in `apps/web` uses the same colors, listed at the top of `app/globals.css`. Its page background is a little lighter than `ground`. Show the real app in pictures, with made-up numbers.
 
+## The check
+
+`python3 apps/ios/check-design.py` lists every line that goes around the system: a color that isn't in `Theme`, a text size or a corner written as a number, a corner that isn't continuous, an odd spacing step, text without `L("…")`. It needs nothing but Python 3, and it runs on every pull request that changes the app.
+
+If a line needs an exception, say why at its end, and the check skips it:
+
+```swift
+HStack(spacing: 46) { // mimo sistema: razmak između stopala na vagi
+```
+
+The check reads code, not screens. It can't tell whether a color fits the meaning or whether something jumps, so look at the screen too.
+
 ## Known gaps
 
 These are open, and help is welcome. Open an issue first.
 
 - **Larger text.** Sizes are fixed, so the text size set in iOS changes nothing in the app.
 - **Dark mode.** There is one light theme.
-- **Names in code.** Only colors have names. Sizes, corners and spacing are numbers in each view.
+- **The watch and the widgets.** They use the colors, but not the text styles and corners from `Style.swift` yet.
 - **Contrast.** White on `good` is 3.3:1. Keep text on it at 17 heavy, with a check mark.

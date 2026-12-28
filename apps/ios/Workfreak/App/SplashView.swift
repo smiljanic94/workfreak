@@ -48,11 +48,11 @@ struct SplashView: View {
             if named {
                 VStack(spacing: 6) {
                     Text("Workfreak")
-                        .font(.system(size: 30, weight: .heavy))
+                        .font(.app(.number))
                         .tracking(-0.6)
                         .foregroundStyle(Color.white)
                     Text(L("Radi na sebi."))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.app(.medium))
                         .foregroundStyle(Theme.suggestionMuted)
                 }
                 .offset(y: 138)

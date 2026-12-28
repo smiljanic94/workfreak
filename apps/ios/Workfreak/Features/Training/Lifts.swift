@@ -197,13 +197,13 @@ struct StepTile: View {
             button("minus", L("\(label): manje"), action: less)
             VStack(spacing: 0) {
                 Text(value)
-                    .font(.system(size: 20, weight: .heavy))
+                    .font(.app(.heading))
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.numericText())
                 Text(unit)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.captionStrong))
                     .foregroundStyle(Theme.muted)
             }
             .frame(maxWidth: .infinity)
@@ -222,7 +222,7 @@ struct StepTile: View {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 15, weight: .bold))
+                .font(.symbol(15, .bold))
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.card))
                 .contentShape(Circle())
@@ -266,11 +266,11 @@ struct LiftGraph: View {
             if let last = recent.last {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("\(item.loadLabel(last.best.kg)) · \(last.best.reps)" + (item.repUnit.isEmpty ? "" : " \(item.repUnit)"))
-                        .font(.system(size: 18, weight: .heavy))
+                        .font(.app(.card))
                     if let change = Lifts.change(recent, item) {
                         Text(change.text)
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(change.up ? Color(hex: 0x2C6E3F) : Theme.muted)
+                            .font(.app(.label))
+                            .foregroundStyle(change.up ? Theme.goodInk : Theme.muted)
                     }
                 }
                 .monospacedDigit()

@@ -45,10 +45,10 @@ struct DayStrip: View {
                 } label: {
                     VStack(spacing: 1) {
                         Text(Fmt.dayLetter(day))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.app(.micro))
                             .foregroundStyle(on ? Theme.ground.opacity(0.75) : Theme.muted)
                         Text("\(Calendar.current.component(.day, from: day))")
-                            .font(.system(size: 15, weight: .heavy))
+                            .font(.app(.value))
                             .monospacedDigit()
                             .foregroundStyle(on ? Theme.ground : Theme.ink)
                         Circle()
@@ -56,11 +56,11 @@ struct DayStrip: View {
                             .frame(width: 4, height: 4)
                     }
                     .frame(width: 38, height: 48)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(on ? Theme.ink : .clear))
+                    .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(on ? Theme.ink : .clear))
                     // Današnji dan se vidi i kad je izabran neki raniji.
                     .overlay {
                         if day == today, !on {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2)
+                            RoundedRectangle(cornerRadius: Radius.box, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2)
                         }
                     }
                     .frame(maxWidth: .infinity)

@@ -24,16 +24,16 @@ struct OnboardingView: View {
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .top, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.cards) {
+                    HStack(alignment: .top, spacing: Space.row) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(L("Korak \(step + 1) od 4"))
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.app(.micro))
                                 .tracking(0.8)
                                 .textCase(.uppercase)
                                 .foregroundStyle(Theme.muted)
                             Text(titles[step])
-                                .font(.system(size: 30, weight: .heavy))
+                                .font(.app(.number))
                                 .tracking(-0.5)
                                 .accessibilityAddTraits(.isHeader)
                         }
@@ -41,7 +41,7 @@ struct OnboardingView: View {
                         HStack(spacing: 6) {
                             if step == 0 {
                                 Text("Workfreak")
-                                    .font(.system(size: 13, weight: .heavy))
+                                    .font(.app(.label))
                             }
                             Image("WorkfreakMark")
                                 .resizable()
@@ -55,13 +55,13 @@ struct OnboardingView: View {
                     if step == 0 {
                         // Jezik je unapred onaj sa telefona; ovde se menja pre svega ostalog.
                         LanguageMenu {
-                            HStack(spacing: 8) {
+                            HStack(spacing: Space.row) {
                                 Image(systemName: "globe")
-                                    .font(.system(size: 15, weight: .semibold))
+                                    .font(.symbol(15))
                                 Text(AppLanguage.shared.current.nativeName)
-                                    .font(.system(size: 15, weight: .heavy))
+                                    .font(.app(.value))
                                 Image(systemName: "chevron.down")
-                                    .font(.system(size: 11, weight: .bold))
+                                    .font(.symbol(11, .bold))
                                     .foregroundStyle(Theme.navIdle)
                             }
                             .padding(.horizontal, 14)
@@ -73,7 +73,7 @@ struct OnboardingView: View {
 
                     stepContent
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, Space.page)
                 .padding(.bottom, 16)
             }
             .scrollIndicators(.hidden)
@@ -106,7 +106,7 @@ struct OnboardingView: View {
                 withAnimation(.snappy(duration: 0.25)) { step = max(0, step - 1) }
             } label: {
                 Image(systemName: "arrow.left")
-                    .font(.system(size: 17, weight: .bold))
+                    .font(.symbol(17, .bold))
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(Theme.card))
             }
@@ -116,7 +116,7 @@ struct OnboardingView: View {
             .accessibilityLabel(L("Nazad"))
 
             Spacer(minLength: 0)
-            HStack(spacing: 7) {
+            HStack(spacing: Space.row) {
                 ForEach(0..<4, id: \.self) { index in
                     Capsule()
                         .fill(index == step ? Theme.ink : Theme.navIdle.opacity(0.45))
@@ -135,7 +135,7 @@ struct OnboardingView: View {
                 }
             } label: {
                 Image(systemName: step < 3 ? "arrow.right" : "checkmark")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.symbol(22, .bold))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 60, height: 60)
                     .background(Circle().fill(Theme.accent))
@@ -143,7 +143,7 @@ struct OnboardingView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(step < 3 ? L("Dalje") : L("Završi"))
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 8)
         .padding(.bottom, 10)
         .background(Theme.ground)
@@ -187,9 +187,9 @@ struct OnboardingView: View {
     }
 
     private var permissions: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             Text(L("Ništa nije obavezno: bez dozvole taj deo unosiš ručno. Predomisliš se kad hoćeš."))
-                .font(.system(size: 15))
+                .font(.app(.reading))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -199,10 +199,10 @@ struct OnboardingView: View {
                 flowIcon("calendar", Theme.sky).overlay(alignment: .bottomTrailing) { flowCheck(calendarAccess == .on) }
                 flowIcon("bell.fill", Theme.butter).overlay(alignment: .bottomTrailing) { flowCheck(remindersAccess == .on) }
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.symbol(16, .bold))
                     .foregroundStyle(Theme.navIdle)
                 Image(systemName: "house.fill")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.symbol(18))
                     .foregroundStyle(Theme.ground)
                     .frame(width: 52, height: 52)
                     .background(Circle().fill(Theme.ink))
@@ -244,9 +244,9 @@ struct OnboardingView: View {
                 .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L("Mikrofon i kamera"))
-                        .font(.system(size: 15, weight: .heavy))
+                        .font(.app(.value))
                     Text(L("Pitam tek kad prvi put zatreba: za glas i za sliku tanjira."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -255,7 +255,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card.opacity(0.55)))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card.opacity(0.55)))
             .accessibilityElement(children: .combine)
         }
         .task { await refreshAccess() }
@@ -275,7 +275,7 @@ struct OnboardingView: View {
 
     private func flowIcon(_ symbol: String, _ tint: Color) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.symbol(16))
             .frame(width: 44, height: 44)
             .background(Circle().fill(tint))
     }
@@ -283,7 +283,7 @@ struct OnboardingView: View {
     /// Kvačica uz ikonu u toku podataka. Uvek je tu, pa pojavljivanje ništa ne pomera.
     private func flowCheck(_ on: Bool) -> some View {
         Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: 18, weight: .bold))
+            .font(.symbol(18, .bold))
             .foregroundStyle(Theme.ink)
             .background(Circle().fill(Theme.ground).padding(1))
             .offset(x: 4, y: 4)
@@ -294,7 +294,7 @@ struct OnboardingView: View {
 
     private func laterIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.symbol(14))
             .frame(width: 40, height: 40)
             .background(Circle().fill(Theme.ground))
             .overlay(Circle().stroke(Theme.card, lineWidth: 2))
@@ -330,20 +330,20 @@ struct OnboardingView: View {
                     HStack(spacing: 12) {
                         flowIcon(symbol, tint)
                         Text(title)
-                            .font(.system(size: 17, weight: .heavy))
+                            .font(.app(.card))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         Spacer(minLength: 8)
                         accessPill(access, onLabel: onLabel)
                     }
                     Text(why)
-                        .font(.system(size: 14))
+                        .font(.app(.body))
                         .foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
         }
         .buttonStyle(CardPressStyle())
         .allowsHitTesting(access == .ask || access == .denied)
@@ -369,10 +369,10 @@ struct OnboardingView: View {
             HStack(spacing: 5) {
                 if access == .on {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .heavy))
+                        .font(.symbol(12, .heavy))
                 }
                 Text(text)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -389,18 +389,18 @@ struct OnboardingView: View {
     // MARK: Korak 4: asistent
 
     private var assistantStep: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             Text(L("Asistent piše predloge i razume glas i slike. Radi preko firme Anthropic ili OpenAI, kako izabereš."))
-                .font(.system(size: 15))
+                .font(.app(.reading))
                 .foregroundStyle(Theme.muted)
 
             // Mali prikaz: kažeš šta si jeo, asistent upiše.
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.row) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.symbol(18))
                     Text(L("Piletina, pirinač i salata · 620 kcal"))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                 }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 12)
@@ -409,10 +409,10 @@ struct OnboardingView: View {
                 HStack(spacing: 10) {
                     ListeningBars()
                     Text(L("Slušam"))
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.app(.medium))
                     Spacer(minLength: 0)
                     Image(systemName: "mic.fill")
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.symbol(18, .bold))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Theme.accent))
@@ -421,14 +421,14 @@ struct OnboardingView: View {
             .foregroundStyle(Theme.ground)
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.ink))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.ink))
             .accessibilityHidden(true)
 
             settingsCard {
                 VStack(alignment: .leading, spacing: 4) {
                     settingsLabel(L("Asistentu ide"))
                     Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš."))
-                        .font(.system(size: 14))
+                        .font(.app(.body))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -436,7 +436,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     settingsLabel(L("Asistentu ne ide"))
                     Text(L("Ime, mejl, datum rođenja. Nazivi sastanaka i učesnici. Lokacija. Sirovi podaci iz Apple Healtha."))
-                        .font(.system(size: 14))
+                        .font(.app(.body))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -447,7 +447,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     settingsLabel(L("Ton: realan i čvrst"))
                     Text(L("Kratko, činjenica pa naredba."))
-                        .font(.system(size: 14))
+                        .font(.app(.body))
                 }
             }
 
@@ -455,7 +455,7 @@ struct OnboardingView: View {
                 finish()
             } label: {
                 Text(L("Nastavi bez asistenta, sa ručnim unosom"))
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.app(.action))
                     .underline()
                     .frame(maxWidth: .infinity, minHeight: 44)
             }
@@ -512,7 +512,7 @@ struct RulerPicker: View {
                     )
                     if major {
                         context.draw(
-                            Text("\(mark)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.muted),
+                            Text("\(mark)").font(.app(.micro)).foregroundStyle(Theme.muted),
                             at: CGPoint(x: x, y: 44)
                         )
                     }
@@ -524,8 +524,8 @@ struct RulerPicker: View {
             }
             .frame(height: 54)
             .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.box, style: .continuous))
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 2)
@@ -561,7 +561,7 @@ struct RulerPicker: View {
     private func side(_ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
+                .font(.symbol(16, .bold))
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(Theme.ground))
         }

@@ -73,7 +73,7 @@ struct ContentView: View {
 
     private var sheetShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            cornerRadii: RectangleCornerRadii(topLeading: 0, bottomLeading: 40, bottomTrailing: 40, topTrailing: 0),
+            cornerRadii: RectangleCornerRadii(topLeading: 0, bottomLeading: Radius.page, bottomTrailing: Radius.page, topTrailing: 0),
             style: .continuous
         )
     }
@@ -449,15 +449,15 @@ struct PageHeader: View {
     var onAvatar: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             // Ikona i ime se pretapaju na mestu, a kapsula mirno menja širinu; ništa se ne preklapa.
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: page.symbol)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.symbol(16, .bold))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 22)
                 Text(page.title)
-                    .font(.system(size: 19, weight: .heavy))
+                    .font(.app(.heading))
                     .tracking(-0.3)
                     .contentTransition(.interpolate)
             }
@@ -472,7 +472,7 @@ struct PageHeader: View {
 
             Button(action: onAvatar) {
                 Image(systemName: "person.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.symbol(16))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())

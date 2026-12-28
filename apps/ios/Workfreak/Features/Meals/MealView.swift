@@ -99,7 +99,7 @@ struct MealView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 DayStrip(today: today, picked: $picked, filled: filledDays)
                 summary
                 daySection
@@ -107,7 +107,7 @@ struct MealView: View {
                     repeatSection
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, Space.page)
             .padding(.top, 4)
             .padding(.bottom, 16)
         }
@@ -196,16 +196,16 @@ struct MealView: View {
         let left = planKcal - eaten
         let progress = min(1, Double(eaten) / Double(planKcal))
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: Space.row) {
                 Text(Fmt.number(eaten))
-                    .font(.system(size: 44, weight: .heavy))
+                    .font(.app(.big))
                     .contentTransition(.numericText())
                 Text("/ " + Fmt.number(planKcal))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.app(.medium))
                     .foregroundStyle(Theme.peachInk)
                 Spacer(minLength: 8)
                 Text(left >= 0 ? L("ostaje ") + Fmt.number(left) : L("preko za ") + Fmt.number(-left))
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                     .lineLimit(1)
             }
             .accessibilityElement(children: .ignore)
@@ -231,7 +231,7 @@ struct MealView: View {
         }
         .padding(.vertical, 14)
         .padding(.horizontal, 16)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.peach).shadow(color: Theme.peachShadow, radius: 13, y: 10))
+        .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Theme.peach).shadow(color: Theme.peachShadow, radius: 13, y: 10))
         // Zbir i traka napretka prelaze na novu vrednost, ne skaču.
         .animation(.snappy(duration: 0.35), value: eaten)
     }
@@ -239,17 +239,17 @@ struct MealView: View {
     private func macro(_ label: String, value: Int, goal: Int?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.app(.micro))
                 .foregroundStyle(Theme.peachInk)
             Text(goal.map { "\(value) / \($0) g" } ?? "\(value) g")
-                .font(.system(size: 14, weight: .heavy))
+                .font(.app(.action))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.peachSoft))
+        .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.peachSoft))
         .accessibilityElement(children: .combine)
     }
 
@@ -265,11 +265,11 @@ struct MealView: View {
             sectionTitle(isToday ? L("Uneto danas") : L("Uneto: \(PastDays.name(day))"))
             if shown.isEmpty {
                 Text(emptyText)
-                    .font(.system(size: 15))
+                    .font(.app(.reading))
                     .foregroundStyle(Theme.muted)
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                    .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
             } else {
                 ForEach(shown) { meal in
                   SwipeRow(
@@ -282,29 +282,29 @@ struct MealView: View {
                         HStack(spacing: 12) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(meal.name)
-                                    .font(.system(size: 16, weight: .bold))
+                                    .font(.app(.strong))
                                     .lineLimit(2)
                                     .multilineTextAlignment(.leading)
                                 Text(L("P \(meal.protein) g · UH \(meal.carbs) g · M \(meal.fat) g"))
-                                    .font(.system(size: 13))
+                                    .font(.app(.note))
                                     .foregroundStyle(Theme.muted)
                             }
                             Spacer(minLength: 8)
                             VStack(alignment: .trailing, spacing: 0) {
                                 Text(Fmt.number(meal.kcal))
-                                    .font(.system(size: 20, weight: .heavy))
+                                    .font(.app(.heading))
                                 Text("kcal")
-                                    .font(.system(size: 11, weight: .semibold))
+                                    .font(.app(.micro))
                                     .foregroundStyle(Theme.muted)
                             }
                             Image(systemName: "pencil")
-                                .font(.system(size: 14, weight: .semibold))
+                                .font(.symbol(14))
                                 .foregroundStyle(Theme.muted)
                         }
                         .padding(.horizontal, 16)
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity, minHeight: 60)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
                     }
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .ignore)
@@ -323,17 +323,17 @@ struct MealView: View {
             ForEach(repeats) { meal in
                 HStack(spacing: 12) {
                     Text(meal.name)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.app(.medium))
                         .lineLimit(1)
                     Spacer(minLength: 8)
                     Text(Fmt.number(meal.kcal) + " kcal")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                         .foregroundStyle(Theme.muted)
                     Button {
                         repeatMeal(meal)
                     } label: {
                         Image(systemName: "plus")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.symbol(16, .bold))
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(Theme.sage))
                     }
@@ -343,7 +343,7 @@ struct MealView: View {
                 .padding(.leading, 16)
                 .padding(.trailing, 8)
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
             }
         }
     }
@@ -393,7 +393,7 @@ struct MealView: View {
 
     private func sectionTitle(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13, weight: .bold))
+            .font(.app(.label))
             .foregroundStyle(Theme.muted)
             .padding(.top, 4)
             .padding(.leading, 4)
@@ -407,13 +407,13 @@ struct MealView: View {
         if let deleted {
             HStack(spacing: 10) {
                 Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.symbol(14, .bold))
                 Text(deleted.name)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.app(.action))
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 Button(L("Poništi")) { restore() }
-                    .font(.system(size: 14, weight: .heavy))
+                    .font(.app(.action))
                     .frame(minHeight: 44)
                     .buttonStyle(.plain)
             }
@@ -423,7 +423,7 @@ struct MealView: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
         if canEstimate {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Button {
                     if CameraPicker.isAvailable {
                         showCamera = true
@@ -458,7 +458,7 @@ struct MealView: View {
             .buttonStyle(.plain)
         }
       }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 10)
         .padding(.bottom, 14)
         .background(
@@ -472,7 +472,7 @@ struct MealView: View {
 
     private func mainAction(_ title: String, symbol: String) -> some View {
         Label(title, systemImage: symbol)
-            .font(.system(size: 16, weight: .bold))
+            .font(.app(.button))
             .foregroundStyle(Theme.ground)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(Capsule().fill(Theme.ink))
@@ -480,7 +480,7 @@ struct MealView: View {
 
     private func roundAction(symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 18, weight: .semibold))
+            .font(.symbol(18))
             .foregroundStyle(Theme.ink)
             .frame(width: 52, height: 52)
             .background(Circle().fill(Theme.card))

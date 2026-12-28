@@ -56,14 +56,14 @@ struct HabitFace: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: habit.symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.symbol(13))
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(habit.tint))
                     // Ispunjena nedelja: ista kvačica kao na gotovoj vežbi.
                     .overlay(alignment: .bottomTrailing) {
                         if habit.isKeep, !unknown, used >= habit.limit {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 7, weight: .black))
+                                .font(.symbol(7, .black))
                                 .foregroundStyle(Color.white)
                                 .frame(width: 14, height: 14)
                                 .background(Circle().fill(Theme.good))
@@ -74,13 +74,13 @@ struct HabitFace: View {
                     }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(unknown ? "–" : (counted ? "\(used) / \(habit.limit)" : "\(store.streak(habit))"))
-                        .font(.system(size: 19, weight: .heavy))
+                        .font(.app(.heading))
                         .monospacedDigit()
                         .foregroundStyle(!habit.isKeep && counted && used > habit.limit ? Theme.bad : Theme.ink)
                         .contentTransition(.numericText())
                     if !counted, !unknown {
                         Text(L("d."))
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.app(.captionStrong))
                     }
                 }
                 .lineLimit(1)
@@ -88,9 +88,9 @@ struct HabitFace: View {
             }
             HStack(spacing: 3) {
                 Image(systemName: habit.side.symbol)
-                    .font(.system(size: 9, weight: .black))
+                    .font(.symbol(9, .black))
                 Text(habit.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.captionStrong))
                     .lineLimit(1)
             }
             .foregroundStyle(Theme.muted)
@@ -170,7 +170,7 @@ struct HabitCard: View {
                     // Naslovi imaju svoje oznake: sa istim datumom kao tačke mreža bi preskočila prvi red.
                     ForEach(Array(["h0", "h1", "h2", "h3", "h4", "h5", "h6"].enumerated()), id: \.element) { index, _ in
                         Text(Fmt.dayLetter(days[index]))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.app(.micro))
                             .foregroundStyle(Theme.muted)
                             .accessibilityHidden(true)
                     }
@@ -201,11 +201,11 @@ struct HabitCard: View {
                 DetailStats(items: habit.isKeep ? store.weekStats(habit) : stats(days), boxFill: Theme.ground)
 
                 if habit.isAuto {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         noteText
                         Spacer(minLength: 0)
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.symbol(15))
                             .foregroundStyle(Theme.muted)
                             .frame(width: 44, height: 44)
                             .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
@@ -215,7 +215,7 @@ struct HabitCard: View {
                     HStack(spacing: 0) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(question)
-                                .font(.system(size: 17, weight: .heavy))
+                                .font(.app(.card))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
                                 .contentTransition(.opacity)
@@ -278,7 +278,7 @@ struct HabitCard: View {
 
     private var noteText: some View {
         Text(note)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.app(.label))
             .foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -295,7 +295,7 @@ struct HabitCard: View {
     /// Odgovor za izabrani dan: levo nije, desno desilo se. „Ne“ je izabrano i dok korisnik ništa ne upiše.
     private var answers: some View {
         let mark = store.mark(habit, on: day)
-        return HStack(spacing: 8) {
+        return HStack(spacing: Space.row) {
             answerButton(L("Ne"), on: mark == .ok, color: Theme.good) {
                 Haptics.select()
                 store.setAnswer(habit.id, false, on: day)
@@ -313,13 +313,13 @@ struct HabitCard: View {
             withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
             Text(title)
-                .font(.system(size: 17, weight: .heavy))
+                .font(.app(.card))
                 .lineLimit(1)
                 // Kvačica stoji pored teksta, pa se tekst ne pomera kad se ona pojavi.
                 .overlay(alignment: .leading) {
                     if on {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .black))
+                            .font(.symbol(14, .black))
                             .offset(x: -24)
                             .transition(.opacity)
                     }

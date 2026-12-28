@@ -13,11 +13,11 @@ struct AgentsPanel: View {
     private var isMember: Bool { KeychainStore.hasToken && FamilyServer.baseURL != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             settingsCard {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("Tvoj dan u Claude Code-u"))
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                     note(L("Agent na računaru može da vidi tvoj dan i da upiše obrok ili seriju. Dobija obroke, treninge, ciljeve i beleške iz poslednjih 90 dana."))
                     note(L("Kopija se zaključava na telefonu, a ključ imaju samo telefon i tvoj računar. Naš server je prosleđuje i ne može da je pročita. Ono što agent pročita ide firmi čiji model koristi."))
                     if isMember {
@@ -25,7 +25,7 @@ struct AgentsPanel: View {
                             pairing = true
                         } label: {
                             Label(L("Poveži računar"), systemImage: "qrcode.viewfinder")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.app(.button))
                                 .foregroundStyle(Theme.ground)
                                 .frame(maxWidth: .infinity, minHeight: 52)
                                 .background(Capsule().fill(Theme.ink))
@@ -33,11 +33,11 @@ struct AgentsPanel: View {
                         .buttonStyle(.plain)
                     } else {
                         Text(L("Za ovo ti treba pozivni kod. Upiši ga u Nalogu, pod Asistent."))
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.app(.action))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Link(L("Politika privatnosti"), destination: LegalLink.privacy)
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                         .frame(minHeight: 44)
                 }
             }
@@ -75,7 +75,7 @@ struct AgentsPanel: View {
 
     private func note(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.app(.note))
             .foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -92,13 +92,13 @@ struct AgentsPanel: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     Image(systemName: "laptopcomputer")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.symbol(16))
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(link.lost || sync.problems[link.id] != nil ? Theme.butter : Theme.sage))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(link.name)
-                            .font(.system(size: 16, weight: .heavy))
+                            .font(.app(.strong))
                             .lineLimit(1)
                         note(status(link))
                     }
@@ -115,8 +115,8 @@ struct AgentsPanel: View {
                     ForEach(Array(link.deeds.enumerated()), id: \.offset) { _, deed in row(deed) }
                 }
                 Button(L("Prekini vezu"), role: .destructive) { removing = link }
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(Color.red)
+                    .font(.app(.value))
+                    .foregroundStyle(Theme.bad)
                     .frame(minHeight: 44)
             }
         }
@@ -131,19 +131,19 @@ struct AgentsPanel: View {
         }
         return HStack(spacing: 10) {
             Image(systemName: look.symbol)
-                .font(.system(size: 12, weight: .bold))
+                .font(.symbol(12, .bold))
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(Theme.ground))
                 .accessibilityLabel(look.label)
             VStack(alignment: .leading, spacing: 1) {
                 Text(deed.name)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                     .lineLimit(1)
                 note("\(deed.agent) · \(deed.at.formatted(.dateTime.day().month().hour().minute().locale(AppLanguage.shared.current.locale)))")
             }
             Spacer(minLength: 0)
             Text(deed.kind == .sets ? L("Serije: \(deed.amount)") : "\(Fmt.number(deed.amount)) kcal")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.app(.label))
                 .monospacedDigit()
         }
         .accessibilityElement(children: .combine)
@@ -170,9 +170,9 @@ private struct AgentRights: View {
     private func text(_ title: String, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 16, weight: .heavy))
+                .font(.app(.strong))
             Text(note)
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -197,7 +197,7 @@ private struct PairingView: View {
                 if let code { confirm(code) } else { scan }
                 Spacer(minLength: 0)
             }
-            .padding(18)
+            .padding(Space.page)
             .background(Theme.ground.ignoresSafeArea())
             .navigationTitle(L("Poveži računar"))
             .navigationBarTitleDisplayMode(.inline)
@@ -217,14 +217,14 @@ private struct PairingView: View {
     @ViewBuilder
     private var scan: some View {
         Text(L("Na računaru pokreni workfreak-mcp pair, pa skeniraj kod koji se pojavi. Skeniraj samo kod sa svog računara."))
-            .font(.system(size: 14))
+            .font(.app(.body))
             .fixedSize(horizontal: false, vertical: true)
         CodeScanner(isValid: { PairingCode($0) != nil }, onCode: read, failed: $cameraFailed)
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .accessibilityLabel(L("Kamera traži kod sa računara"))
         if cameraFailed {
             Text(L("Kamera nije dostupna. Dozvoli je u podešavanjima telefona, pod Workfreak."))
-                .font(.system(size: 14, weight: .bold))
+                .font(.app(.action))
                 .fixedSize(horizontal: false, vertical: true)
         }
         #if targetEnvironment(simulator)
@@ -247,23 +247,23 @@ private struct PairingView: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 12) {
                 Text(L("Povezati \(code.computer)?"))
-                    .font(.system(size: 20, weight: .heavy))
+                    .font(.app(.heading))
                 Text(L("Agenti na ovom računaru videće tvoje obroke, treninge, ciljeve i beleške. Oni ih šalju firmi čiji model koriste."))
-                    .font(.system(size: 14))
+                    .font(.app(.body))
                     .fixedSize(horizontal: false, vertical: true)
                 AgentRights(canWrite: $canWrite, sharesHealth: $sharesHealth)
             }
         }
         if let problem {
             Text(problem)
-                .font(.system(size: 14, weight: .bold))
+                .font(.app(.action))
                 .fixedSize(horizontal: false, vertical: true)
         }
         Button {
             connect(code)
         } label: {
             Text(L("Poveži i podeli"))
-                .font(.system(size: 16, weight: .bold))
+                .font(.app(.button))
                 .foregroundStyle(Theme.ground)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(Capsule().fill(Theme.ink))

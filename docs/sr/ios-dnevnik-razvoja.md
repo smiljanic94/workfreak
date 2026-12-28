@@ -736,3 +736,15 @@ Nemanja: projekat je otvorenog koda, pa treba prikaz ili dokument sa pravilima, 
 - Na njega vode `README.md`, `CONTRIBUTING.md`, `apps/ios/README.md` i `CLAUDE.md`, pa ga čitaju i ljudi i agenti.
 - **Izvor je kod.** Boje su u `Theme.swift`. Ko promeni pravilo ili komponentu, menja i dokument u istoj izmeni.
 - Imena postoje samo za boje. Veličine slova, uglovi i razmaci su i dalje brojevi po ekranima; to je u dokumentu navedeno kao otvoreno.
+
+## Korak 56: aplikacija prati dizajn sistem (28. decembar 2026)
+
+Nemanja: „jel se naša aplikacija drži tog dizajn sistema?“, pa „sredi“. Boje jesu, a slova ne: 34 kombinacije veličine i debljine, jer su imena imale samo boje.
+
+- **`Common/Style.swift`:** 18 stilova slova (`TextRole`, `.font(.app(.body))`), uglovi (`Radius`) i razmaci koji moraju biti isti svuda (`Space`). Ikonice imaju `.font(.symbol(18, .bold))`.
+- **Svi ekrani iPhone aplikacije** koriste ta imena. Vidljive razlike su male: ime stranice je 20 umesto 19, uneto na stranici Obrok 40 umesto 44, a neki natpisi su malo tanji ili deblji.
+- **Boje po značenju:** trening je svuda `sky` (bio je `sage` u Rasporedu i beleškama), a beleške o zdravlju su `sage`. Greške i brisanje su `Theme.bad` umesto sistemske crvene, koja je na belom bila presvetla.
+- **Ispravljeno usput:** senka redova u Navikama je bila odsečena u pravougaonik; izbor u podešavanju asistenta sada ima 44 tačke.
+- **`check-design.py`** javlja boju, slova, ugao ili razmak mimo sistema i tekst bez `L("…")`. Radi i na GitHub-u, za svaku izmenu aplikacije. Izuzetak se piše na kraju reda: `// mimo sistema: razlog`.
+
+Provereno u simulatoru, poređenjem slika pre i posle: Danas, Raspored, Obrok, Trening, Nalog i O tebi; samo posle: kartice težine i unosa, ručni unos, Cilj i plan, Navike, podešavanje asistenta i prazan razgovor. Nisu gledani: prvo pokretanje, kartice u razgovoru, ostali jezici, agenti i telefon. Sat i vidžeti koriste iste boje, ali još ne i stilove slova.

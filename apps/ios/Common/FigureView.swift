@@ -109,10 +109,10 @@ struct FigureView: View {
 
     private static func style(_ code: String) -> (stroke: Color?, width: CGFloat, fill: Color?) {
         switch code {
-        case "g": return (Color(hex: 0xCFC9BF), 1.5, nil)
+        case "g": return (Theme.figureFloor, 1.5, nil)
         case "b": return (Theme.ink, 6, nil)
         case "h": return (Theme.ink, 5, Theme.ground)
-        case "a": return (Color(hex: 0x5F93AD), 5, nil)
+        case "a": return (Theme.figureGear, 5, nil)
         case "k": return (Theme.muted.opacity(0.6), 6, nil)
         case "p": return (Theme.muted, 4, nil)
         case "t": return (Theme.muted, 2, nil)

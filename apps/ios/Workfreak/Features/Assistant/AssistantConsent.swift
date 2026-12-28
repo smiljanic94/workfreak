@@ -66,7 +66,7 @@ struct AssistantConsentCard: View {
                     if isOn { AssistantConsent.give(for: company) } else { AssistantConsent.withdraw(for: [company]) }
                 })) {
                     Text(L("Pristajem na slanje podataka"))
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                 }
                 .tint(Theme.accent)
                 Group {
@@ -78,21 +78,21 @@ struct AssistantConsentCard: View {
                         Text(L("Pristanak možeš da povučeš kad god hoćeš. Tada slanje odmah prestaje."))
                     }
                 }
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 Text(L("Asistent je veštačka inteligencija, a ne lekar ili nutricionista. Može da pogreši."))
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 20) {
+                HStack(spacing: 16) {
                     Link(L("Politika privatnosti"), destination: LegalLink.privacy)
                     Link(L("Uslovi korišćenja"), destination: LegalLink.terms)
                 }
-                .font(.system(size: 14, weight: .bold))
+                .font(.app(.action))
                 .frame(minHeight: 44)
                 Link(L("Politika privatnosti firme \(company.name)"), destination: company.privacyPolicy)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                     .frame(minHeight: 44)
             }
         }

@@ -27,7 +27,7 @@ Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfi
 
 Swift files placed in these folders show up in Xcode without editing the project.
 
-Colors, components and rules for new screens: [docs/design-system.md](../../docs/design-system.md).
+Colors, components and rules for new screens: [docs/design-system.md](../../docs/design-system.md). `python3 check-design.py` checks the code against them.
 
 ## Consent and data
 

@@ -107,7 +107,7 @@ struct BottomBar: View {
             }
             aiButton
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 6)
         // Prazan deo trake: potez nagore otvara razgovor.
         .background {
@@ -168,7 +168,7 @@ struct BottomBar: View {
 
     private func navIcon(_ item: Page) -> some View {
         Image(systemName: item.symbol)
-            .font(.system(size: 18, weight: .semibold))
+            .font(.symbol(18))
             .frame(width: 44, height: 44)
             .foregroundStyle(page == item ? Theme.ink : (menu == item ? Theme.ground : Theme.navIdle))
             .background {
@@ -236,7 +236,7 @@ struct BottomBar: View {
                 } label: {
                     // Samo ikonica; ime stavke čita VoiceOver.
                     Image(systemName: entry.symbol)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.symbol(18))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 48, height: 48)
                         .background(Circle().fill(active ? Theme.accent : Theme.card))
@@ -310,7 +310,7 @@ struct BottomBar: View {
 
     private var aiButton: some View {
         Image(systemName: aiSymbol)
-            .font(.system(size: 21, weight: .semibold))
+            .font(.symbol(21))
             .contentTransition(.symbolEffect(.replace))
             .foregroundStyle(Theme.ink)
             .frame(width: 52, height: 52)
@@ -356,7 +356,7 @@ struct BottomBar: View {
             open(start)
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.symbol(18))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 48, height: 48)
                 .background(Circle().fill(Theme.ground))
