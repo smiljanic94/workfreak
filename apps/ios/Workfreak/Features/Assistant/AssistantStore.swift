@@ -1047,7 +1047,7 @@ enum AssistantActions {
         "carbs_g": whole("Ugljeni hidrati u gramima, ukupno"),
         "fat_g": whole("Masti u gramima, ukupno"),
         "stavke": list("Jela ili komadi od kojih se obrok sastoji; zbir stavki daje ukupne brojeve. Ono što se meri navedi u gramima ili mililitrima, ono što se broji u komadima.", of: [
-            "naziv": text("Kratak naziv, do 18 znakova. Kod komada reci šta je komad, na primer: Burek, kriška"),
+            "naziv": text("Kratak naziv, do 18 znakova. Kod komada reci šta je komad, na primer: Hleb, kriška"),
             "jedinica": text("g ili ml kad se meri, kom kad se broji", options: ["g", "ml", "kom"]),
             "kolicina": number("Količina u toj jedinici, na primer 250 za grame ili 2 za komade"),
             "kcal": number("Kalorije na 100 g ili 100 ml, odnosno u jednom komadu"),

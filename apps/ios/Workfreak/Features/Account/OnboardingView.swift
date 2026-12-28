@@ -399,7 +399,7 @@ struct OnboardingView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 18, weight: .semibold))
-                    Text(L("Burek sa sirom i jogurt · 720 kcal"))
+                    Text(L("Piletina, pirinač i salata · 620 kcal"))
                         .font(.system(size: 14, weight: .bold))
                 }
                 .foregroundStyle(Theme.ink)
