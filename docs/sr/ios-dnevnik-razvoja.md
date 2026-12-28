@@ -677,3 +677,11 @@ Ko ima svoj ključ bira između firmi Anthropic i OpenAI. Porodični server i da
 - **Čekanje** na odgovor sa svojim ključem je 100 sekundi umesto 60, kao i preko servera.
 
 Provereno u simulatoru: Claude i server šalju iste zahteve kao pre. Izmišljeni odgovori u obliku koji propisuje OpenAI dali su iste kartice, obroke i poruke kao Claude. Prošli su i izbor firme, pristanak, pogrešan ključ, skeniranje i brisanje ključa. Nije provereno: pravi OpenAI, kvalitet njegovih odgovora na srpskom i telefon.
+
+## Korak 51: piletina umesto bureka u primerima (28. decembar 2026)
+
+Burek mnogi van Balkana ne prepoznaju, a nije ni zdrav primer.
+
+- **Početno podešavanje** (`OnboardingView.swift`): primer upisa je sada „Piletina, pirinač i salata · 620 kcal“, isti obrok kao na sajtu.
+- **Uputstvo asistentu** (`AssistantStore.swift`): primer za naziv komada je „Hleb, kriška“.
+- **Ostaje** u spisku reči za prepoznavanje govora (`SpeechRecognizer.swift`), da ga aplikacija razume kad ga neko izgovori.
