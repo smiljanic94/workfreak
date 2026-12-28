@@ -87,12 +87,6 @@ final class SuggestionStore {
 
     var hasPrevious: Bool { index > 0 }
 
-    /// Briše sačuvan predlog; koristi se kad korisnik obriše sve podatke.
-    static func clearCache() {
-        UserDefaults.standard.removeObject(forKey: cacheKey)
-        UserDefaults.standard.removeObject(forKey: cacheValue)
-    }
-
     /// `ready` kaže da su brojevi iz Apple Health-a stigli. `snapshot` se čita tek tada, da Claude ne dobije stanje od pre učitavanja.
     func load(key: String, moment: Moment, fallback: Suggestion, ready: () -> Bool, snapshot: () -> String) async {
         guard key != loadedKey else { return }
