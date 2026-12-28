@@ -207,7 +207,7 @@ export const es: Dict = {
     },
   },
   assistant: {
-    title: "¿Dos trozos de burek? Dilo y ya está.",
+    title: "¿Pollo con arroz? Dilo y ya está.",
     lead: "Hablas, escribes o envías una foto. El asistente apunta la comida, la serie o el peso y te dice qué queda para hoy.",
     languages:
       "Escucha y responde en el idioma que elijas: español, inglés, alemán, francés o serbio.",
@@ -219,12 +219,13 @@ export const es: Dict = {
       restore: "Recuperar registro",
       undo: "Deshacer registro",
       examples: "Mensajes de ejemplo",
-      burek: {
-        ask: "He comido dos trozos de burek de queso y un yogur.",
-        short: "He comido burek",
-        title: "Burek de queso y yogur",
-        sub: "720 kcal · 26 g de proteína",
-        answer: "Te quedan 450 kcal. Para cenar, elige algo con más proteína.",
+      meal: {
+        ask: "He comido pollo con arroz y una ensalada.",
+        short: "He comido pollo",
+        title: "Pollo, arroz y ensalada",
+        sub: "620 kcal · 48 g de proteína",
+        answer:
+          "Te quedan 550 kcal y 28 g de proteína. Para cenar te va bien una tortilla de verduras.",
         undone: "Registro deshecho. Te quedan 1170 kcal.",
       },
       squat: {

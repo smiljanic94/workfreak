@@ -20,7 +20,7 @@ const proteinBefore = 84;
 const goal = 2200;
 
 const talks = [
-  { key: "burek", kcal: 720, protein: 26, icon: "meal" },
+  { key: "meal", kcal: 620, protein: 48, icon: "meal" },
   { key: "left", kcal: 0, protein: 0, icon: "meal" },
   { key: "squat", kcal: 0, protein: 0, icon: "lift" },
   { key: "beer", kcal: 420, protein: 0, icon: "meal" },
