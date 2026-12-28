@@ -29,7 +29,9 @@ Swift files placed in these folders show up in Xcode without editing the project
 
 ## Consent and data
 
-The assistant sends nothing until the person turns on the consent switch on its connection screen. `ClaudeClient` checks this before every request. Turning it off also cancels requests in progress. If what the app sends, or who gets it, changes, raise `version` in `AssistantConsent.swift` so the app asks again.
+The assistant sends nothing until the person turns on the consent switch on its connection screen. `AssistantClient` checks this before every request. Turning it off also cancels requests in progress. If what the app sends, or who gets it, changes, raise `version` in `AssistantConsent.swift` so the app asks again.
+
+The format of each AI company's API lives in its own `AssistantProvider`. `ClaudeProvider` is the only one so far. The chat, meal photos and suggestions use the shared types in `AssistantProvider.swift` and don't know which company answers.
 
 The Account screen exports everything to `workfreak.json`, without the API key and the server token. "Delete all data" first deletes the account on the server, then everything on the phone, and starts the app over. Anything new that you store has to be added to `Features/Account/UserData.swift`, for both. `UserDefaults` keys are deleted without a list, except `watch.*`, which stops the watch from sending deleted sets back.
 

@@ -73,7 +73,7 @@ final class AgentSync {
     /// Otvara sanduče za računar čiji je kod skeniran.
     func connect(_ code: PairingCode, canWrite: Bool, sharesHealth: Bool) async throws {
         guard let base = FamilyServer.baseURL, let member = KeychainStore.readToken(), let keys = MailboxKeys(secret: code.secret) else {
-            throw ClaudeError.proxy(L("Za ovo ti treba pozivni kod. Upiši ga u Nalogu, pod Asistent."))
+            throw AssistantError.proxy(L("Za ovo ti treba pozivni kod. Upiši ga u Nalogu, pod Asistent."))
         }
         guard link(keys.id) == nil else { return }
         let round = FamilyServer.round
@@ -81,12 +81,12 @@ final class AgentSync {
         do {
             try await server.open(member: member)
         } catch {
-            throw ClaudeError.proxy(Self.explain(error))
+            throw AssistantError.proxy(Self.explain(error))
         }
         // Podaci su u međuvremenu obrisani, ili tajna ne može da se sačuva: sanduče ne sme da ostane.
         guard FamilyServer.round == round, KeychainStore.saveMailbox(code.secret, id: keys.id) else {
             try? await server.delete()
-            throw ClaudeError.proxy(L("Veza nije mogla da se sačuva na telefonu."))
+            throw AssistantError.proxy(L("Veza nije mogla da se sačuva na telefonu."))
         }
         links.append(AgentLink(id: keys.id, name: code.computer, server: base, canWrite: canWrite, sharesHealth: sharesHealth))
         await sync()
@@ -99,7 +99,7 @@ final class AgentSync {
             do {
                 try await MailboxServer(base: link.server, token: keys.token).delete()
             } catch {
-                throw ClaudeError.proxy(Self.explain(error))
+                throw AssistantError.proxy(Self.explain(error))
             }
         }
         forget(id)

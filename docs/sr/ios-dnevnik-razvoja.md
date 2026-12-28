@@ -652,3 +652,15 @@ Ključ se pravi na računaru, a kucanje na telefonu je mučno. Strana workfreak.
 - **Ispravka skenera** (`CodeScanner.swift`): kamera se nije pokretala ni ovde ni pri povezivanju računara. `task` je stajao na praznom `Group`, pa se nije izvršavao. Sada je na `ZStack`.
 
 Provereno: Appleov čitač iz slike strane čita tačan ključ, a pregledač je odbio sva četiri pokušaja slanja. U simulatoru su prošli pristanak, odbijanje administratorskog ključa, čuvanje i brisanje. Nije provereno: prava kamera na telefonu.
+
+## Korak 49: jedno mesto za svaku AI firmu (28. decembar 2026)
+
+Priprema da korisnik kasnije bira firmu. Za korisnika se ništa ne menja: odgovara samo Claude.
+
+- **`AssistantProvider.swift`:** delovi poruke, alat i protokol, isti za svaku firmu. Razgovor, slika obroka i predlog na početnoj koriste samo njih.
+- **`ClaudeProvider.swift`:** model, adresa i oblik zahteva i odgovora za Claude.
+- **`AssistantClient.swift`** (ranije `ClaudeClient.swift`): pristanak, ključ, porodični server i slanje, na jednom mestu za sve firme. `ClaudeError` je sada `AssistantError`.
+- **Razmišljanje:** dok traje krug sa alatima, odgovor se vraća tačno onakav kakav je stigao (`original`). Posle kruga ostaju tekst i pozivi alata.
+- **Ostaje za OpenAI:** izbor firme, ključ po firmi, tekst pristanka i poruke o greškama, koje još pominju Claude.
+
+Provereno u simulatoru: stara i nova verzija su prošle isti probni razgovor, sa ključem i preko servera. Svih 76 zahteva i svi rezultati su isti, osim što se u kasnijim porukama više ne vraćaju polja `caller` i `citations`, koja su u API-ju neobavezna. Odgovori su bili izmišljeni, pa pravi Claude nije proveren.

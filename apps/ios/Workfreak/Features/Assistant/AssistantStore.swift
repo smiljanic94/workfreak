@@ -411,13 +411,13 @@ final class AssistantStore {
     /// Raste svaki put kad se razgovor učita sa telefona, da ga prikaz otvori na kraju.
     var loads = 0
 
-    /// Poruke u obliku koji traži API, sa pozivima alata.
-    private var history: [[String: Any]] = []
+    /// Poruke koje idu asistentu, sa pozivima alata.
+    private var history: [AssistantMessage] = []
     /// Dan kome pripada razgovor u `items`.
     private var day: Date?
     /// Razgovor kakav je bio pre „ispočetka“, dok se ne pošalje nova poruka.
     private var cleared: [ChatItem]?
-    private var clearedHistory: [[String: Any]] = []
+    private var clearedHistory: [AssistantMessage] = []
     /// Raste kad se svi podaci obrišu; odgovor koji je tada bio na putu više ništa ne upisuje.
     private var epoch = 0
 
@@ -547,9 +547,9 @@ final class AssistantStore {
         }
     }
 
-    /// Ono što su korisnik i asistent rekli ranije danas, da Claude nastavi razgovor posle gašenja aplikacije.
+    /// Ono što su korisnik i asistent rekli ranije danas, da asistent nastavi razgovor posle gašenja aplikacije.
     /// Počinje porukom korisnika i završava se odgovorom asistenta.
-    private static func history(from saved: [StoredChatItem]) -> [[String: Any]] {
+    private static func history(from saved: [StoredChatItem]) -> [AssistantMessage] {
         var turns: [(role: String, text: String)] = []
         for item in saved.suffix(16) where item.role == "user" || item.role == "assistant" {
             guard !item.text.isEmpty else { continue }
@@ -565,12 +565,7 @@ final class AssistantStore {
         if turns.last?.role == "user" {
             turns.removeLast()
         }
-        var messages: [[String: Any]] = []
-        for turn in turns {
-            let block: [String: Any] = ["type": "text", "text": turn.text]
-            messages.append(["role": turn.role, "content": [block]])
-        }
-        return messages
+        return turns.map { AssistantMessage(role: $0.role == "user" ? .user : .assistant, parts: [.text($0.text)]) }
     }
 
     nonisolated init() {}
@@ -583,12 +578,12 @@ final class AssistantStore {
         let said = text.isEmpty ? "Pogledaj sliku." : text
         items.append(ChatItem(role: .user, text: text, image: image))
 
-        var content: [[String: Any]] = []
-        if let image, let block = ClaudeClient.imageBlock(from: image) {
-            content.append(block)
+        var parts: [AssistantPart] = []
+        if let image, let jpeg = AssistantClient.strippedJPEG(from: image) {
+            parts.append(.image(jpeg))
         }
-        content.append(["type": "text", "text": said])
-        history.append(["role": "user", "content": content])
+        parts.append(.text(said))
+        history.append(AssistantMessage(role: .user, parts: parts))
         let turnIndex = history.count - 1
         let started = epoch
         // Redni brojevi iz podataka važe do kraja ovog kruga: obrisan obrok ostavlja prazno mesto, a ne pomera ostale.
@@ -603,27 +598,27 @@ final class AssistantStore {
             var rounds = 0
             while rounds < 5 {
                 rounds += 1
-                let blocks = try await ClaudeClient.converse(
+                let answer = try await AssistantClient.converse(
                     system: system,
                     messages: history,
                     tools: AssistantActions.tools
                 )
                 guard epoch == started else { return }
-                history.append(["role": "assistant", "content": blocks])
+                history.append(answer)
 
-                var results: [[String: Any]] = []
-                for block in blocks {
-                    let kind = block["type"] as? String
-                    if kind == "text" {
-                        let reply = (block["text"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                var results: [AssistantPart] = []
+                for part in answer.parts {
+                    switch part {
+                    case .text(let text):
+                        let reply = text.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !reply.isEmpty {
                             items.append(ChatItem(role: .assistant, text: reply))
                             Haptics.tap()
                         }
-                    } else if kind == "tool_use", let id = block["id"] as? String {
+                    case .toolCall(let id, let name, let input):
                         let outcome = AssistantActions.perform(
-                            name: block["name"] as? String ?? "",
-                            input: block["input"] as? [String: Any] ?? [:],
+                            name: name,
+                            input: input,
                             context: context,
                             navigate: navigate,
                             fromPhoto: image != nil,
@@ -644,20 +639,22 @@ final class AssistantStore {
                             items.append(ChatItem(role: .action, text: card, symbol: outcome.symbol, undo: outcome.undo))
                             Haptics.success()
                         }
-                        results.append(["type": "tool_result", "tool_use_id": id, "content": outcome.result])
+                        results.append(.toolResult(id: id, text: outcome.result))
+                    case .image, .toolResult:
+                        break
                     }
                 }
                 if results.isEmpty { break }
-                history.append(["role": "user", "content": results])
+                history.append(AssistantMessage(role: .user, parts: results))
             }
         } catch {
             guard epoch == started else { return }
             items.append(ChatItem(role: .problem, text: error.localizedDescription))
             Haptics.warning()
             if history.count > turnIndex + 1 {
-                // Radnje su već izvršene, samo odgovor nije stigao: Claude mora da ih zapamti, da ih na ponovljenu poruku ne uradi opet.
-                let note: [String: Any] = ["type": "text", "text": "[Veza je pukla pre odgovora. Radnje iznad su izvršene i korisnik ih vidi kao kartice; ne ponavljaj ih.]"]
-                history.append(["role": "assistant", "content": [note]])
+                // Radnje su već izvršene, samo odgovor nije stigao: asistent mora da ih zapamti, da ih na ponovljenu poruku ne uradi opet.
+                let note = "[Veza je pukla pre odgovora. Radnje iznad su izvršene i korisnik ih vidi kao kartice; ne ponavljaj ih.]"
+                history.append(AssistantMessage(role: .assistant, parts: [.text(note)]))
             } else {
                 history.removeLast()
             }
@@ -665,8 +662,7 @@ final class AssistantStore {
 
         // Slika ide samo uz poruku sa kojom je poslata, ne i uz svaku sledeću.
         if image != nil, turnIndex < history.count {
-            let note: [String: Any] = ["type": "text", "text": said + " [uz poruku je bila slika]"]
-            history[turnIndex] = ["role": "user", "content": [note]]
+            history[turnIndex] = AssistantMessage(role: .user, parts: [.text(said + " [uz poruku je bila slika]")])
         }
         dropThinking()
         trimHistory()
@@ -677,11 +673,8 @@ final class AssistantStore {
     /// pa bi API odbio staro razmišljanje; tekst i pozivi alata ostaju.
     private func dropThinking() {
         history = history.compactMap { message in
-            guard message["role"] as? String == "assistant" else { return message }
-            let kept = (message["content"] as? [[String: Any]] ?? []).filter {
-                !["thinking", "redacted_thinking"].contains($0["type"] as? String)
-            }
-            return kept.isEmpty ? nil : ["role": "assistant", "content": kept]
+            guard message.role == .assistant else { return message }
+            return message.parts.isEmpty ? nil : AssistantMessage(role: .assistant, parts: message.parts)
         }
     }
 
@@ -908,10 +901,11 @@ final class AssistantStore {
         }
     }
 
-    private static func isPlainUserMessage(_ message: [String: Any]) -> Bool {
-        guard message["role"] as? String == "user" else { return false }
-        let blocks = message["content"] as? [[String: Any]] ?? []
-        return !blocks.contains { $0["type"] as? String == "tool_result" }
+    private static func isPlainUserMessage(_ message: AssistantMessage) -> Bool {
+        message.role == .user && !message.parts.contains {
+            if case .toolResult = $0 { return true }
+            return false
+        }
     }
 
     private static func system(snapshot: String) -> String {
@@ -1015,7 +1009,7 @@ struct ActionOutcome {
 enum AssistantActions {
     private static let pages: [String: Page] = ["danas": .today, "raspored": .schedule, "obrok": .meal, "trening": .training]
 
-    // MARK: Opis alata za Claudea
+    // MARK: Opis alata za asistenta
 
     private static func text(_ description: String, options: [String]? = nil) -> [String: Any] {
         var schema: [String: Any] = ["type": "string", "description": description]
@@ -1037,9 +1031,8 @@ enum AssistantActions {
         ["type": "boolean", "description": description]
     }
 
-    private static func tool(_ name: String, _ description: String, _ properties: [String: Any], required: [String]) -> [String: Any] {
-        let schema: [String: Any] = ["type": "object", "properties": properties, "required": required]
-        return ["name": name, "description": description, "input_schema": schema]
+    private static func tool(_ name: String, _ description: String, _ properties: [String: Any], required: [String]) -> AssistantTool {
+        AssistantTool(name: name, description: description, schema: ["type": "object", "properties": properties, "required": required])
     }
 
     private static func list(_ description: String, of properties: [String: Any], required: [String]) -> [String: Any] {
@@ -1067,7 +1060,7 @@ enum AssistantActions {
     private static let mealRequired = ["name", "kcal", "protein_g", "carbs_g", "fat_g"]
 
     /// Računa se pri svakom pozivu, jer korisnik može da sastavi nov trening.
-    static var tools: [[String: Any]] { [
+    static var tools: [AssistantTool] { [
         tool("upisi_obrok", "Upisuje nov obrok. Pozovi kad korisnik kaže šta je pojeo ili pošalje sliku obroka. Proceni količine realno.", mealFields.merging(["datum": mealDay]) { old, _ in old }, required: mealRequired),
         tool("predlozi_obrok", "Prikazuje predlog obroka kao karticu koju korisnik sam dodaje dodirom. Ništa ne upisuje. Pozovi kad korisnik pita šta da jede ili poruči.", mealFields, required: mealRequired),
         tool("izmeni_obrok", "Menja obrok po rednom broju iz podataka, ili ga prebacuje na drugi dan. Navedi samo polja koja se menjaju.", [
@@ -1186,10 +1179,10 @@ enum AssistantActions {
                 if FoodDay.start(of: date) != FoodDay.start(of: meal.date) { meal.date = date }
             }
             if let name = input["name"] as? String, !name.isEmpty { meal.name = name }
-            if input["kcal"] != nil { meal.kcal = ClaudeClient.int(input["kcal"]) }
-            if input["protein_g"] != nil { meal.protein = ClaudeClient.int(input["protein_g"]) }
-            if input["carbs_g"] != nil { meal.carbs = ClaudeClient.int(input["carbs_g"]) }
-            if input["fat_g"] != nil { meal.fat = ClaudeClient.int(input["fat_g"]) }
+            if input["kcal"] != nil { meal.kcal = AssistantClient.int(input["kcal"]) }
+            if input["protein_g"] != nil { meal.protein = AssistantClient.int(input["protein_g"]) }
+            if input["carbs_g"] != nil { meal.carbs = AssistantClient.int(input["carbs_g"]) }
+            if input["fat_g"] != nil { meal.fat = AssistantClient.int(input["fat_g"]) }
             let card = ChatCard(
                 kind: .meal,
                 status: .saved,
@@ -1205,7 +1198,7 @@ enum AssistantActions {
             guard let meal = numbered(input["broj"], in: meals) else {
                 return ActionOutcome(result: "Nema obroka sa tim rednim brojem.")
             }
-            meals[ClaudeClient.int(input["broj"]) - 1] = nil
+            meals[AssistantClient.int(input["broj"]) - 1] = nil
             let copy = (meal.date, meal.name, meal.kcal, meal.protein, meal.carbs, meal.fat, meal.fromPhoto)
             context.delete(meal)
             let card = ChatCard(
@@ -1253,7 +1246,7 @@ enum AssistantActions {
             let item = TrainingPlan.exercise(entry.exercise)
             let old = entry.setsDone
             let oldDetail = entry.detail
-            let count = min(item.setCount, max(0, ClaudeClient.int(input["serije"])))
+            let count = min(item.setCount, max(0, AssistantClient.int(input["serije"])))
             let last = LiftBook.shared.sessions(item.key, before: entry.day, in: context).last
             let known = entry.entries.compactMap { $0 }.last
             let saidKg = (input["kg"] as? NSNumber).map { min(500, max(0, $0.doubleValue)) }
@@ -1381,7 +1374,7 @@ enum AssistantActions {
 
         case "upisi_naviku":
             let store = HabitStore.shared
-            let index = ClaudeClient.int(input["broj"]) - 1
+            let index = AssistantClient.int(input["broj"]) - 1
             guard store.habits.indices.contains(index) else { return ActionOutcome(result: "Nema navike sa tim rednim brojem.") }
             let habit = store.habits[index]
             guard !habit.isAuto else { return ActionOutcome(result: "\(habit.name) se prati samo, iz Apple Health-a. Trening može i da se upiše kroz serije.") }
@@ -1396,7 +1389,7 @@ enum AssistantActions {
 
         case "ukloni_naviku":
             let store = HabitStore.shared
-            let index = ClaudeClient.int(input["broj"]) - 1
+            let index = AssistantClient.int(input["broj"]) - 1
             guard store.habits.indices.contains(index) else { return ActionOutcome(result: "Nema navike sa tim rednim brojem.") }
             let habit = store.habits[index]
             store.remove(habit.id)
@@ -1503,10 +1496,10 @@ enum AssistantActions {
             return rows
         }
         return ChatCard.portion(
-            kcal: ClaudeClient.int(input["kcal"]),
-            protein: ClaudeClient.int(input["protein_g"]),
-            carbs: ClaudeClient.int(input["carbs_g"]),
-            fat: ClaudeClient.int(input["fat_g"])
+            kcal: AssistantClient.int(input["kcal"]),
+            protein: AssistantClient.int(input["protein_g"]),
+            carbs: AssistantClient.int(input["carbs_g"]),
+            fat: AssistantClient.int(input["fat_g"])
         )
     }
 
@@ -1547,7 +1540,7 @@ enum AssistantActions {
 
     /// Obrok pod rednim brojem iz podataka. Nema ga ako je u međuvremenu obrisan.
     private static func numbered(_ number: Any?, in meals: [Meal?]) -> Meal? {
-        let index = ClaudeClient.int(number) - 1
+        let index = AssistantClient.int(number) - 1
         guard meals.indices.contains(index), let meal = meals[index], meal.modelContext != nil, !meal.isDeleted else { return nil }
         return meal
     }
@@ -1565,7 +1558,7 @@ enum AssistantActions {
     /// Zapis za vežbu u današnjem izabranom treningu; pravi ga ako ga još nema.
     private static func logEntry(_ number: Any?, context: ModelContext) -> ExerciseLog? {
         let typeKey = UserDefaults.standard.string(forKey: "training.type") ?? "donji"
-        let index = ClaudeClient.int(number) - 1
+        let index = AssistantClient.int(number) - 1
         guard let type = TrainingPlan.types.first(where: { $0.key == typeKey }), type.order.indices.contains(index) else { return nil }
         // Redni broj je onaj koji se vidi, a zapis se vodi po mestu.
         let slot = type.order[index]

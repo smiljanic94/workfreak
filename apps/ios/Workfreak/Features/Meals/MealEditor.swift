@@ -367,7 +367,7 @@ struct MealEditor: View {
         phase = .estimating
         let before = [kcal, protein, carbs, fat]
         do {
-            let result = try await ClaudeClient.estimateMeal(from: photo)
+            let result = try await AssistantClient.estimateMeal(from: photo)
             if result.items.isEmpty {
                 note = ""
                 phase = .failed(result.note.isEmpty ? L("Na slici nisam prepoznao hranu.") : result.note)
