@@ -23,29 +23,16 @@ export const sr = {
     language: "Jezik",
   },
   hero: {
-    title: "Reci šta je bilo za ručak. Vidi šta ostaje za danas.",
-    lead: "Workfreak je besplatna iPhone aplikacija za obroke, trening, san i raspored. Obrok izgovoriš, slikaš ili upišeš. Dnevnik je na tvom telefonu, bez naloga.",
-    look: "Pogledaj kako radi",
-    soon: "Aplikacija je besplatna i uskoro stiže na App Store.",
+    title: "Reci. Upisano je.",
+    lead: "Obroci, trening, san i raspored u jednoj besplatnoj iPhone aplikaciji. Dnevnik je na tvom telefonu, bez naloga.",
+    store: ["Uskoro na", "App Store-u"],
+    star: ["Zvezdica na", "GitHub-u"],
   },
   facts: {
-    phone: {
-      title: "iPhone i Apple Watch",
-      text: "iOS 17 i watchOS 10 ili noviji",
-    },
-    health: {
-      title: "Apple Health",
-      text: "telefon samo čita, a sat upisuje trening",
-    },
-    account: {
-      title: "Bez naloga",
-      text: "asistent radi sa tvojim ključem ili pozivnim kodom",
-    },
-    source: { title: "Open source", text: "besplatno za sve" },
-    languages: {
-      title: "Pet jezika",
-      text: "srpski, engleski, nemački, španski i francuski",
-    },
+    phone: { title: "iPhone i Apple Watch", text: "iOS 17 i watchOS 10" },
+    health: { title: "Apple Health", text: "Koraci, san, puls i težina" },
+    account: { title: "Bez naloga", text: "Dnevnik je na telefonu" },
+    source: { title: "Open source", text: "Besplatno, MIT licenca" },
   },
   download: {
     badge: "Preuzmi na App Store-u",
@@ -67,114 +54,18 @@ export const sr = {
   today: {
     label: "Ekran Danas iz aplikacije, sa primerom podataka",
     title: "Danas",
-    eaten: "Uneto {1} od {2} kcal",
-    kcalWeek: "kcal, prikaži nedelju",
-    proteinWeek: "proteina, prikaži nedelju",
-    stepsWeek: "koraka, prikaži nedelju",
-    showWeek: "{1}, prikaži nedelju",
-    detail: "{1}, detalji",
-    close: "Zatvori detalje",
-    lastWeek: "Poslednjih 7 dana: {1}",
+    left: "Ostaje {1} kcal",
+    burned: "potrošeno",
     yes: "da",
-    // Od petka do četvrtka: poslednji dan je danas.
-    days: ["P", "S", "N", "P", "U", "S", "Č"],
-    details: {
-      kcal: {
-        title: "Kalorije",
-        value: "1.030",
-        chip: "ostaje 1.170",
-        stats: [
-          ["Prosek 6 dana", "2.235"],
-          ["Cilj", "2.200"],
-          ["U cilju", "3 od 6"],
-        ],
-        note: "Prosek je 35 kcal iznad cilja. Večera po planu to rešava.",
-      },
-      protein: {
-        title: "Proteini",
-        value: "84 g",
-        chip: "fali 76 g",
-        stats: [
-          ["Prosek 6 dana", "147 g"],
-          ["Cilj", "160 g"],
-          ["Iznad 150 g", "3 od 6"],
-        ],
-        note: "Ručak i večera sa po 38 g zatvaraju dan.",
-      },
-      steps: {
-        title: "Koraci",
-        value: "6.420",
-        chip: "cilj 7.000",
-        stats: [
-          ["Prosek", "6.489"],
-          ["Dana sa ciljem", "3 od 7"],
-          ["Fali danas", "580"],
-        ],
-        note: "Šest minuta hoda zatvara dan.",
-      },
-      weight: {
-        title: "Težina",
-        value: "84,6 kg",
-        chip: "−0,7 kg za 7 dana",
-        stats: [
-          ["Prosek 7 dana", "85,0"],
-          ["Cilj", "80,0"],
-          ["Start", "86,0"],
-        ],
-        note: "Gledaj prosek, ne jedan dan. Prosek pada, pa plan ostaje isti.",
-      },
-      pulse: {
-        title: "Puls u mirovanju",
-        value: "62",
-        chip: "prosek 64",
-        stats: [
-          ["Prosek 7 dana", "64"],
-          ["Najviše", "68"],
-          ["Najniže", "62"],
-        ],
-        note: "Skok na 68 došao je posle noći od 6,2 sata sna.",
-      },
-      sleep: {
-        title: "San",
-        value: "7,6 h",
-        chip: "prosek 7,1 h",
-        stats: [
-          ["Uspavljivanje", "23:40"],
-          ["Buđenje", "07:40"],
-          ["Ispod 6,5 h", "1 noć"],
-        ],
-        note: "Jedna kratka noć ove nedelje. Večeras ekrani u 23:00.",
-      },
-      walk: {
-        title: "Šetnja pre posla",
-        value: "2.900",
-        chip: "5 od 7 dana",
-        stats: [
-          ["Niz", "2 dana"],
-          ["Prosek", "2.960"],
-          ["Računa se", "pre 10:00"],
-        ],
-        note: "Najsigurniji deo dana: ne zavisi od sastanaka.",
-      },
-    },
-    suggestion: "Predlog asistenta",
     lunch: "Predlog za ručak",
-    another: "Drugi predlog",
     meta: "{1} kcal · {2} g proteina",
-    meals: {
-      turkey: {
-        name: "Ćuretina, krompir i salata",
-        why: "Fali ti još 76 g proteina. Ovo pokriva dve trećine.",
-      },
-      omelet: {
-        name: "Omlet sa sirom i hlebom",
-        why: "Gotovo za deset minuta, a za veče ostaje 650 kcal.",
-      },
-      chicken: {
-        name: "Piletina i pirinač",
-        why: "Najviše proteina od onoga što inače jedeš.",
-      },
+    meal: {
+      name: "Ćuretina, krompir i salata",
+      why: "Fali ti još 76 g proteina. Ovo pokriva dve trećine.",
     },
+    open: "Otvori asistenta",
+    close: "Zatvori asistenta",
+    again: "Pokaži drugu poruku",
   },
   meal: {
     title: "Slikaj tanjir, pa ispravi procenu.",
