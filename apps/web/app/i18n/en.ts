@@ -318,7 +318,12 @@ export const en: Dict = {
     },
     was: {
       title: "Workfreak v1",
-      items: ["A web app", "Account required", "$5 a month", "Log kept on a server"],
+      items: [
+        "A web app",
+        "Account required",
+        "$5 a month",
+        "Log kept on a server",
+      ],
     },
     now: {
       title: "Workfreak today",

@@ -58,10 +58,14 @@ const source: {
 const awards = [
   {
     key: "hunt",
+    logo: { src: "/logos/producthunt.svg", width: 40, height: 40 },
+    name: "Product Hunt",
     href: "https://www.producthunt.com/products/workfreak",
   },
   {
     key: "spotlight",
+    logo: { src: "/logos/builtbyme.webp", width: 299, height: 96 },
+    name: "BuiltByMe",
     href: "https://builtbyme.io/products/workfreak",
   },
 ] as const;
@@ -292,6 +296,15 @@ export default async function Home({
             <ul className="awards">
               {awards.map((a) => (
                 <li key={a.key}>
+                  <span className="award-logo">
+                    {/* Ime već piše u logou BuiltByMe, a kod Product Hunta stoji pored znaka. */}
+                    <Image
+                      {...a.logo}
+                      alt={a.key === "hunt" ? "" : a.name}
+                      unoptimized
+                    />
+                    {a.key === "hunt" && a.name}
+                  </span>
                   <strong>{t.story[a.key].place}</strong>
                   <p>
                     {t.story[a.key].text}
