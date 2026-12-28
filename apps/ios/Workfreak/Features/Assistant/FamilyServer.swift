@@ -33,7 +33,7 @@ enum FamilyServer {
     /// Zamenjuje pozivni kod tokenom. Kod važi jednom.
     static func redeem(code: String) async throws -> String {
         guard let base = baseURL else {
-            throw ClaudeError.proxy(L("Adresa servera nije podešena."))
+            throw AssistantError.proxy(L("Adresa servera nije podešena."))
         }
         let started = round
         var request = URLRequest(url: base.appendingPathComponent("v1/redeem"))
@@ -47,20 +47,20 @@ enum FamilyServer {
         do {
             (data, response) = try await URLSession.shared.data(for: request)
         } catch {
-            throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
+            throw AssistantError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
         }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200, let token = json?["token"] as? String, !token.isEmpty else {
             let message = (json?["error"] as? [String: Any])?["message"] as? String
-            throw ClaudeError.proxy(problem(status: status, serverText: message, redeeming: true))
+            throw AssistantError.proxy(problem(status: status, serverText: message, redeeming: true))
         }
         guard round == started else {
             try? await deleteAccount(token: token)
             throw CancellationError()
         }
         guard KeychainStore.saveToken(token) else {
-            throw ClaudeError.proxy(L("Token nije mogao da se sačuva na telefonu."))
+            throw AssistantError.proxy(L("Token nije mogao da se sačuva na telefonu."))
         }
         let name = json?["name"] as? String ?? ""
         UserDefaults.standard.set(name, forKey: memberKey)
@@ -92,18 +92,18 @@ enum FamilyServer {
 
     private static func deleteAccount(token: String) async throws {
         guard let base = baseURL else {
-            throw ClaudeError.proxy(L("Adresa servera nije podešena."))
+            throw AssistantError.proxy(L("Adresa servera nije podešena."))
         }
         var request = URLRequest(url: base.appendingPathComponent("v1/member"))
         request.httpMethod = "DELETE"
         request.timeoutInterval = 30
         request.setValue("Bearer " + token, forHTTPHeaderField: "authorization")
         guard let (_, response) = try? await URLSession.shared.data(for: request) else {
-            throw ClaudeError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
+            throw AssistantError.proxy(L("Server nije dostupan. Proveri mrežu, pa pokušaj ponovo."))
         }
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 || status == 401 else {
-            throw ClaudeError.proxy(L("Server je vratio grešku (\(status))."))
+            throw AssistantError.proxy(L("Server je vratio grešku (\(status))."))
         }
     }
 
@@ -257,7 +257,7 @@ struct AssistantConnectionPanel: View {
                 .accessibilityElement(children: .contain)
 
                 if showInfo {
-                    Text(L("Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(ClaudeClient.model)."))
+                    Text(L("Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(AssistantClient.model)."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)

@@ -204,9 +204,9 @@ final class SuggestionStore {
         if !avoid.isEmpty {
             prompt += "\n\nVeć predloženo, daj nešto drugo: " + avoid.joined(separator: "; ") + "."
         }
-        let input = try await ClaudeClient.structured(system: Self.system, content: [["type": "text", "text": prompt]], schema: schema)
+        let input = try await AssistantClient.structured(system: Self.system, parts: [.text(prompt)], schema: schema)
         let name = (input["name"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { throw ClaudeError.noResult }
+        guard !name.isEmpty else { throw AssistantError.noResult }
         // Predlog iz beleške nosi svoju oznaku, da se ne vidi pod naslovom trenutka .
         let fromNote = (input["tema"] as? String) == "navika"
         return Suggestion(

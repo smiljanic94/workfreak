@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Izričit pristanak da podaci, i oni o zdravlju, idu firmi Anthropic. Bez njega `ClaudeClient` ne šalje ništa,
+/// Izričit pristanak da podaci, i oni o zdravlju, idu firmi Anthropic. Bez njega `AssistantClient` ne šalje ništa,
 /// ni kad je asistent povezan. Čuva se samo na telefonu.
 enum AssistantConsent {
     /// Povećaj kad se promeni šta se šalje ili kome: stari pristanak tada više ne važi i traži se nov.
@@ -24,7 +24,7 @@ enum AssistantConsent {
     static func withdraw() {
         defaults.removeObject(forKey: versionKey)
         defaults.removeObject(forKey: dateKey)
-        ClaudeClient.cancelAll()
+        AssistantClient.cancelAll()
         KeychainStore.noteChange()
     }
 }
