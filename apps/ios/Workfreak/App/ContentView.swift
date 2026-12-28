@@ -164,7 +164,10 @@ struct ContentView: View {
                         ZStack(alignment: .top) {
                             Pager(page: $page) { item in
                                 switch item {
-                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits)
+                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits) {
+                                    assistantStart = .week
+                                    assistantOpen = true
+                                }
                                 case .schedule: ScheduleView(calendar: calendar)
                                 case .meal: MealView(quick: quick, left: leftMeal)
                                 case .training: TrainingView(health: health, quick: quick, showProgress: $showProgress)
@@ -296,15 +299,12 @@ struct ContentView: View {
             await refresh()
         }
         .onOpenURL { url in
-            // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.
-            guard onboardingDone, !erasing, let target = AppLink(url) else { return }
-            if splashHidden {
-                follow(target)
-            } else {
-                // Stranica se namesti ispod znaka, pa se aplikacija otvori pravo na njoj.
-                link = target
-                if let place = target.page { page = place }
-            }
+            if let target = AppLink(url) { arrive(at: target) }
+        }
+        .onChange(of: LinkInbox.shared.target, initial: true) { _, target in
+            guard let target else { return }
+            LinkInbox.shared.target = nil
+            arrive(at: target)
         }
         .onChange(of: splashHidden) { _, hidden in
             guard hidden, let target = link else { return }
@@ -386,11 +386,23 @@ struct ContentView: View {
             }
     }
 
+    /// Dodir na vidžet ili obaveštenje. Dok prvo pokretanje traje, samo otvara aplikaciju.
+    private func arrive(at target: AppLink) {
+        guard onboardingDone, !erasing else { return }
+        if splashHidden {
+            follow(target)
+        } else {
+            // Stranica se namesti ispod znaka, pa se aplikacija otvori pravo na njoj.
+            link = target
+            if let place = target.page { page = place }
+        }
+    }
+
     /// Dodir na vidžet: skloni ono što je bilo otvoreno, pa ide na traženo mesto.
     private func follow(_ target: AppLink) {
         // Otvoren list navika ostaje samo kad se ide baš na početnu.
         let habits = showHabits && target != .today
-        let covered = showAccount || showWeight || habits || (assistantOpen && target == .camera)
+        let covered = showAccount || showWeight || habits || (assistantOpen && (target == .camera || target == .week))
         if habits { showHabits = false }
         if target != .assistant { assistantOpen = false }
         showAccount = false
@@ -405,6 +417,9 @@ struct ContentView: View {
             case .assistant:
                 guard !assistantOpen else { return }
                 assistantStart = .idle
+                assistantOpen = true
+            case .week:
+                assistantStart = .week
                 assistantOpen = true
             case .camera: runQuick(.mealCamera)
             case .training: runQuick(.trainingNext)
@@ -433,7 +448,7 @@ extension AppLink {
         case .camera: return .meal
         case .training: return .training
         case .today: return .today
-        case .assistant: return nil
+        case .assistant, .week: return nil
         }
     }
 }
@@ -441,6 +456,8 @@ extension AppLink {
 /// Kako se asistent otvara: samo razgovor (potez nagore), glasom, kucanjem, kamerom ili slikom iz galerije.
 enum AssistantStart {
     case idle, voice, typing, camera, gallery
+    /// Otvara razgovor sa pregledom nedelje.
+    case week
 }
 
 /// Naslov bez trake: dva staklena komada lebde iznad sadržaja.

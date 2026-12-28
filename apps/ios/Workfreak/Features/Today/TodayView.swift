@@ -70,8 +70,12 @@ struct TodayView: View {
     /// Drži ga ljuska, da dodir na vidžet može da skloni otvoren list.
     @Binding var showHabits: Bool
     @State private var habitFocus: UUID?
-    /// Nedelja čiji je pregled zatvoren.
-    @AppStorage("week.review.closed") private var closedReview = 0.0
+    /// Nedelja čiji je pregled već otvoren.
+    @AppStorage(WeekReview.seenKey) private var seenWeek = 0.0
+    /// Dan za koji je dogovor sklonjen sa početne.
+    @AppStorage("deal.hidden") private var dealHidden = 0.0
+    /// Otvara razgovor sa pregledom nedelje.
+    var openWeek: () -> Void
 
     private var kcalGoal: Double { Double(planKcal) }
     private var proteinGoal: Double { Double(planProtein) }
@@ -86,8 +90,13 @@ struct TodayView: View {
                     hero
                     tiles
                     habitTiles
-                    weekCard
-                    suggestionCard
+                    if let review = readyWeek {
+                        weekNotice(review)
+                    } else if let deal = dealNow {
+                        dealCard(deal)
+                    } else {
+                        suggestionCard
+                    }
                 }
                 .padding(.horizontal, Space.page)
                 .padding(.top, 4)
@@ -763,16 +772,48 @@ struct TodayView: View {
 
     // MARK: Nedelja
 
-    @ViewBuilder
-    private var weekCard: some View {
-        if let start = WeekReview.week(), closedReview != start.timeIntervalSince1970,
-           let review = WeekReview.make(start: start, health: health, meals: meals, logs: logs) {
-            WeekReviewCard(review: review) {
+    /// Pregled koji je spreman, a još nije otvoren.
+    private var readyWeek: WeekReview? {
+        guard let start = WeekReview.ready(), seenWeek != start.timeIntervalSince1970 else { return nil }
+        return WeekReview.make(start: start, health: health, meals: meals, logs: logs)
+    }
+
+    /// Na mestu predloga, dok se pregled ne otvori. Dodir vodi u razgovor, gde stoji ceo pregled.
+    private func weekNotice(_ review: WeekReview) -> some View {
+        NoticeCard(
+            label: review.range,
+            name: L("Tvoja nedelja") + (review.headline.map { ": " + $0 } ?? ""),
+            why: review.finding?.title ?? L("Ništa nije kočilo. Ponovi istu nedelju."),
+            symbol: "chevron.up",
+            symbolLabel: L("Otvori pregled nedelje"),
+            hint: L("Otvori pregled nedelje"),
+            marks: {},
+            onSymbol: openWeek,
+            onOpen: openWeek
+        )
+    }
+
+    /// Dogovor koji danas nešto traži. Dugme u uglu ga skloni do sutra i vrati predlog.
+    private var dealNow: DealNow? {
+        guard dealHidden != FoodDay.start(of: .now).timeIntervalSince1970 else { return nil }
+        return DealNow.current(health: health, meals: meals, logs: logs)
+    }
+
+    private func dealCard(_ deal: DealNow) -> some View {
+        NoticeCard(
+            label: L("Dogovor"),
+            name: deal.name,
+            why: deal.why,
+            symbol: "arrow.triangle.2.circlepath",
+            symbolLabel: L("Prikaži predlog"),
+            hint: L("Otvori pregled nedelje"),
+            marks: { DealMarks(marks: deal.marks) },
+            onSymbol: {
                 Haptics.tap()
-                withAnimation(.snappy(duration: 0.3)) { closedReview = start.timeIntervalSince1970 }
-            }
-            .transition(.opacity)
-        }
+                withAnimation(.snappy(duration: 0.3)) { dealHidden = FoodDay.start(of: .now).timeIntervalSince1970 }
+            },
+            onOpen: openWeek
+        )
     }
 
     // MARK: Predlog asistenta
@@ -794,7 +835,7 @@ struct TodayView: View {
         // I svaka promena cilja ili dogovora oko navika: predlog mora da važi za ono što korisnik sada hoće.
         let goal = "\(Plan.targetWeight)/\(Plan.weeks)/\(PlanProgress.began?.timeIntervalSince1970 ?? 0)"
         let trained = !health.workoutsToday.isEmpty || logs.contains { $0.day == today && $0.setsDone > 0 }
-        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(goal)"
+        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(WeekPacts.shared.pact(for: HabitStore.weekStart(.now))?.change.text ?? "")|\(goal)"
     }
 
     private var snapshot: String {

@@ -6,7 +6,7 @@ import UIKit
 /// Jedna stavka u razgovoru: poruka, odgovor, kartica o radnji ili greška.
 struct ChatItem: Identifiable {
     enum Role {
-        case user, assistant, action, card, problem
+        case user, assistant, action, card, week, problem
     }
 
     let id = UUID()
@@ -21,6 +21,10 @@ struct ChatItem: Identifiable {
     var undone = false
     /// Kartica o obroku ili serijama; ima je samo stavka sa ulogom `card`.
     var card: ChatCard?
+    /// Pregled nedelje; ima ga samo stavka sa ulogom `week`.
+    var week: WeekReview?
+    /// Koja se promena sa pregleda trenutno nudi.
+    var offered = 0
 }
 
 /// Poruka poslata dok asistent još radi na prethodnoj. Čeka u redu i odlazi čim on završi.
@@ -38,6 +42,9 @@ struct StoredChatItem: Codable {
     var cardKind: String?
     var cardStatus: String?
     var detail: String?
+    /// Pregled nedelje kao poseban zapis: ako se njegov oblik promeni, ostatak razgovora se i dalje čita.
+    var week: Data?
+    var offered: Int?
 }
 
 /// Razgovori po danima, kao fajlovi na telefonu. Čuva se poslednjih nekoliko dana.
@@ -514,6 +521,8 @@ final class AssistantStore {
             case .deleted: status = "deleted"
             }
             return StoredChatItem(role: "card", text: card.title, cardKind: kind, cardStatus: status, detail: card.detail)
+        case .week:
+            return item.week.map { StoredChatItem(role: "week", text: "", week: try? JSONEncoder().encode($0), offered: item.offered) }
         case .problem:
             return nil
         }
@@ -542,6 +551,8 @@ final class AssistantStore {
             }
             let card = ChatCard(kind: kind, status: status, name: item.text, rows: [], frozen: true, frozenDetail: item.detail ?? "")
             return ChatItem(role: .card, text: "", card: card)
+        case "week":
+            return item.week.flatMap { try? JSONDecoder().decode(WeekReview.self, from: $0) }.map { ChatItem(role: .week, text: "", week: $0, offered: item.offered ?? 0) }
         default:
             return nil
         }
@@ -615,6 +626,12 @@ final class AssistantStore {
                             items.append(ChatItem(role: .assistant, text: reply))
                             Haptics.tap()
                         }
+                    case .toolCall(let id, "prikazi_nedelju", _):
+                        // Pregled je već izračunat na telefonu; alat ga samo stavlja u razgovor.
+                        if let week { placeWeek(week) }
+                        results.append(.toolResult(id: id, text: week == nil
+                            ? "Za pregled nedelje još nema dovoljno podataka. Reci mu da upiše obroke bar tri dana."
+                            : "Kartica sa pregledom nedelje je u razgovoru. Brojeve sa nje ne ponavljaj: reci u jednoj rečenici šta je najvažnije."))
                     case .toolCall(let id, let name, let input):
                         let outcome = AssistantActions.perform(
                             name: name,
@@ -676,6 +693,60 @@ final class AssistantStore {
             guard message.role == .assistant else { return message }
             return message.parts.isEmpty ? nil : AssistantMessage(role: .assistant, parts: message.parts)
         }
+    }
+
+    // MARK: Pregled nedelje
+
+    /// Pregled o kome se sada može govoriti; osvežava ga prikaz pre svake poruke, jer brojevi stižu iz Health-a i baze.
+    var week: WeekReview?
+
+    /// Pokazuje karticu nedelje, bez zahteva ka asistentu. `question` je ono što je korisnik dodirnuo, ako je pitao.
+    func showWeek(_ review: WeekReview, question: String? = nil) {
+        prepare()
+        cleared = nil
+        clearedHistory = []
+        placeWeek(review, question: question)
+        Haptics.tap()
+        persist()
+    }
+
+    /// Odgovor koji sastavlja telefon, kad nema šta da se pokaže.
+    func say(_ text: String, question: String?) {
+        prepare()
+        if let question { items.append(ChatItem(role: .user, text: question)) }
+        items.append(ChatItem(role: .assistant, text: text))
+        persist()
+    }
+
+    /// Ista nedelja stoji u razgovoru samo jednom, i to na kraju, sa poslednjim brojevima.
+    private func placeWeek(_ review: WeekReview, question: String? = nil) {
+        items.removeAll { $0.role == .week && $0.week?.start == review.start }
+        if let question { items.append(ChatItem(role: .user, text: question)) }
+        items.append(ChatItem(role: .week, text: "", week: review))
+        // Pogledan pregled se više ne javlja na početnoj.
+        if review.start == WeekReview.ready() { UserDefaults.standard.set(review.start.timeIntervalSince1970, forKey: WeekReview.seenKey) }
+    }
+
+    func acceptWeek(_ id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }), let review = items[index].week, review.changes.indices.contains(items[index].offered) else { return }
+        let change = review.changes[items[index].offered]
+        WeekPacts.shared.accept(.init(week: WeekReview.day(review.start, 7), change: change, reason: review.finding?.key == change.key ? review.finding?.title ?? "" : ""))
+        Haptics.success()
+        persist()
+    }
+
+    func undoWeek(_ id: UUID) {
+        guard let review = items.first(where: { $0.id == id })?.week else { return }
+        WeekPacts.shared.remove(week: WeekReview.day(review.start, 7))
+        Haptics.warning()
+        persist()
+    }
+
+    func otherWeekChange(_ id: UUID) {
+        guard let index = items.firstIndex(where: { $0.id == id }), let count = items[index].week?.changes.count, count > 1 else { return }
+        items[index].offered = (items[index].offered + 1) % count
+        Haptics.select()
+        persist()
     }
 
     /// Odgovor je ispisan do kraja; više se ne ispisuje reč po reč.
@@ -1127,6 +1198,7 @@ enum AssistantActions {
             "doba": text("Samo za belešku o tome kada obično trenira", options: DayPart.allCases.map(\.rawValue)),
             "trazeno": flag("Tačno samo kad je korisnik izričito tražio da ovo zapamtiš"),
         ], required: ["tekst", "vrsta"]),
+        tool("prikazi_nedelju", "Prikazuje karticu sa pregledom nedelje: koliko je otišlo, šta je najviše kočilo i jedan dogovor za sledeću. Pozovi kad korisnik pita kako mu ide nedelja ili traži pregled.", [:], required: []),
         tool("otvori_stranicu", "Otvara stranicu aplikacije.", [
             "stranica": text("Stranica", options: ["danas", "raspored", "obrok", "trening"]),
         ], required: ["stranica"]),
@@ -1686,6 +1758,8 @@ enum AssistantContext {
         lines.append("Podešavanja: podsetnici \(defaults.bool(forKey: "reminders.on") ? "uključeni" : "isključeni"), potrošnja na početnoj \(burnShown ? "prikazana" : "sakrivena").")
 
         lines.append(HabitStore.shared.line)
+        if let review = WeekReview.make(start: WeekReview.ready() ?? WeekReview.subject(), health: health, meals: meals, logs: logs) { lines.append(review.line) }
+        if let pact = WeekPacts.shared.line { lines.append(pact) }
         lines.append(AssistantMemory.shared.line)
 
         if let busy {

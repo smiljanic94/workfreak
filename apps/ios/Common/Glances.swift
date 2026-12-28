@@ -29,7 +29,7 @@ enum WidgetKind {
 
 /// Mesto u aplikaciji koje vidžet otvara dodirom.
 enum AppLink: String {
-    case camera, training, assistant, today
+    case camera, training, assistant, today, week
 
     var url: URL { URL(string: "workfreak://\(rawValue)")! }
 

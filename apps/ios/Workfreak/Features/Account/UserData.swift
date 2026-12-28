@@ -27,6 +27,7 @@ enum DataErase {
         TrainingBook.shared.removeAll()
         ChatArchive.removeAll()
         AssistantMemory.shared.removeAll()
+        WeekPacts.shared.removeAll()
         HabitStore.shared.removeAll()
         // Navike i trening vidžeti dobiju prazne čim se promene, a termini tek posle novog čitanja kalendara.
         GlanceStore.save(SlotGlance?.none, SlotGlance.key)
@@ -92,6 +93,8 @@ struct DataExport: Transferable {
         var ownTraining: OwnTraining
         var habits: HabitStore.Book
         var notes: [MemoryNote]
+        /// Prihvaćene promene po nedeljama.
+        var weekPacts: [WeekPacts.Pact]
         /// Razgovori po danu.
         var conversations: [String: [StoredChatItem]]
         var assistantConsent: Date?
@@ -130,6 +133,7 @@ struct DataExport: Transferable {
             ownTraining: TrainingBook.shared.own,
             habits: HabitStore.shared.book,
             notes: AssistantMemory.shared.notes,
+            weekPacts: WeekPacts.shared.list,
             conversations: ChatArchive.all(),
             assistantConsent: AssistantConsent.date(for: AssistantConsent.company),
             assistantCompany: AssistantConsent.given ? AssistantConsent.company.name : nil,

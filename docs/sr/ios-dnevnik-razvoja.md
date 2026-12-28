@@ -784,3 +784,19 @@ Nemanja: „kako ćemo videti pregled i progres na treningu“. Za jednu vežbu 
 - Ukupno podignutih kilograma po nedelji nema: taj broj više zavisi od toga šta je rađeno nego od napretka.
 
 Provereno u simulatoru: račun snage, težine i nedelja slaže se u tri decimale sa nezavisnom računicom na izmišljenim podacima; otvaranje, izbor vežbe, zatvaranje, najjača serija i poređenje. Nisu gledani: poruka kad podataka nema dovoljno, ostali jezici, mali telefon, prava težina iz Health-a i telefon.
+
+## Korak 60: pregled nedelje je kod asistenta (28. decembar 2026)
+
+Nemanja je pitao zašto pregled nedelje postoji, pa: „možda je to nešto za prikaz u asistentu“, „preseli“, i posle prve verzije „preispitaj kako može biti korisno korisniku i UX“ i „napravi bolju“. Prva verzija je bila tabela sa šest stavki i tačkama po danu: korisnik je sam morao da traži šta je važno, a savet je bio opšti.
+
+- **Tri pitanja** (`WeekCard`): koliko je otišlo („−0,8 kg, plan je −1,2“), šta je najviše kočilo, i šta sad. Svi brojevi su iza jednog dodira.
+- **Šta je kočilo** (`WeekMeasure`): izmere se unos, proteini, trening, koraci, san i navike, a prikaže se samo ono što najviše koči, sa danima na kojima se vidi. Kod unosa se gleda da li je višak uveče (od 17 h do 04:00): obrazac se tvrdi samo ako te večeri nose bar pola viška i 200 kcal više nego ostale. Inače piše da višak nije samo uveče. Sa manje od pet upisanih dana kaže se da se ne vidi.
+- **Dogovor** (`WeekPacts`) ima dane, vrstu i granicu, na primer „Petak i subota: uveče do 700 kcal“. Granica se računa tako da dan stane u cilj, a nikad ispod 400. Prati se iz onoga što je već upisano.
+- **Kroz nedelju** (`DealNow`): dogovor za nekoliko dana tih dana zameni predlog na početnoj, od podneva do večernjeg predloga, i pošalje jedno obaveštenje (17 h, ili podne kad je za ceo dan). Dogovor za svaki dan se vidi samo ujutru, za san uveče, i ne šalje obaveštenja. Kad je granica pređena, kartica se skloni bez prekora. Dugme u uglu vraća običan predlog do sutra.
+- **Sledeći pregled** počinje time kako je dogovor prošao: „Dogovor je ispunjen: 2 od 2“. Kod dogovora za svaki dan dva dana mogu da promaknu.
+- **Početna** od nedelje u 17 h do kraja ponedeljka na mestu predloga piše „Tvoja nedelja: −0,8 kg“ i šta je kočilo. Dodir i obaveštenje nedeljom u 18 h otvaraju pregled (`LinkInbox`).
+- **Bilo kad:** „Kako mi ide nedelja?“ u praznom razgovoru, a u pisanom razgovoru alat `prikazi_nedelju`. Do srede se misli na prošlu nedelju. Dok nedelja traje, dogovor se ne nudi.
+- **Asistent sada dobija** red o nedelji sa poređenjem, ono što je kočilo i prihvaćen dogovor. Zato su dopunjeni politika privatnosti na pet jezika i tekst pristanka, a `AssistantConsent.version` je 2: svako ko je povezan mora ponovo da uključi pristanak.
+- Health se čita 17 dana umesto 14, da i u sredu postoji cela nedelja pre one o kojoj se govori.
+
+Provereno u simulatoru sa izmišljenim brojevima, na sedam slučajeva: višak uveče, posle ponoći i kroz ceo dan, pet dana preko cilja, tri upisana dana, malo treninga, sna, proteina i koraka, i nedelja bez propusta; raspored obaveštenja; ponuda, prihvatanje, svi brojevi, dogovor na početnoj, ispunjen i neispunjen dogovor, na srpskom i nemačkom. Nije provereno: isporuka obaveštenja, alat uz pravog asistenta, nedelja koja još traje, ostala tri jezika, mali telefon i telefon.

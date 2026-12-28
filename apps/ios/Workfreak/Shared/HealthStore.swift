@@ -75,9 +75,11 @@ final class HealthStore {
     var status: Status = .idle
     /// Sedam dana za svaki broj, od najstarijeg do današnjeg.
     var series: [Metric: [DayValue]] = [:]
-    /// Isto, četrnaest dana unazad: iz ovoga se pravi nedeljni pregled.
+    /// Isto, `span` dana unazad: iz ovoga se pravi pregled nedelje.
     var history: [Metric: [DayValue]] = [:]
-    /// Dani sa bar jednim treningom u poslednjih četrnaest dana.
+    /// Koliko dana se čita: nedelja o kojoj se govori, ona pre nje i dani tekuće do srede.
+    static let span = 17
+    /// Dani sa bar jednim treningom u poslednjih `span` dana.
     var workoutDays: Set<Date> = []
     var workoutEnergyToday: Double?
     /// Današnji treninzi, od najranijeg.
@@ -348,7 +350,7 @@ final class HealthStore {
         return result
     }
 
-    private func workoutDaysValue(_ count: Int = 14) async throws -> Set<Date> {
+    private func workoutDaysValue(_ count: Int = HealthStore.span) async throws -> Set<Date> {
         guard let from = calendar.date(byAdding: .day, value: 1 - count, to: calendar.startOfDay(for: .now)) else { return [] }
         let predicate = HKQuery.predicateForSamples(withStart: from, end: .now, options: .strictStartDate)
         let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
@@ -373,7 +375,7 @@ final class HealthStore {
         }
     }
 
-    private func recentDays(_ count: Int = 14) -> [Date] {
+    private func recentDays(_ count: Int = HealthStore.span) -> [Date] {
         let today = calendar.startOfDay(for: .now)
         return (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
     }
@@ -383,7 +385,7 @@ final class HealthStore {
         _ identifier: HKQuantityTypeIdentifier,
         unit: HKUnit,
         options: HKStatisticsOptions,
-        days count: Int = 14
+        days count: Int = HealthStore.span
     ) async throws -> [DayValue] {
         let days = recentDays(count)
         guard let start = days.first, let last = days.last,

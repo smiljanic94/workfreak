@@ -95,6 +95,8 @@ struct AssistantView: View {
             case .gallery:
                 typing = true
                 showPicker = true
+            case .week:
+                await openWeek()
             }
         }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
@@ -333,17 +335,44 @@ struct AssistantView: View {
     }
 
     private var intro: some View {
-        HStack(spacing: Space.row) {
-            chip(L("Kako stojim danas?"))
-            chip(L("Šta da jedem sledeće?"))
+        VStack(alignment: .leading, spacing: Space.row) {
+            HStack(spacing: Space.row) {
+                chip(L("Kako stojim danas?"))
+                chip(L("Šta da jedem sledeće?"))
+            }
+            // Pregled računa telefon, pa ovo pitanje ne čeka asistenta.
+            chip(L("Kako mi ide nedelja?")) { showWeek(asked: L("Kako mi ide nedelja?")) }
         }
     }
 
-    private func chip(_ text: String) -> some View {
+    // MARK: Nedelja
+
+    private var week: WeekReview? {
+        WeekReview.make(start: WeekReview.ready() ?? WeekReview.subject(), health: health, meals: meals, logs: logs)
+    }
+
+    private func showWeek(asked question: String? = nil) {
+        if let week {
+            store.showWeek(week, question: question)
+        } else {
+            store.say(L("Za pregled nedelje još nema dovoljno podataka. Upiši obroke bar tri dana."), question: question)
+        }
+    }
+
+    /// Sa početne ili iz obaveštenja. Ako je aplikacija tek pokrenuta, prvo sačeka brojeve iz Apple Health-a, najviše šest sekundi.
+    private func openWeek() async {
+        for _ in 0..<20 where health.status == .idle || health.status == .loading {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        guard !Task.isCancelled else { return }
+        showWeek()
+    }
+
+    private func chip(_ text: String, action: (() -> Void)? = nil) -> some View {
         Button {
             speech.stop()
             speech.reset()
-            send(text)
+            if let action { action() } else { send(text) }
         } label: {
             Text(text)
                 .font(.app(.action))
@@ -442,6 +471,18 @@ struct AssistantView: View {
                         }
                     }
                     .modifier(holding(item, text: card.plainText))
+            }
+        case .week:
+            if let review = item.week {
+                WeekCard(
+                    review: review,
+                    offered: item.offered,
+                    live: store.items.contains { $0.id == item.id },
+                    onAccept: { withAnimation(.snappy(duration: 0.25)) { store.acceptWeek(item.id) } },
+                    onOther: { withAnimation(.snappy(duration: 0.25)) { store.otherWeekChange(item.id) } },
+                    onUndo: { withAnimation(.snappy(duration: 0.25)) { store.undoWeek(item.id) } }
+                )
+                .modifier(holding(item, text: review.plainText))
             }
         case .problem:
             Text(item.text)
@@ -918,6 +959,7 @@ struct AssistantView: View {
     }
 
     private func deliver(text: String, image: UIImage?) {
+        store.week = week
         // Stanje aplikacije se čita u trenutku slanja, pa i poruka iz reda nosi sveže brojeve.
         let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, context: context, busy: calendar.busyLine, minimal: MinimalDay.line(MinimalDay.reason(sleep: health.today(.sleep), busyMinutes: calendar.busyMinutes)))
         Task {

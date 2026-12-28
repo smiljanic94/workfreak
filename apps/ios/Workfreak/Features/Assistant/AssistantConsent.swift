@@ -4,7 +4,7 @@ import SwiftUI
 /// ni kad je asistent povezan. Daje se za svaku firmu posebno i čuva se samo na telefonu.
 enum AssistantConsent {
     /// Povećaj kad se promeni šta se šalje: stari pristanak tada više ne važi i traži se nov.
-    private static let version = 1
+    private static let version = 2
 
     private static var defaults: UserDefaults { .standard }
 
@@ -70,7 +70,7 @@ struct AssistantConsentCard: View {
                 }
                 .tint(Theme.accent)
                 Group {
-                    Text(L("Da bi asistent odgovarao, firmi \(company.name) idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls."))
+                    Text(L("Da bi asistent odgovarao, firmi \(company.name) idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls. Uz današnje brojeve ide i pregled jedne nedelje."))
                     Text(L("Sa pozivnim kodom poruke prolaze kroz naš server, koji ih ne čuva. Sa svojim ključem idu pravo sa telefona."))
                     if let date = AssistantConsent.date(for: company) {
                         Text(L("Pristanak dat: \(date.formatted(.dateTime.day().month(.wide).year().locale(AppLanguage.shared.current.locale)))"))

@@ -15,7 +15,7 @@ enum Reminders {
     static let checkID = "me.workfreak.app.provera"
     private static let prefix = "workfreak."
     private static var round = 0
-    private static var isOn: Bool { UserDefaults.standard.bool(forKey: "reminders.on") }
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: "reminders.on") }
 
     /// Traži dozvolu i uključuje podsetnike. Vraća false ako dozvola nije data.
     static func enable() async -> Bool {
@@ -69,6 +69,11 @@ enum Reminders {
         }
     }
 
+    /// Pred veče, ili u podne kad se dogovor odnosi na ceo dan.
+    static func dealMinute(_ change: WeekReview.Change) -> Int { change.kind == .evening ? 17 * 60 : 12 * 60 }
+
+    /// Uneto danas, za poruku o dogovoru.
+    static var kcalToday = 0
     private static var lastMeals = 0
     private static var lastWeekReady = false
 
@@ -102,6 +107,8 @@ enum Reminders {
         var habit: UUID?
         /// Navika koja se održava: na obaveštenju je samo dugme „Urađeno“.
         var keep = false
+        /// Gde vodi dodir. Bez ovoga samo otvara aplikaciju.
+        var link: AppLink?
 
         var request: UNNotificationRequest {
             let content = UNMutableNotificationContent()
@@ -111,6 +118,8 @@ enum Reminders {
             if let habit {
                 content.categoryIdentifier = keep ? "habit.keep" : "habit"
                 content.userInfo = ["habit": habit.uuidString, "day": date.timeIntervalSince1970]
+            } else if let link {
+                content.userInfo = ["link": link.rawValue]
             }
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             return UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
@@ -122,11 +131,11 @@ enum Reminders {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         var items: [Item] = []
-        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil, keep: Bool = false) {
+        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil, keep: Bool = false, link: AppLink? = nil) {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day), date > now
             else { return }
-            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit, keep: keep))
+            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit, keep: keep, link: link))
         }
 
         for offset in 0..<3 {
@@ -150,9 +159,20 @@ enum Reminders {
                 add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Kako stoji večeras?"), habit: habit.id)
             }
         }
+        // Dogovor iz pregleda nedelje: jednom, na dan za koji važi. Dogovor za svaki dan se vidi na početnoj i ne šalje se.
+        for offset in 0..<7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  let change = WeekPacts.shared.pact(for: HabitStore.weekStart(day))?.change,
+                  change.isPointed, change.days.count <= 3, change.days.contains(HabitStore.isoWeekday(day)) else { continue }
+            let limit = Fmt.number(change.amount)
+            let left = Plan.kcalGoal - kcalToday
+            // Koliko ostaje zna se samo za danas; raspored se pravi iznova sa svakim obrokom. Manje od dogovora se ne piše, da se brojevi ne kose.
+            let body = offset == 0 && Double(left) >= change.amount ? L("Dogovor za danas. Ostaje još \(Fmt.number(left)) kcal.") : L("Dogovor iz pregleda nedelje.")
+            add("dogovor", offset, dealMinute(change), change.kind == .evening ? L("Večeras: do \(limit) kcal") : L("Danas: do \(limit) kcal"), body, link: .today)
+        }
         if weekReady {
             let offset = 7 - HabitStore.isoWeekday(now)
-            add("nedelja", offset, 18 * 60, L("Tvoja nedelja"), L("Pregled je spreman, sa jednom promenom za sledeću."))
+            add("nedelja", offset, 18 * 60, L("Tvoja nedelja"), L("Pregled je spreman, sa jednom promenom za sledeću."), link: .week)
         }
         return items
     }
@@ -264,6 +284,15 @@ enum DayPart: String, Codable, CaseIterable {
     }
 }
 
+/// Mesto na koje vodi dodirnuto obaveštenje. Ljuska ga preuzme čim je spremna, i kad dodir tek pokreće aplikaciju.
+@Observable
+final class LinkInbox {
+    static let shared = LinkInbox()
+    var target: AppLink?
+
+    private init() {}
+}
+
 /// Prima odgovor sa obaveštenja: navika se upiše bez otvaranja aplikacije.
 final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationReceiver()
@@ -296,6 +325,13 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
         let info = response.notification.request.content.userInfo
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let target = (info["link"] as? String).flatMap(AppLink.init(rawValue:)) {
+            Task { @MainActor in
+                LinkInbox.shared.target = target
+                completionHandler()
+            }
+            return
+        }
         guard ["habit.no", "habit.yes"].contains(response.actionIdentifier),
               let id = (info["habit"] as? String).flatMap(UUID.init(uuidString:)),
               let day = info["day"] as? Double
@@ -331,6 +367,7 @@ struct ReminderSync: View {
         Color.clear
             .accessibilityHidden(true)
             .task(id: key) {
+                Reminders.kcalToday = meals.eatenToday.totalKcal
                 await Reminders.plan(mealsToday: loggedToday, weekReady: weekReady)
             }
     }
@@ -344,10 +381,15 @@ struct ReminderSync: View {
         return Set(meals.map { FoodDay.start(of: $0.date) }.filter { $0 >= start }).count >= 3
     }
 
+    /// Dogovori i, na dan kad jedan važi, uneto do sada.
+    private var deals: String {
+        WeekPacts.shared.list.suffix(2).map { "\($0.week)\($0.change.text)" }.joined() + (WeekPacts.shared.today()?.change.isPointed == true ? "\(meals.eatenToday.totalKcal)" : "")
+    }
+
     private var key: String {
         let store = HabitStore.shared
         let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.bedMinute)\($0.limit)\($0.title)\($0.isKeep ? store.used($0) : 0)\(String(describing: store.answer($0.id)))" }.joined()
         let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
-        return "\(day)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
+        return "\(day)|\(deals)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }
 }
