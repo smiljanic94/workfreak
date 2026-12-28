@@ -10,7 +10,7 @@ enum HomeDetail: Hashable {
 
     /// Redosled za prelazak prevlačenjem: gornja kartica, pa kockice. Potrošnja i koraci su deo gornje kartice,
     /// a predloga nema u nizu: na njemu prevlačenje menja predlog.
-    static let order: [HomeDetail] = [.intake, .metric(.weight), .metric(.restingHR), .metric(.sleep), .metric(.morningWalk)]
+    static let order: [HomeDetail] = [.intake, .metric(.weight), .metric(.restingHR), .metric(.sleep), .metric(.walk)]
 
     var tint: Color {
         switch self {
@@ -76,7 +76,7 @@ struct TodayView: View {
     private var kcalGoal: Double { Double(planKcal) }
     private var proteinGoal: Double { Double(planProtein) }
     private let stepGoal: Double = 7000
-    private let tileMetrics: [Metric] = [.weight, .restingHR, .sleep, .morningWalk]
+    private let tileMetrics: [Metric] = [.weight, .restingHR, .sleep, .walk]
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -263,7 +263,7 @@ struct TodayView: View {
         case .intake:
             heroBody(expanded: open, inCard: true)
         case .metric(let metric):
-            MetricCard(metric: metric, health: health, current: metric == .weight ? currentWeight : nil, tile: tile, showInfo: $showInfo) { detail = nil }
+            MetricCard(metric: metric, health: health, current: tileValue(metric), day: tileDay(metric), tile: tile, showInfo: $showInfo) { detail = nil }
         case .habit(let id):
             if let habit = HabitStore.shared.find(id) {
                 HabitCard(habit: habit, tile: tile ?? .zero) {
@@ -675,20 +675,41 @@ struct TodayView: View {
                 // Dok je kartica otvorena, ona je ta kockica.
                 .opacity(shown == .metric(metric) ? 0 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). Prikaži detalje."))
+                .accessibilityLabel(L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). \(spokenMeaning(metric)). Prikaži detalje."))
             }
         }
     }
 
+    /// Za VoiceOver: vrsta broja i dan zajedno, jer se kockica čita kao jedna celina.
+    private func spokenMeaning(_ metric: Metric) -> String {
+        let day = tileDay(metric)
+        return [metric.meaning(day), metric.when(day)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private func tileFace(_ metric: Metric) -> some View {
-        VStack(spacing: 6) {
+        let value = tileValue(metric)
+        return VStack(spacing: 3) {
             Image(systemName: metric.symbol)
-                .font(.system(size: 18, weight: .semibold))
-            Text(metric.text(tileValue(metric)))
-                .font(.system(size: 15, weight: .heavy))
-                .contentTransition(.numericText())
+                .font(.system(size: 17, weight: .semibold))
+                .frame(height: 20)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(metric.text(value))
+                    .font(.system(size: 15, weight: .heavy))
+                    .contentTransition(.numericText())
+                if value != nil {
+                    Text(metric.shortUnit)
+                        .font(.system(size: 11, weight: .bold))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            // Broj bez ovoga ne kaže da li je sadašnji, dnevni ili od sinoć.
+            Text(metric.when(tileDay(metric)))
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.muted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.8)
+                .frame(height: 14)
         }
     }
 
@@ -1000,10 +1021,22 @@ struct TodayView: View {
     }
 
     private func tileValue(_ metric: Metric) -> Double? {
-        if metric == .weight {
-            return currentWeight
+        switch metric {
+        case .weight: return currentWeight
+        case .restingHR: return health.recent(metric)?.value
+        default: return health.today(metric)
         }
-        return health.today(metric)
+    }
+
+    /// Dan kome pripada broj sa kockice; `nil` kad težina nije ni izmerena ni upisana.
+    private func tileDay(_ metric: Metric) -> Date? {
+        switch metric {
+        case .weight:
+            if let measured = health.weightLatestDate, measured.timeIntervalSince1970 >= weightSetAt { return measured }
+            return weightSetAt > 0 ? Date(timeIntervalSince1970: weightSetAt) : nil
+        case .restingHR: return health.recent(metric)?.date
+        default: return Calendar.current.startOfDay(for: .now)
+        }
     }
 }
 
@@ -1011,8 +1044,9 @@ struct TodayView: View {
 struct MetricCard: View {
     let metric: Metric
     let health: HealthStore
-    /// Vrednost sa kockice kad se ne čita samo iz Health-a (težina).
+    /// Vrednost sa kockice i dan kome pripada.
     var current: Double?
+    var day: Date?
     /// Mesto kockice unutar kartice, u levom uglu. Kad postoji, ikonu i broj crta sama kockica,
     /// a kartica desno dodaje dugmad i ispod nje detalje.
     var tile: CGRect?
@@ -1027,13 +1061,27 @@ struct MetricCard: View {
     var body: some View {
         let week = health.week(metric)
         let values = week.compactMap(\.value)
-        let todayValue = current ?? week.last?.value ?? nil
+        let todayValue = current
         let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
 
         VStack(alignment: .leading, spacing: 0) {
             if let tile {
                 // Red kockice: ikona i broj su levo, dugmad desno, zatvaranje poslednje.
-                Color.clear
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: tile.maxX + 4)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(metric.title)
+                            .font(.system(size: 16, weight: .heavy))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Text(metric.meaning(day))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: DetailCorner.trailing + 2 * 44 + DetailCorner.gap)
+                }
                     .frame(height: tile.height)
                     .overlay(alignment: .topTrailing) {
                         HStack(spacing: DetailCorner.gap) {
@@ -1314,7 +1362,7 @@ struct WeekBars: View {
         self.barColor = barColor ?? metric.barTint
         full = { metric.text($0) }
         switch metric {
-        case .steps, .morningWalk: short = Self.compact
+        case .steps: short = Self.compact
         default: short = { metric.text($0) }
         }
     }

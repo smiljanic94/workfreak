@@ -14,6 +14,9 @@ enum Theme {
     static let butter = Color(hex: 0xF4E7B4)
     static let lilac = Color(hex: 0xE7D9EE)
     static let accent = Color(hex: 0xF0894A)
+    /// Navike: zeleno je „nije se desilo“ ili „urađeno“, crveno je „desilo se“. Crvena je i tamnija, da se razlikuju i bez boja.
+    static let good = Color(hex: 0x4C9F68)
+    static let bad = Color(hex: 0xC93B2E)
     static let darkTile = Color(hex: 0x172E76)
     static let navIdle = Color(hex: 0x97A1C8)
     static let suggestionMuted = Color(hex: 0xB9C1DE)

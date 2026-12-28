@@ -421,11 +421,12 @@ final class HabitStore {
         }
         let happened = answer(habit.id, on: day)
         if happened == true {
-            return used(habit, through: day) <= habit.limit ? .ok : .miss
+            return used(habit, through: day) <= habit.limit ? .used : .miss
         }
-        if day < habit.start { return .none }
-        // Današnji dan bez odgovora još traje.
-        return day == today && happened == nil ? .none : .ok
+        // Pre početka praćenja važi samo ono što je korisnik sam upisao.
+        if day < habit.start { return happened == false ? .ok : .none }
+        // Dobar dan se podrazumeva, i današnji, dok korisnik ne kaže drugačije.
+        return .ok
     }
 
     // MARK: Nedelja navike koja se održava
@@ -520,7 +521,7 @@ final class HabitStore {
         var count = 0
         var day = today
         if now == .none { day = previous(day) }
-        while count < 365, mark(habit, on: day) == .ok {
+        while count < 365, mark(habit, on: day).isKept {
             count += 1
             day = previous(day)
         }

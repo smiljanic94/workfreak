@@ -22,7 +22,7 @@ enum Metric: String, CaseIterable, Identifiable {
     case weight
     case restingHR
     case sleep
-    case morningWalk
+    case walk
 
     var id: String { rawValue }
 }
@@ -78,6 +78,12 @@ final class HealthStore {
         series[metric]?.last?.value
     }
 
+    /// Poslednja poznata vrednost u sedam dana, sa danom kome pripada. Puls u mirovanju Apple Watch izračuna tek tokom dana,
+    /// pa ujutru važi jučerašnji.
+    func recent(_ metric: Metric) -> DayValue? {
+        series[metric]?.last { $0.value != nil }
+    }
+
     func week(_ metric: Metric) -> [DayValue] {
         series[metric] ?? []
     }
@@ -103,7 +109,7 @@ final class HealthStore {
         next[.weight] = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage) } ?? []
         next[.restingHR] = await quietly { try await self.dailySeries(.restingHeartRate, unit: perMinute, options: .discreteAverage) } ?? []
         next[.sleep] = await quietly { try await self.sleepSeries() } ?? []
-        next[.morningWalk] = await quietly { try await self.morningWalkSeries() } ?? []
+        next[.walk] = await quietly { try await self.walkSeries() } ?? []
 
         let workout = await quietly { try await self.workoutEnergyTodayValue() }
         let workouts = await quietly { try await self.workoutsTodayValue() }
@@ -156,6 +162,12 @@ final class HealthStore {
     }
 
     private func walkDaysValue(from: Date) async throws -> (days: Set<Date>, seen: Bool) {
+        let steps = try await stepsByFive(from: from)
+        return (Set(Self.walks(steps).map { calendar.startOfDay(for: $0.start) }), !steps.isEmpty)
+    }
+
+    /// Koraci u poljima od po pet minuta, samo ona u kojima ih ima.
+    private func stepsByFive(from: Date) async throws -> [(start: Date, steps: Double)] {
         let predicate = HKQuery.predicateForSamples(withStart: from, end: .now)
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(type: HKQuantityType(.stepCount), predicate: predicate),
@@ -163,19 +175,18 @@ final class HealthStore {
             anchorDate: from,
             intervalComponents: DateComponents(minute: 5)
         )
-        let steps = try await descriptor.result(for: store).statistics().compactMap { item in
+        return try await descriptor.result(for: store).statistics().compactMap { item in
             item.sumQuantity().map { (start: item.startDate, steps: $0.doubleValue(for: .count())) }
         }
-        return (Self.walks(steps).reduce(into: Set<Date>()) { $0.insert(calendar.startOfDay(for: $1)) }, !steps.isEmpty)
     }
 
-    /// Počeci šetnji od bar 20 minuta, iz koraka po pet minuta. Šetnja je najmanje četiri takva polja zaredom sa po 200 koraka
+    /// Šetnje od bar 20 minuta, sa početkom i trajanjem, iz koraka po pet minuta. Šetnja je najmanje četiri takva polja zaredom sa po 200 koraka
     /// i 1.500 ukupno. Toliko ima i spora šetnja, a kretanje po stanu nema.
-    static func walks(_ steps: [(start: Date, steps: Double)]) -> [Date] {
-        var result: [Date] = []
+    static func walks(_ steps: [(start: Date, steps: Double)]) -> [(start: Date, minutes: Int)] {
+        var result: [(start: Date, minutes: Int)] = []
         var begin: Date?, last = Date.distantPast, count = 0, total = 0.0
         func close() {
-            if let begin, count >= 4, total >= 1500 { result.append(begin) }
+            if let begin, count >= 4, total >= 1500 { result.append((begin, count * 5)) }
             begin = nil
             count = 0
             total = 0
@@ -334,25 +345,14 @@ final class HealthStore {
         return total
     }
 
-    /// Koraci pre 10:00, po danu. To je „šetnja pre posla".
-    private func morningWalkSeries() async throws -> [DayValue] {
+    /// Minuti šetnje po danu, istim pravilom kao navika „Šetnja“. Dan bez šetnje je 0, a dan bez ijednog koraka se ne zna.
+    private func walkSeries() async throws -> [DayValue] {
         let days = recentDays()
-        guard let start = days.first, let last = days.last,
-              let end = calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
-        let descriptor = HKStatisticsCollectionQueryDescriptor(
-            predicate: .quantitySample(type: HKQuantityType(.stepCount), predicate: predicate),
-            options: .cumulativeSum,
-            anchorDate: start,
-            intervalComponents: DateComponents(hour: 1)
-        )
-        let collection = try await descriptor.result(for: store)
-        var byDay: [Date: Double] = [:]
-        for statistics in collection.statistics() {
-            let hour = calendar.component(.hour, from: statistics.startDate)
-            guard hour < 10, let quantity = statistics.sumQuantity() else { continue }
-            let day = calendar.startOfDay(for: statistics.startDate)
-            byDay[day, default: 0] += quantity.doubleValue(for: .count())
+        guard let from = days.first else { return [] }
+        let steps = try await stepsByFive(from: from)
+        var byDay = Dictionary(steps.map { (calendar.startOfDay(for: $0.start), 0.0) }, uniquingKeysWith: { first, _ in first })
+        for walk in Self.walks(steps) {
+            byDay[calendar.startOfDay(for: walk.start), default: 0] += Double(walk.minutes)
         }
         return days.map { DayValue(date: $0, value: byDay[$0]) }
     }
