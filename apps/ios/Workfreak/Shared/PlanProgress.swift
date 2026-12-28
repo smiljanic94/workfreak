@@ -144,6 +144,17 @@ extension PlanProgress {
         save([today, kg, target, weeks])
     }
 
+    /// Ranije se ponuđeni brojevi nisu čuvali ako ih korisnik ne promeni. Vraća ih iz zapisa o početku plana, da njegov plan ostane isti.
+    /// Zove se pre svega što čita profil. Visina se u tom zapisu ne čuva.
+    static func restoreProfile() {
+        let defaults = UserDefaults.standard
+        guard began != nil else { return }
+        for (key, saved) in [(WeightSync.weightKey, Key.kg), ("profile.target", Key.target), ("profile.weeks", Key.weeks)]
+        where defaults.object(forKey: key) == nil {
+            if let value = defaults.object(forKey: saved) { defaults.set(value, forKey: key) }
+        }
+    }
+
     /// Današnje stanje. `measuredAt` je poslednje merenje iz Apple Health-a.
     static func now(health: Double?, measuredAt: Date?) -> PlanProgress? {
         guard let began, let beganKg else { return nil }

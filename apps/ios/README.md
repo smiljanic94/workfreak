@@ -1,11 +1,11 @@
 # Workfreak for iPhone
 
-Reads steps, workouts, weight, pulse and sleep from Apple Health, and keeps meals and training on the phone. The assistant uses Claude, through the [server](../../server/README.md) with an invite code or directly with your own Anthropic API key. The interface is in Serbian.
+Reads steps, workouts, weight, pulse and sleep from Apple Health, and keeps meals and training on the phone. The assistant uses Claude, through the [server](../../server/README.md) with an invite code or directly with your own Anthropic API key. The interface is in Serbian, English, German, Spanish and French. Serbian text in the code is the source, and the translations are in `Common/Lang`.
 
 ## Run it
 
 1. Copy `Local.xcconfig.example` to `Local.xcconfig` and set your Apple team ID and server host. Git ignores this file.
-2. Open `Workfreak.xcodeproj` in Xcode 16 or later, pick your iPhone and press Run.
+2. Open `Workfreak.xcodeproj` in Xcode 26 or later, pick your iPhone and press Run.
 3. On the phone, turn on Developer Mode if iOS asks, then allow the Health data.
 
 `SERVER_HOST` is a host name without `https://`. If you leave it empty, the app asks for the address on the Account screen.
@@ -40,6 +40,10 @@ Each target has a `PrivacyInfo.xcprivacy`. Keep them in line with the policy on 
 Calories come from weight, height, sex and age (Mifflin-St Jeor times 1.55), minus what the deadline needs. The formula is in `Plan.compute`. If you change it, raise the version in `Plan.upgrade`, so saved plans are recalculated once.
 
 People can build their own workouts and exercises. `TrainingBook` holds them, and the widget and the watch get a copy. An exercise someone deletes is only hidden, because older sets still need its name.
+
+## Past days
+
+Meals, sets and habit answers can be added, changed and removed by hand for today and the seven days before it. `Shared/DayStrip.swift` holds the limit. A page returns to today when you leave it, so a new entry doesn't land on the wrong day. Without the assistant, the Meals page offers only manual entry, because photo estimates need Claude.
 
 ## Agents
 

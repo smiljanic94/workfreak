@@ -109,7 +109,7 @@ struct DataExport: Transferable {
             profile: .init(
                 weightKg: Plan.startWeight,
                 targetKg: Plan.targetWeight,
-                heightCm: defaults.object(forKey: "profile.height") as? Int ?? 178,
+                heightCm: defaults.object(forKey: "profile.height") as? Int ?? Plan.Defaults.height,
                 sex: Plan.sex,
                 birthYear: defaults.object(forKey: "profile.birthYear") as? Int,
                 lifting: defaults.string(forKey: Lifts.Level.key),

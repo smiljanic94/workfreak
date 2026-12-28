@@ -58,10 +58,10 @@ struct TodayView: View {
     /// Vodoravan potez preko predloga pripada predlogu, ne stranici. Vraća se sam i kad se potez prekine.
     @GestureState private var suggestionDragging = false
     // Čitaju se da se ekran osveži kad se plan promeni u Nalogu.
-    @AppStorage("plan.kcal") private var planKcal = 2300
-    @AppStorage("plan.protein") private var planProtein = 200
+    @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
+    @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
     @AppStorage("today.showBurn") private var showBurn = true
-    @AppStorage(WeightSync.weightKey) private var profileWeight = 130.0
+    @AppStorage(WeightSync.weightKey) private var profileWeight = Plan.Defaults.weight
     @AppStorage(WeightSync.dateKey) private var weightSetAt = 0.0
     /// Menja se kad se asistent poveže ili odveže, pa se predlog napravi iznova.
     @AppStorage(KeychainStore.changeKey) private var linkVersion = 0

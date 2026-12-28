@@ -377,9 +377,9 @@ final class AgentSync {
 /// Nevidljivi pratilac: kad se nešto upiše, povezani računari dobijaju novo stanje.
 struct AgentWatcher: View {
     @Query(filter: Meal.recent) private var meals: [Meal]
-    @Query(filter: ExerciseLog.today) private var logs: [ExerciseLog]
-    @AppStorage("plan.kcal") private var goal = 2300
-    @AppStorage("plan.protein") private var proteinGoal = 200
+    @Query(filter: ExerciseLog.editable) private var logs: [ExerciseLog]
+    @AppStorage("plan.kcal") private var goal = Plan.Defaults.kcal
+    @AppStorage("plan.protein") private var proteinGoal = Plan.Defaults.protein
     @AppStorage("training.type") private var typeKey = "donji"
     @Environment(\.scenePhase) private var phase
     @State private var waiting: Task<Void, Never>?
@@ -430,6 +430,7 @@ struct AgentWatcher: View {
             hasher.combine([meal.kcal, meal.protein, meal.carbs, meal.fat])
         }
         for log in logs {
+            hasher.combine(log.day)
             hasher.combine([log.type, log.exercise, log.detail])
             hasher.combine([log.slot, log.setsDone])
         }

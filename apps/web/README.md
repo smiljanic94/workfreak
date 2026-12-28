@@ -40,5 +40,3 @@ npm run build
 ```
 
 Keep `public/sw.js` and `public/sw-push.js`. Browsers that installed the first Workfreak web app still ask for them, and `sw.js` clears the old cached app.
-
-The first web app is in the private repo `smiljanic94/workfreak.me`, on the branch `archive/workfreak-v1`.

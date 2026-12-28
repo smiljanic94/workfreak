@@ -12,6 +12,8 @@ struct EditorRequest: Identifiable {
 
     let id = UUID()
     let mode: Mode
+    /// Dan ishrane za koji se upisuje nov obrok; `nil` je današnji.
+    var day: Date?
 }
 
 /// Obrok koji je upravo obrisan, dok još može da se vrati.
@@ -26,7 +28,7 @@ struct DeletedMeal {
     let fromPhoto: Bool
 }
 
-/// Stranica Obrok: zbir dana, šta je uneto danas, ponavljanje i novi unos.
+/// Stranica Obrok: zbir dana, šta je uneto, ponavljanje i novi unos. Menja se današnji dan i sedam pre njega.
 struct MealView: View {
     /// Brza radnja sa donje trake: slikaj, galerija ili ručni unos.
     var quick: QuickRequest?
@@ -34,14 +36,19 @@ struct MealView: View {
     var left = 0
 
     @Environment(\.modelContext) private var context
-    /// Poslednjih 80 obroka: dovoljno za današnji dan i za predloge za ponavljanje.
+    /// Poslednjih 160 obroka: dovoljno za osam dana koji se menjaju i za predloge za ponavljanje.
     @Query(MealView.latest) private var meals: [Meal]
 
     // Čitaju se da se stranica osveži kad se plan promeni u Nalogu.
-    @AppStorage("plan.kcal") private var planKcal = 2300
-    @AppStorage("plan.protein") private var planProtein = 200
+    @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
+    @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
+
+    // Menja se sa vezom i pristankom, da se slikanje pojavi čim asistent proradi.
+    @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
 
     @State private var editor: EditorRequest?
+    /// Raniji dan koji se gleda i menja; `nil` je današnji.
+    @State private var picked: Date?
     @State private var showCamera = false
     @State private var showPicker = false
     @State private var pendingImage: UIImage?
@@ -52,11 +59,29 @@ struct MealView: View {
 
     static var latest: FetchDescriptor<Meal> {
         var descriptor = FetchDescriptor<Meal>(sortBy: [SortDescriptor(\.date, order: .reverse)])
-        descriptor.fetchLimit = 80
+        descriptor.fetchLimit = 160
         return descriptor
     }
 
-    private var today: [Meal] { meals.eatenToday }
+    private var today: Date { FoodDay.start(of: .now) }
+    private var day: Date { PastDays.day(picked, today: today) }
+    private var isToday: Bool { day == today }
+    /// Obroci dana koji se gleda.
+    private var shown: [Meal] { meals.eaten(on: day) }
+
+    /// Dan za nov upis. Današnji ostaje prazan, da se vreme uzme u trenutku čuvanja.
+    private var target: Date? { isToday ? nil : day }
+
+    /// Procena sa slike radi samo uz asistenta. Bez njega se obrok upisuje ručno.
+    private var canEstimate: Bool {
+        _ = linkVersion
+        return AssistantLink.isReady
+    }
+
+    private var filledDays: Set<Date> {
+        let from = PastDays.days(to: today).first ?? today
+        return Set(meals.lazy.map { FoodDay.start(of: $0.date) }.filter { $0 >= from })
+    }
 
     /// Poslednji različiti obroci, da se isti ne kuca dvaput.
     private var repeats: [Meal] {
@@ -75,8 +100,9 @@ struct MealView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                DayStrip(today: today, picked: $picked, filled: filledDays)
                 summary
-                todaySection
+                daySection
                 if !repeats.isEmpty {
                     repeatSection
                 }
@@ -88,6 +114,7 @@ struct MealView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .safeAreaInset(edge: .bottom, spacing: 0) { actions }
+        .backToToday($picked)
         .sheet(item: $editor) { request in
             MealEditor(request: request)
         }
@@ -102,7 +129,7 @@ struct MealView: View {
             guard let item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                    editor = EditorRequest(mode: .photo(image))
+                    editor = EditorRequest(mode: .photo(image), day: target)
                 }
                 pickerItem = nil
             }
@@ -114,6 +141,8 @@ struct MealView: View {
         }
         .onChange(of: quick) { _, request in
             guard let request else { return }
+            // Brza radnja sa trake i vidžeta uvek upisuje u današnji dan.
+            picked = nil
             Task {
                 // Stranica prvo doklizi, pa se otvara unos.
                 try? await Task.sleep(for: .milliseconds(250))
@@ -121,6 +150,10 @@ struct MealView: View {
                 case .mealCamera:
                     // Započet unos se ne gubi: ostaje otvoren umesto kamere.
                     guard editor == nil else { return }
+                    guard canEstimate else {
+                        editor = EditorRequest(mode: .manual)
+                        return
+                    }
                     if showPicker {
                         showPicker = false
                         try? await Task.sleep(for: .milliseconds(600))
@@ -152,14 +185,14 @@ struct MealView: View {
         // Kamera se još zatvara; list sa procenom se otvara tek kad se ona skloni, inače ga telefon ne prikaže.
         Task {
             try? await Task.sleep(for: .milliseconds(450))
-            editor = EditorRequest(mode: .photo(image))
+            editor = EditorRequest(mode: .photo(image), day: target)
         }
     }
 
     // MARK: Zbir dana
 
     private var summary: some View {
-        let eaten = today.totalKcal
+        let eaten = shown.totalKcal
         let left = planKcal - eaten
         let progress = min(1, Double(eaten) / Double(planKcal))
         return VStack(alignment: .leading, spacing: 12) {
@@ -191,9 +224,9 @@ struct MealView: View {
                 .accessibilityHidden(true)
 
             HStack(spacing: 6) {
-                macro(L("Proteini"), value: today.totalProtein, goal: planProtein)
-                macro(L("Ugljeni h."), value: today.totalCarbs, goal: nil)
-                macro(L("Masti"), value: today.totalFat, goal: nil)
+                macro(L("Proteini"), value: shown.totalProtein, goal: planProtein)
+                macro(L("Ugljeni h."), value: shown.totalCarbs, goal: nil)
+                macro(L("Masti"), value: shown.totalFat, goal: nil)
             }
         }
         .padding(.vertical, 14)
@@ -220,20 +253,25 @@ struct MealView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: Uneto danas
+    // MARK: Uneto
 
-    private var todaySection: some View {
+    private var emptyText: String {
+        guard isToday else { return L("Za ovaj dan ništa nije upisano.") }
+        return canEstimate ? L("Još ništa. Slikaj tanjir ili unesi ručno.") : L("Još ništa. Unesi ručno.")
+    }
+
+    private var daySection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionTitle(L("Uneto danas"))
-            if today.isEmpty {
-                Text(L("Još ništa. Slikaj tanjir ili unesi ručno."))
+            sectionTitle(isToday ? L("Uneto danas") : L("Uneto: \(PastDays.name(day))"))
+            if shown.isEmpty {
+                Text(emptyText)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.muted)
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
             } else {
-                ForEach(today) { meal in
+                ForEach(shown) { meal in
                   SwipeRow(
                     leading: SwipeAction(symbol: "plus", label: L("Ponovi obrok"), tint: Theme.sage) { repeatMeal(meal) },
                     trailing: SwipeAction(symbol: "trash", label: L("Obriši obrok"), tint: Theme.peach) { remove(meal) }
@@ -313,6 +351,7 @@ struct MealView: View {
     private func repeatMeal(_ meal: Meal) {
         Haptics.success()
         let copy = Meal(
+            date: FoodDay.moment(on: day),
             name: meal.name,
             kcal: meal.kcal,
             protein: meal.protein,
@@ -383,35 +422,40 @@ struct MealView: View {
             .background(Capsule().fill(Theme.darkTile))
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
-        HStack(spacing: 8) {
-            Button {
-                if CameraPicker.isAvailable {
-                    showCamera = true
-                } else {
-                    cameraMissing = true
+        if canEstimate {
+            HStack(spacing: 8) {
+                Button {
+                    if CameraPicker.isAvailable {
+                        showCamera = true
+                    } else {
+                        cameraMissing = true
+                    }
+                } label: {
+                    mainAction(L("Slikaj"), symbol: "camera.fill")
                 }
-            } label: {
-                Label(L("Slikaj"), systemImage: "camera.fill")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(Theme.ground)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .background(Capsule().fill(Theme.ink))
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
 
-            PhotosPicker(selection: $pickerItem, matching: .images) {
-                roundAction(symbol: "photo")
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("Izaberi sliku iz galerije"))
+                PhotosPicker(selection: $pickerItem, matching: .images) {
+                    roundAction(symbol: "photo")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Izaberi sliku iz galerije"))
 
+                Button {
+                    editor = EditorRequest(mode: .manual, day: target)
+                } label: {
+                    roundAction(symbol: "pencil")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Unesi ručno"))
+            }
+        } else {
             Button {
-                editor = EditorRequest(mode: .manual)
+                editor = EditorRequest(mode: .manual, day: target)
             } label: {
-                roundAction(symbol: "pencil")
+                mainAction(L("Unesi ručno"), symbol: "pencil")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(L("Unesi ručno"))
         }
       }
         .padding(.horizontal, 18)
@@ -424,6 +468,14 @@ struct MealView: View {
                 endPoint: .bottom
             )
         )
+    }
+
+    private func mainAction(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.system(size: 16, weight: .bold))
+            .foregroundStyle(Theme.ground)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(Capsule().fill(Theme.ink))
     }
 
     private func roundAction(symbol: String) -> some View {

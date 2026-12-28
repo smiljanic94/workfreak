@@ -127,11 +127,18 @@ struct WorkoutEditor: View {
 }
 
 extension ExerciseLog {
-    /// Današnji zapisi prate vežbe kad se sopstveni trening izmeni: nov redosled ne sme da prebaci serije na drugu vežbu,
+    /// Zapisi dana koji se još menjaju prate vežbe kad se sopstveni trening izmeni: nov redosled ne sme da prebaci serije na drugu vežbu,
     /// a urađeno ostaje i kad se vežba skloni sa spiska.
     static func follow(_ type: String, from old: [String], to new: [String], in context: ModelContext) {
-        let today = Calendar.current.startOfDay(for: .now)
-        let rows = ((try? context.fetch(FetchDescriptor(predicate: ExerciseLog.today))) ?? []).filter { $0.day == today && $0.type == type }
+        let rows = ((try? context.fetch(FetchDescriptor(predicate: ExerciseLog.editable))) ?? []).filter { $0.type == type }
+        for day in Dictionary(grouping: rows, by: \.day).values {
+            follow(day, from: old, to: new, in: context)
+        }
+        try? context.save()
+    }
+
+    /// Isto, za zapise jednog dana.
+    private static func follow(_ rows: [ExerciseLog], from old: [String], to new: [String], in context: ModelContext) {
         var taken = Set<Int>()
         for log in rows.sorted(by: { $0.setsDone > $1.setsDone }) {
             // Zamenjena vežba ide za mestom na kom je bila ona iz treninga.
@@ -144,7 +151,6 @@ extension ExerciseLog {
                 log.slot += offPlan
             }
         }
-        try? context.save()
     }
 }
 

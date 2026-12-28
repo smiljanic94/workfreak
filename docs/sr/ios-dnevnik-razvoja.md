@@ -66,7 +66,7 @@ Novi fajlovi: `Meal.swift`, `MealView.swift`, `MealEditor.swift`, `ClaudeClient.
 - **Zamena:** dugme sa strelicama nudi zamene sa stubićima zahtevnosti i razlogom; vežba iz plana se uvek može vratiti.
 - **Čuvanje:** urađene serije i zamene se pamte po danu (`ExerciseLog.swift`), pa stranica zna kad je taj trening poslednji put rađen.
 - **Zahtevnost:** svaka vežba ima ocenu 1 do 3 (izolacija, složena uz oslonac ili mašinu, složena sa slobodnim teretom koja radi ceo sistem) i spisak mišića. Vidi se kao tri stubića u spisku i kod zamena, a gore stoji zbir za ceo trening. Ocene su procena i menjaju se u `TrainingPlan.swift`.
-- Crteži su u `FigureData.swift` (27 sa platna, ostali iz koraka 45) i crtaju se u `FigureView.swift`. Vežbe i tipovi su u `TrainingPlan.swift`; kilaže su polazne vrednosti i još se ne menjaju u aplikaciji.
+- Crteži su u `FigureData.swift` (27 sa platna, ostali iz koraka 47) i crtaju se u `FigureView.swift`. Vežbe i tipovi su u `TrainingPlan.swift`; kilaže su polazne vrednosti i još se ne menjaju u aplikaciji.
 
 Provereno u simulatoru: spisak i animacije, beleženje serija, zamena vežbe, otvaranje menija sa sedam tipova. Sam izbor drugog tipa nije mogao da se klikne alatom za simulator, pa to treba probati na telefonu.
 
@@ -514,7 +514,7 @@ Posle pregleda: „Urađeno“ na obaveštenju skida i ostale podsetnike za ispu
 
 Workfreak ostaje aplikacija za mršavljenje. Ovo je menja iz plana za jednog čoveka u plan za svakoga.
 
-- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Za 130 kg i 178 cm, muškarca, i dalje izlazi 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
+- **Kalorije po telu.** Računica do sada nije gledala visinu, pol ni potrošnju: neko od 60 kg ko skida 5 kg za 13 nedelja dobijao je 3.150 kcal. Sada je osnova Mifflin i St. Jeor puta 1,55. Dotadašnji početni plan i dalje daje 2.300. Unos na dan odmora ne ide ispod 1.200 (žene), odnosno 1.500 kcal.
 - **Tempo se računa od početne težine plana.** Ranije je svaki ručni unos manje težine podizao kalorije.
 - **Stari planovi** se preračunaju jednom, pri prvom otvaranju (`Plan.upgrade`).
 - **Polazne kilaže** zavise od težine, pola i iskustva. Ko već ima upisane serije, vodi se kao da redovno trenira.
@@ -595,7 +595,28 @@ Nemanja: „ne želim da zaštitim previše, korisnik treba da dobije informacij
 - **Kalorije** (`Plan.compute`): 1.500 kcal (1.200 za žene) više nije granica nego upozorenje sa trouglom u Nalogu i pri prvom pokretanju. Računica staje tek na 800 kcal na dan odmora, jer se ispod toga jede samo uz lekara. Donja granica zdrave težine je ostala.
 - **Uslovi korišćenja** (sajt, svih pet jezika): asistent je veštačka inteligencija, a ne lekar, nutricionista ili trener; informacije su opšte, a odluka je korisnikova. Kratka rečenica i veza ka uslovima stoje i uz pristanak u aplikaciji.
 
-## Korak 44: razgovor ostaje na poslednjoj poruci, a odgovori su kraći (27. decembar 2026)
+## Korak 44: raniji dani se menjaju rukom (27. decembar 2026)
+
+Nemanja je primetio da se bez asistenta ne može menjati sve što je upisano. Današnji dan je mogao, a raniji nije. Dogovoreno je sedam dana unazad.
+
+- **Obrok i Trening** imaju traku sa osam dana (`DayStrip.swift`). Tačka ispod broja znači da za taj dan ima upisa. Dodavanje, izmena i brisanje rade isto kao za danas. Obrok za raniji dan nosi vreme 12:00, kao i kad ga upiše asistent.
+- **Trening za raniji dan** otvara onaj koji je tada rađen. Izbor drugog ne menja današnji, jer njega prate sat i vidžet.
+- **Navike**: dodir na dan u mreži bira dan, a dugmad ispod odgovaraju za njega. Dani pre nego što je navika dodata i navike koje broji Health se ne biraju.
+- **Povratak na danas**: kad se stranica napusti, kad se aplikacija skloni i kod svake brze radnje sa trake ili vidžeta.
+- **Bez asistenta** stranica Obrok i brze radnje nude samo ručni unos. Vidžet koji otvara kameru tada otvara ručni unos.
+- Izmena sopstvenog treninga sada usklađuje zapise svih dana koji se menjaju, a povezani računar dobija i izmene ranijih dana.
+
+Provereno u simulatoru (iPhone 17 i 17e): dodavanje, izmena i brisanje obroka, serija i navike za ranije dane, granica od sedam dana i povratak na danas. Datumi su provereni i u četiri vremenske zone. Nije provereno na telefonu, ni sa pravim satom.
+
+## Korak 45: izmišljen početni profil (28. decembar 2026)
+
+- Početni brojevi su sada na jednom mestu, u `Plan.Defaults`: 80 kg, 175 cm, cilj 75 kg i 13 nedelja, što daje 2.200 kcal i 130 g proteina.
+- **Prvo pokretanje** pamti profil i kad korisnik ostavi ponuđene brojeve (`Plan.keep`). Kasnija promena početnih brojeva zato više ne menja nečiji plan.
+- **Ko već ima aplikaciju**, zadržava svoj plan: težina, cilj i rok se vraćaju iz zapisa o početku plana (`PlanProgress.restoreProfile`). Visina se tamo ne čuva, pa ko je nikad nije menjao treba jednom da je proveri u Nalogu.
+
+Provereno u simulatoru: nadogradnja preko stare verzije sa nepromenjenim brojevima (isti plan, isti dan početka, iste kalorije) i prvo pokretanje bez ijedne izmene. Nije provereno na telefonu.
+
+## Korak 46: razgovor ostaje na poslednjoj poruci, a odgovori su kraći (27. decembar 2026)
 
 Nemanja: „nekad se chat ne vidi kad se uključi tastatura ili nešto drugo; trebalo bi da se uvek ostane na poslednjoj poruci“ i „trebali bi da koristimo unslop i da stavimo word cap od 10 do 50 u zavisnosti“.
 
@@ -605,7 +626,7 @@ Nemanja: „nekad se chat ne vidi kad se uključi tastatura ili nešto drugo; tr
 
 Provereno u simulatoru: tastatura, poruka u četiri reda, slanje, čitanje starijih i povratak kucanjem. Nije provereno: dodavanje slike, telefon i koliko se Claude zaista drži granice. Aplikacija ne seče odgovor, jer bi se izgubio kraj rečenice ili upozorenje.
 
-## Korak 45: energija bira vežbe, i 28 novih vežbi (27. decembar 2026)
+## Korak 47: energija bira vežbe, i 28 novih vežbi (27. decembar 2026)
 
 Nemanja: „kod biranja tipa treninga da odredim i energiju danas, pa da mi na osnovu toga predloži vežbe“ i „zadržimo naše kartice, sve ostaje isto, samo se redosled i vežbe menjaju“.
 
@@ -617,5 +638,6 @@ Nemanja: „kod biranja tipa treninga da odredim i energiju danas, pa da mi na o
 - **Asistent:** `postavi_trening` prima i energiju („umoran sam, celo telo“), a redni brojevi vežbi su oni koji se vide.
 - **Vidžet i sat** dobijaju vežbe istim redom; satu putuju `order` i energija.
 - **Vežbe:** 28 novih, ukupno 61, svaka sa crtežom i prevodima. Crtež je dobilo i šest ranijih koje ga nisu imale. Na umoran dan su najteže zamene na kraju ponude.
+- **Raniji dani** iz koraka 44 idu po običnom planu i nemaju bateriju, jer energija važi samo za danas.
 
 Provereno u simulatoru: 37 od 37 provera (svi spiskovi, alati asistenta na probnoj bazi, poništavanje, zapis za sat), stanje vidžeta i stranica Trening sa promenom energije posle upisane serije. Nije provereno: telefon, sat, izbor po pravom snu, pravi odgovori Claudea.
