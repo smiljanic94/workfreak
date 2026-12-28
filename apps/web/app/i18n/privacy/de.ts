@@ -18,6 +18,7 @@ export const de: Policy = {
     text: [
       "Wenn du dich für den frühen Zugang anmeldest, speichern wir mit deiner Einwilligung deine E-Mail und das Datum. Wir nutzen sie nur für die Einladung.",
       "Wenn du eine Sprache wählst, merkt sie sich das Cookie „lang“ ein Jahr lang. Die Website hat keine Werbung und kein Besucher-Tracking.",
+      "Die Seite workfreak.me/key macht aus deinem API-Schlüssel im Browser einen QR-Code. Sie sendet den Schlüssel weder an uns noch an andere und speichert ihn nicht.",
       "Die Firmen, bei denen die Website und unser Server laufen, verarbeiten deine IP-Adresse, um dir zu antworten. Unser Server hält sie höchstens 24 Stunden im Arbeitsspeicher, um wiederholte Versuche zu begrenzen, und schreibt sie nicht in die Datenbank.",
     ],
   },

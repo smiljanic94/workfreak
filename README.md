@@ -19,7 +19,7 @@ Workfreak is free and open source. Anyone can read the code, run their own copy 
 Early, version 0.1, and not on the App Store yet. To try the iPhone app, build it in Xcode.
 
 - **Without AI.** You log meals, workouts, habits and weight by hand. This needs no account and no key.
-- **With the assistant.** You need your own Anthropic API key, or an invite code from whoever runs the server.
+- **With the assistant.** You need your own Anthropic API key, or an invite code from whoever runs the server. You can paste the key in the app or scan it from your computer at workfreak.me/key.
 - **With an agent on your computer.** The iPhone screen, the server and the program are ready and work together in the simulator. Pairing with a real phone's camera hasn't been tested yet. Pairing needs an invite code.
 
 The app is in Serbian, English, German, Spanish and French.

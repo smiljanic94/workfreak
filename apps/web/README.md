@@ -18,6 +18,12 @@ Change the policy whenever the app sends something new to the assistant (`Assist
 
 `next.config.ts` sets the security headers. The browser may only connect to this site and `NEXT_PUBLIC_SERVER_URL`, so add any new outside service there.
 
+## Moving an API key to the phone
+
+`/key` turns an Anthropic API key into a QR code, and the iPhone app scans it. The browser draws the code. The page has its own rules in `next.config.ts`, which stop the browser from sending anything, even to this site. Keep it that way: no outside scripts, no form around the field and no `name` on it, so the key can't end up in an address.
+
+The code holds `workfreak-key:1:anthropic:<key>`. `KeyScanner.swift` in the app reads the same format, so change both together.
+
 ## Adding a language
 
 Add it to `app/i18n/langs.ts`, `app/i18n/index.ts`, `app/i18n/privacy`, `app/i18n/terms` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.

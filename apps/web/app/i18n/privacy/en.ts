@@ -18,6 +18,7 @@ export const en: Policy = {
     text: [
       "When you sign up for early access, we store your email and the date, with your consent. We use them only for the invite.",
       "When you pick a language, a cookie named “lang” remembers it for a year. The website has no ads and no visitor tracking.",
+      "The page workfreak.me/key turns your API key into a QR code in your browser. It does not send the key to us or anyone else and does not store it.",
       "The companies that host the website and our server process your IP address so they can reply to you. Our server holds it in memory for up to 24 hours to limit repeated attempts and does not write it to the database.",
     ],
   },

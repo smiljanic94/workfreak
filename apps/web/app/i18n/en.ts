@@ -29,7 +29,10 @@ export const en: Dict = {
   },
   facts: {
     phone: { title: "For iPhone", text: "iOS 17 and later" },
-    health: { title: "Apple Health", text: "the phone only reads, the watch saves workouts" },
+    health: {
+      title: "Apple Health",
+      text: "the phone only reads, the watch saves workouts",
+    },
     account: {
       title: "No account",
       text: "only the assistant needs an invite code",
@@ -356,6 +359,31 @@ export const en: Dict = {
   end: {
     text: "Sign up for early access to the app or",
     link: "get the source code on GitHub",
+  },
+  key: {
+    title: "Move your API key to your phone",
+    description:
+      "Paste your Anthropic API key on your computer and scan it with your phone as a QR code. The key never leaves the browser.",
+    lead: "Paste the key here, then scan the code with the Workfreak app. Your browser makes the code. This page doesn't send the key to anyone and doesn't store it.",
+    label: "Anthropic API key",
+    note: "The key disappears when you close the page.",
+    bad: "This isn't an Anthropic API key. A full key starts with sk-ant-.",
+    admin:
+      "This is an admin key. It manages a whole organization and doesn't work in the app. Create a regular API key.",
+    steps: [
+      "In the app, open Account, then Assistant.",
+      "Turn on consent and choose “Own key”.",
+      "Tap “Scan from computer” and point the camera at the code.",
+    ],
+    empty: "The code appears here when you paste the key.",
+    code: "QR code with your API key",
+    warning:
+      "Anyone who scans this code has your key. Don't take a picture of it or share your screen.",
+    clear: "Remove the key",
+    missing: "No key yet?",
+    create: "Create one in the Claude Console.",
+    scope:
+      "Under “Scope”, choose a single workspace, because a key for the whole organization doesn't work in the app.",
   },
   footer: {
     terms: "Terms of use",

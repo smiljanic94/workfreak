@@ -186,6 +186,7 @@ struct AssistantConnectionPanel: View {
     @State private var isBusy = false
     @State private var problem: String?
     @State private var showInfo = false
+    @State private var scanning = false
     /// Brisanje ključa i prekid veze se potvrđuju: ključ se posle ne može vratiti.
     @State private var confirmKeyRemoval = false
     @State private var confirmDisconnect = false
@@ -218,6 +219,7 @@ struct AssistantConnectionPanel: View {
         // Ishod povezivanja i prekida mora da se vidi, pa se ekran dotle ne napušta.
         .navigationBarBackButtonHidden(isBusy)
         .interactiveDismissDisabled(isBusy)
+        .sheet(isPresented: $scanning) { KeyScanner(onKey: save) }
     }
 
     // MARK: Stanje
@@ -348,14 +350,20 @@ struct AssistantConnectionPanel: View {
                             .autocorrectionDisabled()
                             .font(.system(size: 15))
                     }
-                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) {
-                        if KeychainStore.saveKey(cleanKey) {
-                            newKey = ""
-                            refresh()
-                        } else {
-                            problem = L("Ključ nije mogao da se sačuva.")
-                        }
+                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) { save(cleanKey) }
+                    Button {
+                        problem = nil
+                        scanning = true
+                    } label: {
+                        Label(L("Skeniraj sa računara"), systemImage: "qrcode.viewfinder")
+                            .font(.system(size: 15, weight: .bold))
+                            .frame(maxWidth: .infinity, minHeight: 50)
+                            .background(Capsule().fill(Theme.ground))
+                            .contentShape(Capsule())
                     }
+                    .buttonStyle(.plain)
+                    .disabled(!consent)
+                    .opacity(consent ? 1 : 0.35)
                 }
 
                 if !consent {
@@ -423,6 +431,17 @@ struct AssistantConnectionPanel: View {
         let clean = text.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(8)
         guard clean.count > 4 else { return String(clean) }
         return String(clean.prefix(4)) + "-" + String(clean.dropFirst(4))
+    }
+
+    /// Upisan ili skeniran ključ ide istim putem.
+    private func save(_ key: String) {
+        guard KeychainStore.saveKey(key) else {
+            problem = L("Ključ nije mogao da se sačuva.")
+            return
+        }
+        Haptics.success()
+        newKey = ""
+        refresh()
     }
 
     private func refresh() {
