@@ -45,7 +45,7 @@ export const es: Dict = {
   },
   download: {
     badge: "Descárgala en el App Store",
-    note: "La app es gratis. Para el asistente hace falta un código de invitación o tu propia clave de Anthropic.",
+    note: "La app es gratis. Para el asistente hace falta un código de invitación o tu propia clave de Anthropic u OpenAI.",
     qr: "Código QR para descargar la app",
     scan: "Escanéalo con el móvil",
   },
@@ -315,7 +315,7 @@ export const es: Dict = {
   privacy: {
     policy: "Política de privacidad",
     title: "Sabes qué sale de tu iPhone.",
-    lead: "Con un código de invitación, los mensajes pasan por nuestro servidor, que los cuenta para el límite diario y no guarda el contenido. Con tu propia clave de Anthropic, salen directamente del iPhone. Responde Claude, un modelo de Anthropic. Apple convierte la voz en texto. Si conectas un ordenador, recibe una copia cifrada que nuestro servidor no puede leer.",
+    lead: "Con un código de invitación, los mensajes pasan por nuestro servidor, que los cuenta para el límite diario y no guarda el contenido. En ese caso responde Claude, un modelo de Anthropic. Con tu propia clave, van directamente del iPhone a la empresa de la clave: Anthropic u OpenAI. Apple convierte la voz en texto. Si conectas un ordenador, recibe una copia cifrada que nuestro servidor no puede leer.",
     stays: {
       title: "Se queda en el iPhone",
       items: [
@@ -365,16 +365,16 @@ export const es: Dict = {
   key: {
     title: "Pasa tu clave API al teléfono",
     description:
-      "Pega tu clave API de Anthropic en el ordenador y escanéala con el teléfono como código QR. La clave no sale del navegador.",
+      "Pega tu clave API de Anthropic u OpenAI en el ordenador y escanéala con el teléfono como código QR. La clave no sale del navegador.",
     lead: "Pega la clave aquí y escanea el código con la app Workfreak. Tu navegador crea el código. Esta página no envía la clave a nadie ni la guarda.",
-    label: "Clave API de Anthropic",
+    label: "Clave API de Anthropic u OpenAI",
     note: "La clave desaparece cuando cierras la página.",
-    bad: "Esto no es una clave API de Anthropic. Una clave completa empieza por sk-ant-.",
+    bad: "Esto no es una clave API completa. Una clave de Anthropic empieza por sk-ant- y una de OpenAI por sk-.",
     admin:
       "Esta es una clave de administrador. Gestiona toda una organización y no funciona en la app. Crea una clave API normal.",
     steps: [
       "En la app, abre Cuenta y luego Asistente.",
-      "Activa el consentimiento y elige «Clave propia».",
+      "Elige «Clave propia» y la empresa, y activa el consentimiento.",
       "Toca «Escanear desde el ordenador» y apunta la cámara al código.",
     ],
     empty: "El código aparece aquí cuando pegas la clave.",
@@ -383,9 +383,10 @@ export const es: Dict = {
       "Quien escanee este código tiene tu clave. No le hagas fotos ni compartas la pantalla.",
     clear: "Quitar la clave",
     missing: "¿No tienes clave?",
-    create: "Crea una en la Claude Console.",
+    create: "Crea una clave de Anthropic.",
     scope:
-      "En «Scope», elige un solo workspace, porque una clave para toda la organización no funciona en la app.",
+      "Para Anthropic, en «Scope», elige un solo workspace, porque una clave para toda la organización no funciona en la app.",
+    createOpenAI: "Crea una clave de OpenAI.",
   },
   footer: {
     terms: "Condiciones de uso",

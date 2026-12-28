@@ -17,8 +17,13 @@ struct AssistantMessage {
     var role: Role
     var parts: [AssistantPart]
     /// Odgovor tačno onakav kakav je stigao, zajedno sa razmišljanjem. Dok traje krug sa alatima vraća se neizmenjen,
-    /// a na kraju kruga se briše i ostaju samo `parts`. Čita ga samo onaj ko ga je napravio.
-    var original: [[String: Any]]?
+    /// a na kraju kruga se briše i ostaju samo `parts`. Čita ga samo firma od koje je stigao.
+    var original: Original?
+
+    struct Original {
+        var company: AssistantCompany
+        var items: [[String: Any]]
+    }
 }
 
 /// Alat koji asistent sme da pozove. `schema` je JSON šema ulaza.
@@ -31,6 +36,8 @@ struct AssistantTool {
 /// Firma čiji model odgovara. Zna samo oblik zahteva i odgovora.
 /// Pristanak, ključ, porodični server i slanje su u `AssistantClient`, isti za sve.
 protocol AssistantProvider {
+    var company: AssistantCompany { get }
+
     /// Model koji odgovara. Vidi se u Nalogu, uz ono što se šalje.
     var model: String { get }
 

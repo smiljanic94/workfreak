@@ -14,7 +14,7 @@ export const en: Terms = {
     title: "What you get",
     text: [
       "Workfreak is a free app for tracking meals, workouts, sleep and your schedule. It also works without the assistant.",
-      "The assistant works with your own Anthropic key or with our invite code. With your own key, you pay Anthropic for usage under its terms. Our server is available by invite only and has a daily limit. We can change it or shut it down.",
+      "The assistant works with your own key from Anthropic or OpenAI, or with our invite code. With your own key, you pay that company for usage under its terms. Our server is available by invite only and has a daily limit. We can change it or shut it down.",
     ],
   },
   health: {

@@ -1,22 +1,22 @@
 import SwiftUI
 
-/// API ključ iz QR koda sa workfreak.me/key: „workfreak-key:1:anthropic:<ključ>“. Isti oblik pravi KeyCode.tsx na sajtu.
+/// API ključ iz QR koda sa workfreak.me/key: „workfreak-key:1:<firma>:<ključ>“. Isti oblik pravi KeyCode.tsx na sajtu.
 struct KeyCode: Equatable {
+    let company: AssistantCompany
     let key: String
 
     init?(_ text: String) {
         let parts = text.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count == 4, parts[0] == "workfreak-key", parts[1] == "1", parts[2] == "anthropic" else { return nil }
-        let found = String(parts[3])
-        // Administratorski ključ upravlja celom organizacijom, a ne može da zove Claude.
-        guard found.wholeMatch(of: /sk-ant-[A-Za-z0-9_-]{20,300}/) != nil, !found.hasPrefix("sk-ant-admin") else { return nil }
-        key = found
+        guard parts.count == 4, parts[0] == "workfreak-key", parts[1] == "1",
+              let company = AssistantCompany(rawValue: String(parts[2])), company.accepts(String(parts[3])) else { return nil }
+        self.company = company
+        key = String(parts[3])
     }
 }
 
 /// Skeniranje ključa sa računara. Ključ ide pravo onome ko je otvorio skener, a ekran ga nigde ne prikazuje.
 struct KeyScanner: View {
-    var onKey: (String) -> Void
+    var onKey: (KeyCode) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var cameraFailed = false
@@ -65,6 +65,6 @@ struct KeyScanner: View {
     private func read(_ text: String) {
         guard let code = KeyCode(text) else { return }
         dismiss()
-        onKey(code.key)
+        onKey(code)
     }
 }

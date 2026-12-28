@@ -45,7 +45,7 @@ export const de: Dict = {
   },
   download: {
     badge: "Laden im App Store",
-    note: "Die App ist kostenlos. Für den Assistenten brauchst du einen Einladungscode oder einen eigenen Anthropic-Schlüssel.",
+    note: "Die App ist kostenlos. Für den Assistenten brauchst du einen Einladungscode oder einen eigenen Schlüssel von Anthropic oder OpenAI.",
     qr: "QR-Code zum Laden der App",
     scan: "Mit dem Handy scannen",
   },
@@ -324,7 +324,7 @@ export const de: Dict = {
   privacy: {
     policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",
-    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Mit deinem eigenen Anthropic-Schlüssel gehen sie direkt vom iPhone ab. Die Antworten kommen von Claude, einem Modell von Anthropic. Sprache wandelt Apple in Text um. Wenn du einen Computer verbindest, bekommt er eine verschlüsselte Kopie, die unser Server nicht lesen kann.",
+    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Die Antworten kommen dann von Claude, einem Modell von Anthropic. Mit deinem eigenen Schlüssel gehen sie direkt vom iPhone an die Firma, von der der Schlüssel ist: Anthropic oder OpenAI. Sprache wandelt Apple in Text um. Wenn du einen Computer verbindest, bekommt er eine verschlüsselte Kopie, die unser Server nicht lesen kann.",
     stays: {
       title: "Bleibt auf dem iPhone",
       items: [
@@ -374,16 +374,16 @@ export const de: Dict = {
   key: {
     title: "API-Schlüssel aufs Telefon übertragen",
     description:
-      "Füge deinen Anthropic-API-Schlüssel am Computer ein und scanne ihn mit dem Telefon als QR-Code. Der Schlüssel verlässt den Browser nicht.",
+      "Füge deinen API-Schlüssel von Anthropic oder OpenAI am Computer ein und scanne ihn mit dem Telefon als QR-Code. Der Schlüssel verlässt den Browser nicht.",
     lead: "Füge den Schlüssel hier ein und scanne den Code mit der Workfreak-App. Dein Browser erzeugt den Code. Diese Seite sendet den Schlüssel an niemanden und speichert ihn nicht.",
-    label: "Anthropic-API-Schlüssel",
+    label: "API-Schlüssel von Anthropic oder OpenAI",
     note: "Der Schlüssel verschwindet, wenn du die Seite schließt.",
-    bad: "Das ist kein Anthropic-API-Schlüssel. Ein vollständiger Schlüssel beginnt mit sk-ant-.",
+    bad: "Das ist kein vollständiger API-Schlüssel. Ein Schlüssel von Anthropic beginnt mit sk-ant-, einer von OpenAI mit sk-.",
     admin:
       "Das ist ein Admin-Schlüssel. Er verwaltet eine ganze Organisation und funktioniert nicht in der App. Erstelle einen normalen API-Schlüssel.",
     steps: [
       "Öffne in der App Konto und dann Assistent.",
-      "Schalte die Einwilligung ein und wähle „Eigener Schlüssel“.",
+      "Wähle „Eigener Schlüssel“ und die Firma, dann schalte die Einwilligung ein.",
       "Tippe auf „Vom Computer scannen“ und richte die Kamera auf den Code.",
     ],
     empty: "Der Code erscheint hier, sobald du den Schlüssel einfügst.",
@@ -392,9 +392,10 @@ export const de: Dict = {
       "Wer diesen Code scannt, hat deinen Schlüssel. Fotografiere ihn nicht und teile deinen Bildschirm nicht.",
     clear: "Schlüssel entfernen",
     missing: "Noch kein Schlüssel?",
-    create: "Erstelle einen in der Claude Console.",
+    create: "Anthropic-Schlüssel erstellen.",
     scope:
-      "Wähle unter „Scope“ einen einzelnen Workspace, denn ein Schlüssel für die ganze Organisation funktioniert nicht in der App.",
+      "Wähle bei Anthropic unter „Scope“ einen einzelnen Workspace, denn ein Schlüssel für die ganze Organisation funktioniert nicht in der App.",
+    createOpenAI: "OpenAI-Schlüssel erstellen.",
   },
   footer: {
     terms: "Nutzungsbedingungen",

@@ -113,15 +113,15 @@ enum FamilyServer {
     }
 }
 
-/// Kako je asistent trenutno povezan sa Claudeom.
+/// Kako je asistent trenutno povezan.
 enum AssistantLink: Equatable {
     case family(String)
-    case ownKey
+    case ownKey(AssistantCompany)
     case none
 
     static var current: AssistantLink {
         if KeychainStore.hasToken { return .family(FamilyServer.memberName ?? "") }
-        if KeychainStore.hasKey { return .ownKey }
+        if let own = KeychainStore.ownKey { return .ownKey(own.company) }
         return .none
     }
 
@@ -155,7 +155,7 @@ enum AssistantLink: Equatable {
     var detail: String {
         switch self {
         case .family(let name): return name.isEmpty ? L("Porodični server") : L("Porodični server · \(name)")
-        case .ownKey: return L("Pravo ka Anthropic-u")
+        case .ownKey(let company): return L("Pravo ka firmi \(company.name)")
         case .none: return L("Pozivni kod ili svoj ključ")
         }
     }
@@ -180,7 +180,9 @@ struct AssistantConnectionPanel: View {
 
     @State private var link = AssistantLink.current
     @State private var hasKey = KeychainStore.hasKey
-    @State private var mode: Mode = .code
+    /// Ko već ima svoj ključ zatiče svoju firmu, pa tu i povlači pristanak.
+    @State private var mode: Mode = KeychainStore.hasKey ? .key : .code
+    @State private var picked = KeychainStore.ownKey?.company ?? .anthropic
     @State private var code = ""
     @State private var newKey = ""
     @State private var isBusy = false
@@ -192,11 +194,23 @@ struct AssistantConnectionPanel: View {
     @State private var confirmDisconnect = false
     /// Zašto nalog na serveru nije obrisan pri prekidu veze.
     @State private var serverProblem: String?
-    @State private var consent = AssistantConsent.given
+    @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
     @AppStorage("server.url") private var serverURL = ""
 
     private var cleanKey: String {
         newKey.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Firma o kojoj ekran sada govori: kod uvek vodi na Anthropic, a svoj ključ na izabranu.
+    private var company: AssistantCompany {
+        if case .family = link { return .anthropic }
+        return mode == .code ? .anthropic : picked
+    }
+
+    private var consent: Bool {
+        // Brojač se menja sa svakim pristankom, pa se ekran osveži.
+        _ = linkVersion
+        return AssistantConsent.given(for: company)
     }
 
     private var codeReady: Bool {
@@ -206,7 +220,7 @@ struct AssistantConnectionPanel: View {
     var body: some View {
         VStack(spacing: 12) {
             status
-            AssistantConsentCard(given: $consent)
+            AssistantConsentCard(company: company, given: consent)
             if case .family = link {
                 EmptyView()
             } else {
@@ -219,7 +233,7 @@ struct AssistantConnectionPanel: View {
         // Ishod povezivanja i prekida mora da se vidi, pa se ekran dotle ne napušta.
         .navigationBarBackButtonHidden(isBusy)
         .interactiveDismissDisabled(isBusy)
-        .sheet(isPresented: $scanning) { KeyScanner(onKey: save) }
+        .sheet(isPresented: $scanning) { KeyScanner(onKey: scanned) }
     }
 
     // MARK: Stanje
@@ -252,12 +266,12 @@ struct AssistantConnectionPanel: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(L("Šta ide Claudeu"))
+                    .accessibilityLabel(L("Šta ide asistentu"))
                 }
                 .accessibilityElement(children: .contain)
 
                 if showInfo {
-                    Text(L("Claudeu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(AssistantClient.model)."))
+                    Text(L("Asistentu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(company.provider.model)."))
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
@@ -344,13 +358,20 @@ struct AssistantConnectionPanel: View {
                     }
                     action(L("Poveži"), enabled: codeReady && consent) { connect() }
                 } else {
+                    HStack(spacing: 6) {
+                        ForEach(AssistantCompany.allCases, id: \.self) { choice in
+                            pill(choice.title, isOn: picked == choice) { picked = choice }
+                        }
+                    }
+                    .padding(4)
+                    .background(Capsule().fill(Theme.ground))
                     field {
                         SecureField(hasKey ? L("Nalepi novi ključ") : L("Nalepi API ključ"), text: $newKey)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .font(.system(size: 15))
                     }
-                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) { save(cleanKey) }
+                    action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) { save(cleanKey, for: picked) }
                     Button {
                         problem = nil
                         scanning = true
@@ -384,19 +405,26 @@ struct AssistantConnectionPanel: View {
     }
 
     private func segment(_ title: String, symbol: String, value: Mode) -> some View {
+        pill(title, symbol: symbol, isOn: mode == value) { mode = value }
+    }
+
+    private func pill(_ title: String, symbol: String? = nil, isOn: Bool, choose: @escaping () -> Void) -> some View {
         Button {
-            mode = value
+            choose()
             problem = nil
         } label: {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(mode == value ? Theme.ground : Theme.ink)
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(Capsule().fill(mode == value ? Theme.ink : Color.clear))
-                .contentShape(Capsule())
+            HStack(spacing: 6) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title)
+            }
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(isOn ? Theme.ground : Theme.ink)
+            .frame(maxWidth: .infinity, minHeight: 40)
+            .background(Capsule().fill(isOn ? Theme.ink : Color.clear))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(mode == value ? .isSelected : [])
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func field<Content: View>(@ViewBuilder content: () -> Content) -> some View {
@@ -433,9 +461,23 @@ struct AssistantConnectionPanel: View {
         return String(clean.prefix(4)) + "-" + String(clean.dropFirst(4))
     }
 
+    /// Kod kaže čiji je ključ. Za drugu firmu prvo treba njen pristanak.
+    private func scanned(_ code: KeyCode) {
+        picked = code.company
+        guard AssistantConsent.given(for: code.company) else {
+            problem = L("Ovo je ključ za \(code.company.name). Uključi pristanak za tu firmu, pa skeniraj ponovo.")
+            return
+        }
+        save(code.key, for: code.company)
+    }
+
     /// Upisan ili skeniran ključ ide istim putem.
-    private func save(_ key: String) {
-        guard KeychainStore.saveKey(key) else {
+    private func save(_ key: String, for company: AssistantCompany) {
+        guard company.accepts(key) else {
+            problem = L("Ovo nije običan API ključ firme \(company.name).")
+            return
+        }
+        guard KeychainStore.saveKey(key, for: company) else {
             problem = L("Ključ nije mogao da se sačuva.")
             return
         }
@@ -447,11 +489,8 @@ struct AssistantConnectionPanel: View {
     private func refresh() {
         link = AssistantLink.current
         hasKey = KeychainStore.hasKey
-        // Posle prekida veze pristanak se povlači; za novu vezu se daje ponovo.
-        if !link.isConnected {
-            AssistantConsent.withdraw()
-            consent = false
-        }
+        // Pristanak ostaje samo za firmu sa kojom je asistent povezan; za novu vezu se daje ponovo.
+        AssistantConsent.withdraw(for: AssistantCompany.allCases.filter { !link.isConnected || $0 != AssistantConsent.company })
     }
 
     private func disconnect() {

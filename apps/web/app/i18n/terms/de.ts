@@ -15,7 +15,7 @@ export const de: Terms = {
     title: "Was du bekommst",
     text: [
       "Workfreak ist eine kostenlose App für Mahlzeiten, Training, Schlaf und deinen Tagesplan. Sie funktioniert auch ohne den Assistenten.",
-      "Der Assistent läuft mit deinem eigenen Anthropic-Schlüssel oder mit unserem Einladungscode. Mit eigenem Schlüssel bezahlst du die Nutzung bei Anthropic, nach deren Bedingungen. Unser Server ist nur mit Einladung verfügbar und hat ein Tageslimit. Wir können ihn ändern oder abschalten.",
+      "Der Assistent läuft mit deinem eigenen Schlüssel von Anthropic oder OpenAI oder mit unserem Einladungscode. Mit eigenem Schlüssel bezahlst du die Nutzung bei dieser Firma, nach deren Bedingungen. Unser Server ist nur mit Einladung verfügbar und hat ein Tageslimit. Wir können ihn ändern oder abschalten.",
     ],
   },
   health: {

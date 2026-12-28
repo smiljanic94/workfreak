@@ -40,7 +40,7 @@ export const sr = {
   },
   download: {
     badge: "Preuzmi na App Store-u",
-    note: "Aplikacija je besplatna. Za asistenta treba pozivni kod ili svoj Anthropic ključ.",
+    note: "Aplikacija je besplatna. Za asistenta treba pozivni kod ili svoj ključ firme Anthropic ili OpenAI.",
     qr: "QR kod za preuzimanje aplikacije",
     scan: "Skeniraj telefonom",
   },
@@ -311,7 +311,7 @@ export const sr = {
   privacy: {
     policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",
-    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Sa svojim Anthropic ključem idu pravo sa telefona. Odgovara Claude, model kompanije Anthropic. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
+    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Tada odgovara Claude, model kompanije Anthropic. Sa svojim ključem idu pravo sa telefona firmi čiji je ključ: Anthropic ili OpenAI. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
     stays: {
       title: "Ostaje na telefonu",
       items: [
@@ -361,16 +361,16 @@ export const sr = {
   key: {
     title: "Prebaci API ključ na telefon",
     description:
-      "Nalepi svoj Anthropic API ključ na računaru i skeniraj ga telefonom kao QR kod. Ključ ne napušta pregledač.",
+      "Nalepi svoj Anthropic ili OpenAI API ključ na računaru i skeniraj ga telefonom kao QR kod. Ključ ne napušta pregledač.",
     lead: "Nalepi ključ ovde, pa skeniraj kod aplikacijom Workfreak. Kod nastaje u tvom pregledaču. Ova strana ključ ne šalje nikome i ne pamti ga.",
-    label: "Anthropic API ključ",
+    label: "Anthropic ili OpenAI API ključ",
     note: "Ključ nestaje kad zatvoriš stranu.",
-    bad: "Ovo nije Anthropic API ključ. Ceo ključ počinje sa sk-ant-.",
+    bad: "Ovo nije ceo API ključ. Anthropic ključ počinje sa sk-ant-, a OpenAI ključ sa sk-.",
     admin:
       "Ovo je administratorski ključ. On upravlja celom organizacijom i ne radi u aplikaciji. Napravi običan API ključ.",
     steps: [
       "U aplikaciji otvori Nalog, pa Asistent.",
-      "Uključi pristanak i izaberi „Svoj ključ“.",
+      "Izaberi „Svoj ključ“ i firmu, pa uključi pristanak.",
       "Dodirni „Skeniraj sa računara“ i uperi kameru u kod.",
     ],
     empty: "Kod se pojavljuje ovde kad nalepiš ključ.",
@@ -379,9 +379,10 @@ export const sr = {
       "Ko skenira ovaj kod, ima tvoj ključ. Ne slikaj ga i ne deli ekran.",
     clear: "Skloni ključ",
     missing: "Nemaš ključ?",
-    create: "Napravi ga u Claude konzoli.",
+    create: "Napravi Anthropic ključ.",
     scope:
-      "Pod „Scope“ izaberi jedan workspace, jer ključ za celu organizaciju ne radi u aplikaciji.",
+      "Za Anthropic pod „Scope“ izaberi jedan workspace, jer ključ za celu organizaciju ne radi u aplikaciji.",
+    createOpenAI: "Napravi OpenAI ključ.",
   },
   footer: {
     terms: "Uslovi korišćenja",

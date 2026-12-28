@@ -19,7 +19,7 @@ Workfreak is free and open source. Anyone can read the code, run their own copy 
 Early, version 0.1, and not on the App Store yet. To try the iPhone app, build it in Xcode.
 
 - **Without AI.** You log meals, workouts, habits and weight by hand. This needs no account and no key.
-- **With the assistant.** You need your own Anthropic API key, or an invite code from whoever runs the server. You can paste the key in the app or scan it from your computer at workfreak.me/key.
+- **With the assistant.** You need your own API key from Anthropic or OpenAI, or an invite code from whoever runs the server. You can paste the key in the app or scan it from your computer at workfreak.me/key.
 - **With an agent on your computer.** The iPhone screen, the server and the program are ready and work together in the simulator. Pairing with a real phone's camera hasn't been tested yet. Pairing needs an invite code.
 
 The app is in Serbian, English, German, Spanish and French.
@@ -46,11 +46,13 @@ flowchart LR
     end
 
     claude["Claude API<br/>Anthropic"]
+    openai["OpenAI API"]
 
     health -->|read only| phone
     phone <-->|messages| proxy
     proxy <--> claude
-    phone <-->|or your own API key| claude
+    phone <-->|or your own Anthropic key| claude
+    phone <-->|or your own OpenAI key| openai
     site --> signup
     phone <-->|encrypted| mailbox
     mailbox <-->|encrypted| mcp
@@ -58,11 +60,11 @@ flowchart LR
     agent <--> claude
 ```
 
-**The assistant in the app.** You ask on the iPhone, and the app sends your message with the numbers it needs. The server adds the API key, passes the message to Claude and forgets it. The message is readable while it passes through. With your own API key, the app skips our server.
+**The assistant in the app.** You ask on the iPhone, and the app sends your message with the numbers it needs. The server adds the API key, passes the message to Claude and forgets it. The message is readable while it passes through. With your own API key, the app skips our server and talks to the company the key is from, Anthropic or OpenAI.
 
 **Your own agents.** You scan a QR code once, which gives the phone and your computer a shared key. The phone leaves an encrypted copy of your day in the mailbox, and the MCP program on your computer decrypts it for your agent. A meal the agent logs goes back the same way and reaches the app the next time you open it. The server never gets the key.
 
-In both cases, Anthropic receives what Claude reads.
+In both cases, the company whose model answers receives what the model reads.
 
 The encryption and the routes are described in [docs/mailbox.md](docs/mailbox.md).
 

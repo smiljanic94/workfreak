@@ -1,11 +1,10 @@
 import Foundation
 import Security
 
-/// Tajne za Claude: sopstveni API ključ ili token člana sa porodičnog servera.
+/// Tajne za asistenta: sopstveni API ključ ili token člana sa porodičnog servera.
 /// Stoje u Keychainu ovog telefona i ne idu u iCloud.
 enum KeychainStore {
     private static let service = "me.workfreak.app"
-    private static let keyAccount = "anthropic-api-key"
     private static let tokenAccount = "family-server-token"
 
     private static func baseQuery(_ account: String) -> [String: Any] {
@@ -44,18 +43,30 @@ enum KeychainStore {
 
     // MARK: Sopstveni API ključ
 
-    static func readKey() -> String? { read(keyAccount) }
+    /// Ključ stoji pod imenom svoje firme, pa ne može da ode drugoj.
+    private static func keyAccount(_ company: AssistantCompany) -> String { company.rawValue + "-api-key" }
 
-    static var hasKey: Bool { readKey() != nil }
+    /// Na telefonu je najviše jedan sopstveni ključ.
+    static var ownKey: (company: AssistantCompany, key: String)? {
+        for company in AssistantCompany.allCases {
+            if let key = read(keyAccount(company)) { return (company, key) }
+        }
+        return nil
+    }
 
+    static var hasKey: Bool { ownKey != nil }
+
+    /// Nov ključ zamenjuje stari, i kad je od druge firme.
     @discardableResult
-    static func saveKey(_ key: String) -> Bool {
+    static func saveKey(_ key: String, for company: AssistantCompany) -> Bool {
         defer { noteChange() }
-        return save(key, account: keyAccount)
+        guard save(key, account: keyAccount(company)) else { return false }
+        for other in AssistantCompany.allCases where other != company { delete(keyAccount(other)) }
+        return true
     }
 
     static func deleteKey() {
-        delete(keyAccount)
+        AssistantCompany.allCases.forEach { delete(keyAccount($0)) }
         noteChange()
     }
 
@@ -85,7 +96,7 @@ enum KeychainStore {
 
     static func deleteMailbox(_ id: String) { delete("mailbox-" + id) }
 
-    /// Asistent ima put do Claudea: preko porodičnog servera ili sopstvenim ključem.
+    /// Asistent ima put do modela: preko porodičnog servera ili sopstvenim ključem.
     static var isConnected: Bool { hasToken || hasKey }
 
     /// Brojač promena veze i pristanka. Ekrani ga čitaju, pa se predlog na početnoj napravi iznova čim se asistent poveže ili odveže.

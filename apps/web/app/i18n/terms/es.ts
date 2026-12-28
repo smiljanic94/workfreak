@@ -15,7 +15,7 @@ export const es: Terms = {
     title: "Qué recibes",
     text: [
       "Workfreak es una app gratuita para registrar comidas, entrenos, sueño y tu agenda. También funciona sin el asistente.",
-      "El asistente funciona con tu propia clave de Anthropic o con nuestro código de invitación. Con tu clave, pagas el uso a Anthropic según sus condiciones. Nuestro servidor solo está disponible con invitación y tiene un límite diario. Podemos cambiarlo o cerrarlo.",
+      "El asistente funciona con tu propia clave de Anthropic u OpenAI, o con nuestro código de invitación. Con tu clave, pagas el uso a esa empresa según sus condiciones. Nuestro servidor solo está disponible con invitación y tiene un límite diario. Podemos cambiarlo o cerrarlo.",
     ],
   },
   health: {

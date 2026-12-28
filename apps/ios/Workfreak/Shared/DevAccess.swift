@@ -11,9 +11,10 @@ enum DevAccess {
         #if DEBUG
         let key = (Bundle.main.object(forInfoDictionaryKey: "WorkfreakDevKey") as? String ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        // Upisuje se samo kad se razlikuje od sačuvanog, da se veza ne menja pri svakom pokretanju.
-        guard !key.isEmpty, KeychainStore.readKey() != key else { return }
-        KeychainStore.saveKey(key)
+        // Upisuje se samo kad se razlikuje od sačuvanog, da se veza ne menja pri svakom pokretanju. Ključ druge firme ostaje.
+        let own = KeychainStore.ownKey
+        guard !key.isEmpty, own == nil || (own?.company == .anthropic && own?.key != key) else { return }
+        KeychainStore.saveKey(key, for: .anthropic)
         #endif
     }
 }

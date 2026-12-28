@@ -45,7 +45,7 @@ export const en: Dict = {
   },
   download: {
     badge: "Download on the App Store",
-    note: "The app is free. The assistant needs an invite code or your own Anthropic key.",
+    note: "The app is free. The assistant needs an invite code or your own key from Anthropic or OpenAI.",
     qr: "QR code for downloading the app",
     scan: "Scan with your phone",
   },
@@ -313,7 +313,7 @@ export const en: Dict = {
   privacy: {
     policy: "Privacy policy",
     title: "You know what leaves your phone.",
-    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. With your own Anthropic key, they go straight from your phone. The answers come from Claude, a model by Anthropic. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
+    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. The answers then come from Claude, a model by Anthropic. With your own key, they go straight from your phone to the company the key is from, Anthropic or OpenAI. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
     stays: {
       title: "Stays on your phone",
       items: [
@@ -363,16 +363,16 @@ export const en: Dict = {
   key: {
     title: "Move your API key to your phone",
     description:
-      "Paste your Anthropic API key on your computer and scan it with your phone as a QR code. The key never leaves the browser.",
+      "Paste your Anthropic or OpenAI API key on your computer and scan it with your phone as a QR code. The key never leaves the browser.",
     lead: "Paste the key here, then scan the code with the Workfreak app. Your browser makes the code. This page doesn't send the key to anyone and doesn't store it.",
-    label: "Anthropic API key",
+    label: "Anthropic or OpenAI API key",
     note: "The key disappears when you close the page.",
-    bad: "This isn't an Anthropic API key. A full key starts with sk-ant-.",
+    bad: "This isn't a full API key. An Anthropic key starts with sk-ant-, and an OpenAI key starts with sk-.",
     admin:
       "This is an admin key. It manages a whole organization and doesn't work in the app. Create a regular API key.",
     steps: [
       "In the app, open Account, then Assistant.",
-      "Turn on consent and choose “Own key”.",
+      "Choose “Own key” and the company, then turn on consent.",
       "Tap “Scan from computer” and point the camera at the code.",
     ],
     empty: "The code appears here when you paste the key.",
@@ -381,9 +381,10 @@ export const en: Dict = {
       "Anyone who scans this code has your key. Don't take a picture of it or share your screen.",
     clear: "Remove the key",
     missing: "No key yet?",
-    create: "Create one in the Claude Console.",
+    create: "Create an Anthropic key.",
     scope:
-      "Under “Scope”, choose a single workspace, because a key for the whole organization doesn't work in the app.",
+      "For Anthropic, under “Scope”, choose a single workspace, because a key for the whole organization doesn't work in the app.",
+    createOpenAI: "Create an OpenAI key.",
   },
   footer: {
     terms: "Terms of use",

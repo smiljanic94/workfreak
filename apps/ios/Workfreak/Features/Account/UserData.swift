@@ -95,6 +95,8 @@ struct DataExport: Transferable {
         /// Razgovori po danu.
         var conversations: [String: [StoredChatItem]]
         var assistantConsent: Date?
+        /// Firma na koju se pristanak odnosi.
+        var assistantCompany: String?
         var agents: [AgentRow]
         var serverName: String?
         var remindersOn: Bool
@@ -129,7 +131,8 @@ struct DataExport: Transferable {
             habits: HabitStore.shared.book,
             notes: AssistantMemory.shared.notes,
             conversations: ChatArchive.all(),
-            assistantConsent: AssistantConsent.date,
+            assistantConsent: AssistantConsent.date(for: AssistantConsent.company),
+            assistantCompany: AssistantConsent.given ? AssistantConsent.company.name : nil,
             agents: AgentSync.shared.links.map { .init(computer: $0.name, connected: $0.connected, canWrite: $0.canWrite, sharesHealth: $0.sharesHealth, actions: $0.deeds) },
             serverName: FamilyServer.memberName,
             remindersOn: defaults.bool(forKey: "reminders.on"),

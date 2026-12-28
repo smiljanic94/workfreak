@@ -390,7 +390,7 @@ struct OnboardingView: View {
 
     private var assistantStep: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L("Asistent piše predloge i razume glas i slike. Radi preko Claudea."))
+            Text(L("Asistent piše predloge i razume glas i slike. Radi preko firme Anthropic ili OpenAI, kako izabereš."))
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.muted)
 
@@ -426,7 +426,7 @@ struct OnboardingView: View {
 
             settingsCard {
                 VStack(alignment: .leading, spacing: 4) {
-                    settingsLabel(L("Claudeu ide"))
+                    settingsLabel(L("Asistentu ide"))
                     Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš."))
                         .font(.system(size: 14))
                         .fixedSize(horizontal: false, vertical: true)
@@ -434,7 +434,7 @@ struct OnboardingView: View {
             }
             settingsCard {
                 VStack(alignment: .leading, spacing: 4) {
-                    settingsLabel(L("Claudeu ne ide"))
+                    settingsLabel(L("Asistentu ne ide"))
                     Text(L("Ime, mejl, datum rođenja. Nazivi sastanaka i učesnici. Lokacija. Sirovi podaci iz Apple Healtha."))
                         .font(.system(size: 14))
                         .fixedSize(horizontal: false, vertical: true)

@@ -1,29 +1,44 @@
 import SwiftUI
 
-/// Izričit pristanak da podaci, i oni o zdravlju, idu firmi Anthropic. Bez njega `AssistantClient` ne šalje ništa,
-/// ni kad je asistent povezan. Čuva se samo na telefonu.
+/// Izričit pristanak da podaci, i oni o zdravlju, idu firmi čiji model odgovara. Bez njega `AssistantClient` ne šalje ništa,
+/// ni kad je asistent povezan. Daje se za svaku firmu posebno i čuva se samo na telefonu.
 enum AssistantConsent {
-    /// Povećaj kad se promeni šta se šalje ili kome: stari pristanak tada više ne važi i traži se nov.
+    /// Povećaj kad se promeni šta se šalje: stari pristanak tada više ne važi i traži se nov.
     private static let version = 1
-    private static let versionKey = "assistant.consent.version"
-    private static let dateKey = "assistant.consent.date"
 
     private static var defaults: UserDefaults { .standard }
 
-    static var given: Bool { defaults.integer(forKey: versionKey) == version }
+    /// Anthropic je bio prva firma, pa njen zapis nema ime.
+    private static func key(_ part: String, _ company: AssistantCompany) -> String {
+        "assistant.consent." + part + (company == .anthropic ? "" : "." + company.rawValue)
+    }
+
+    /// Firma kojoj bi sada otišla poruka. Token člana ima prednost, kao u `AssistantClient`.
+    static var company: AssistantCompany {
+        KeychainStore.hasToken ? .anthropic : KeychainStore.ownKey?.company ?? .anthropic
+    }
+
+    /// Pristanak za firmu sa kojom je asistent sada povezan.
+    static var given: Bool { given(for: company) }
+
+    static func given(for company: AssistantCompany) -> Bool { defaults.integer(forKey: key("version", company)) == version }
 
     /// Kada je važeći pristanak dat.
-    static var date: Date? { given ? defaults.object(forKey: dateKey) as? Date : nil }
+    static func date(for company: AssistantCompany) -> Date? {
+        given(for: company) ? defaults.object(forKey: key("date", company)) as? Date : nil
+    }
 
-    static func give() {
-        defaults.set(version, forKey: versionKey)
-        defaults.set(Date.now, forKey: dateKey)
+    static func give(for company: AssistantCompany) {
+        defaults.set(version, forKey: key("version", company))
+        defaults.set(Date.now, forKey: key("date", company))
         KeychainStore.noteChange()
     }
 
-    static func withdraw() {
-        defaults.removeObject(forKey: versionKey)
-        defaults.removeObject(forKey: dateKey)
+    static func withdraw(for companies: [AssistantCompany] = AssistantCompany.allCases) {
+        for company in companies {
+            defaults.removeObject(forKey: key("version", company))
+            defaults.removeObject(forKey: key("date", company))
+        }
         AssistantClient.cancelAll()
         KeychainStore.noteChange()
     }
@@ -41,20 +56,23 @@ enum LegalLink {
 
 /// Prekidač za pristanak: šta ide, kome i kako se povlači. Uvek počinje isključen.
 struct AssistantConsentCard: View {
-    @Binding var given: Bool
+    let company: AssistantCompany
+    let given: Bool
 
     var body: some View {
         settingsCard {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle(isOn: $given) {
+                Toggle(isOn: Binding(get: { given }, set: { isOn in
+                    if isOn { AssistantConsent.give(for: company) } else { AssistantConsent.withdraw(for: [company]) }
+                })) {
                     Text(L("Pristajem na slanje podataka"))
                         .font(.system(size: 16, weight: .heavy))
                 }
                 .tint(Theme.accent)
                 Group {
-                    Text(L("Da bi asistent odgovarao, firmi Anthropic idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls."))
+                    Text(L("Da bi asistent odgovarao, firmi \(company.name) idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls."))
                     Text(L("Sa pozivnim kodom poruke prolaze kroz naš server, koji ih ne čuva. Sa svojim ključem idu pravo sa telefona."))
-                    if let date = AssistantConsent.date {
+                    if let date = AssistantConsent.date(for: company) {
                         Text(L("Pristanak dat: \(date.formatted(.dateTime.day().month(.wide).year().locale(AppLanguage.shared.current.locale)))"))
                     } else {
                         Text(L("Pristanak možeš da povučeš kad god hoćeš. Tada slanje odmah prestaje."))
@@ -73,11 +91,10 @@ struct AssistantConsentCard: View {
                 }
                 .font(.system(size: 14, weight: .bold))
                 .frame(minHeight: 44)
+                Link(L("Politika privatnosti firme \(company.name)"), destination: company.privacyPolicy)
+                    .font(.system(size: 14, weight: .bold))
+                    .frame(minHeight: 44)
             }
-        }
-        .onChange(of: given) { _, isOn in
-            guard isOn != AssistantConsent.given else { return }
-            if isOn { AssistantConsent.give() } else { AssistantConsent.withdraw() }
         }
     }
 }
