@@ -1,6 +1,8 @@
 import { ChatDemo } from "../components/ChatDemo";
 import { DayTimeline } from "../components/DayTimeline";
 import { Download } from "../components/Download";
+import { numbers } from "../components/format";
+import { HeroStage } from "../components/HeroStage";
 import { Icon, type IconName } from "../components/Icon";
 import { appStoreUrl, sourceUrl } from "../components/links";
 import { MealDemo } from "../components/MealDemo";
@@ -9,19 +11,18 @@ import { serverUrl } from "../components/serverUrl";
 import { SignupForm } from "../components/SignupForm";
 import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
-import { TodayPhone } from "../components/TodayPhone";
+import { githubStars } from "../components/stars";
 import { TrainingDemo } from "../components/TrainingDemo";
-import { HeroWatch, WatchDemo } from "../components/WatchDemo";
-import { IntakeWidget, WidgetDemo } from "../components/WidgetDemo";
+import { WatchDemo } from "../components/WatchDemo";
+import { WidgetDemo } from "../components/WidgetDemo";
 import { dicts, type Dict } from "../i18n";
 import { langPath, type Lang } from "../i18n/langs";
 
-const facts: { key: keyof Dict["facts"]; icon: IconName }[] = [
-  { key: "phone", icon: "phone" },
-  { key: "health", icon: "heart" },
-  { key: "account", icon: "lock" },
-  { key: "source", icon: "code" },
-  { key: "languages", icon: "globe" },
+const facts: { key: keyof Dict["facts"]; icon: IconName; tint: string }[] = [
+  { key: "phone", icon: "phone", tint: "var(--sky)" },
+  { key: "health", icon: "heart", tint: "var(--peach)" },
+  { key: "account", icon: "lock", tint: "var(--lilac)" },
+  { key: "source", icon: "code", tint: "var(--sage)" },
 ];
 
 // Delovi strane prate jedan dan. Tekst uz svako vreme je u prevodima, istim redom.
@@ -61,6 +62,7 @@ export default async function Home({
   // Middleware i generateStaticParams propuštaju samo podržane jezike.
   const lang = (await params).lang as Lang;
   const t = dicts[lang];
+  const stars = await githubStars();
   const policy = { href: langPath(lang, "privacy"), label: t.privacy.policy };
 
   return (
@@ -71,40 +73,65 @@ export default async function Home({
           <section id="danas" className="hero">
             <div className="hero-grid wrap">
               <div className="hero-text">
-                <h1>{t.hero.title}</h1>
+                <h1>
+                  {/* Prelom ide između rečenica, a ne usred druge. */}
+                  {t.hero.title.split(/(?<=\.) /).map((part) => (
+                    <span key={part}>{part} </span>
+                  ))}
+                </h1>
                 <p className="lead">{t.hero.lead}</p>
-                {appStoreUrl ? (
-                  <Download t={t.download} />
-                ) : serverUrl ? (
-                  <SignupForm id="email" t={t.signup} policy={policy} />
-                ) : (
-                  <>
-                    <a className="button" href="#obrok">
-                      {t.hero.look}
-                    </a>
-                    <p className="note">{t.hero.soon}</p>
-                  </>
-                )}
-              </div>
-              <div className="devices">
-                <TodayPhone lang={lang} t={t.today} />
-                <div className="hero-widget" aria-hidden="true">
-                  <IntakeWidget lang={lang} t={t.widgets.demo} />
+                <div className="hero-actions">
+                  {appStoreUrl ? (
+                    <Download t={t.download} />
+                  ) : (
+                    serverUrl && (
+                      <a className="hero-action" href="#preuzmi">
+                        <Icon name="phone" stroke={1.8} />
+                        <span>
+                          <small>{t.hero.store[0]} </small>
+                          <strong>{t.hero.store[1]}</strong>
+                        </span>
+                      </a>
+                    )
+                  )}
+                  <a className="hero-action light" href={sourceUrl}>
+                    <GitHubMark />
+                    <span>
+                      <small>{t.hero.star[0]} </small>
+                      <strong>{t.hero.star[1]}</strong>
+                    </span>
+                    <b data-empty={stars === null}>
+                      <Icon name="star" size={18} stroke={2} />
+                      {stars !== null && numbers(lang).fmt(stars)}
+                    </b>
+                  </a>
                 </div>
-                <HeroWatch t={t.watch.demo} names={t.training.demo} />
+                {!appStoreUrl && <p className="note">{t.download.note}</p>}
               </div>
+              <HeroStage
+                lang={lang}
+                t={t.today}
+                talk={t.assistant.demo}
+                widgets={t.widgets.demo}
+                watch={t.watch.demo}
+                names={t.training.demo}
+              />
             </div>
-            <ul className="facts wrap">
-              {facts.map((f) => (
-                <li key={f.key}>
-                  <Icon name={f.icon} size={24} stroke={1.6} />
-                  <span>
-                    <strong>{t.facts[f.key].title}</strong>
-                    {t.facts[f.key].text}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <div className="wrap facts-row">
+              <ul className="facts">
+                {facts.map((f) => (
+                  <li key={f.key}>
+                    <i style={{ background: f.tint }}>
+                      <Icon name={f.icon} stroke={1.8} />
+                    </i>
+                    <span>
+                      <strong>{t.facts[f.key].title}</strong>
+                      {t.facts[f.key].text}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </section>
 
           <section className="wrap day">
@@ -280,5 +307,17 @@ export default async function Home({
 
       <SiteFooter lang={lang} t={t} />
     </>
+  );
+}
+
+/** Znak GitHub-a, onako kako ga oni daju za linkove ka njima. */
+function GitHubMark() {
+  return (
+    <svg width="26" height="26" viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"
+      />
+    </svg>
   );
 }

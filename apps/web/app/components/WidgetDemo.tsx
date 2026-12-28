@@ -13,9 +13,13 @@ type Words = Dict["widgets"]["demo"];
 type Answer = boolean | null;
 
 // Isti dan kao na ekranu telefona: uneto 1.030 od 2.200 kcal i 84 od 160 g proteina.
-const left = 1170;
-const part = 1030 / 2200;
-const protein = "76 g";
+const eatenNow = 1030;
+const goal = 2200;
+const left = goal - eatenNow;
+const part = eatenNow / goal;
+const proteinGoal = 160;
+const proteinNow = 84;
+const protein = `${proteinGoal - proteinNow} g`;
 const slot = "17:30–20:30";
 
 /** Tri mesta za iste vidžete. Odgovor za naviku je zajednički, kao kad vidžet stoji i na telefonu i na Mac-u. */
@@ -88,7 +92,7 @@ const bar = (value: number) => (
   </span>
 );
 
-export function IntakeWidget({ lang, t }: { lang: Lang; t: Words }) {
+function IntakeWidget({ lang, t }: { lang: Lang; t: Words }) {
   return (
     <div className="widget intake">
       <Icon name="flame" />
@@ -102,18 +106,58 @@ export function IntakeWidget({ lang, t }: { lang: Lang; t: Words }) {
   );
 }
 
-function DayWidget({ lang, t }: { lang: Lang; t: Words }) {
+/** Vidžeti pored telefona na vrhu strane. Ukras: ceo deo je `inert`, pa dugmad ne rade. */
+export function HeroWidgets({
+  lang,
+  t,
+  exercise,
+  eaten,
+  protein,
+}: {
+  lang: Lang;
+  t: Words;
+  exercise: string;
+  eaten: number;
+  protein: number;
+}) {
+  const nothing = () => {};
+  return (
+    <div className="hero-widgets">
+      <DayWidget lang={lang} t={t} eaten={eaten} hadProtein={protein} />
+      <TrainingWidget t={t} exercise={exercise} />
+      <HabitsWidget
+        t={t}
+        drink={false}
+        stretch={null}
+        onDrink={nothing}
+        onStretch={nothing}
+      />
+    </div>
+  );
+}
+
+function DayWidget({
+  lang,
+  t,
+  eaten = eatenNow,
+  hadProtein = proteinNow,
+}: {
+  lang: Lang;
+  t: Words;
+  eaten?: number;
+  hadProtein?: number;
+}) {
   return (
     <div className="widget wide">
       <div className="wg-row">
         <Icon name="flame" />
-        <strong>{numbers(lang).fmt(left)}</strong>
+        <strong>{numbers(lang).fmt(goal - eaten)}</strong>
         <span>{t.left}</span>
         <b>
-          <Icon name="egg" stroke={2.4} /> {protein}
+          <Icon name="egg" stroke={2.4} /> {proteinGoal - hadProtein} g
         </b>
       </div>
-      {bar(part)}
+      {bar(eaten / goal)}
       <div className="wg-actions">
         <b>
           <Icon name="calendar" stroke={2.2} />
