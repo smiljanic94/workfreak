@@ -33,10 +33,6 @@ struct MailboxKeys {
         return Data([1]) + combined
     }
 
-    func openSnapshot(_ sealed: Data) throws -> Data {
-        try open(sealed, key: snapshotKey, label: "\(Self.prefix)/snapshot/\(id)")
-    }
-
     func openChange(_ sealed: Data, id change: String) throws -> Data {
         try open(sealed, key: changeKey, label: "\(Self.prefix)/change/\(id)/\(change)")
     }
