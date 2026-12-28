@@ -66,7 +66,7 @@ Novi fajlovi: `Meal.swift`, `MealView.swift`, `MealEditor.swift`, `ClaudeClient.
 - **Zamena:** dugme sa strelicama nudi zamene sa stubićima zahtevnosti i razlogom; vežba iz plana se uvek može vratiti.
 - **Čuvanje:** urađene serije i zamene se pamte po danu (`ExerciseLog.swift`), pa stranica zna kad je taj trening poslednji put rađen.
 - **Zahtevnost:** svaka vežba ima ocenu 1 do 3 (izolacija, složena uz oslonac ili mašinu, složena sa slobodnim teretom koja radi ceo sistem) i spisak mišića. Vidi se kao tri stubića u spisku i kod zamena, a gore stoji zbir za ceo trening. Ocene su procena i menjaju se u `TrainingPlan.swift`.
-- Crteži su izvezeni sa platna (`FigureData.swift`, 27 vežbi) i crtaju se u `FigureView.swift`. Vežbe i tipovi su u `TrainingPlan.swift`; kilaže su polazne vrednosti i još se ne menjaju u aplikaciji.
+- Crteži su u `FigureData.swift` (27 sa platna, ostali iz koraka 45) i crtaju se u `FigureView.swift`. Vežbe i tipovi su u `TrainingPlan.swift`; kilaže su polazne vrednosti i još se ne menjaju u aplikaciji.
 
 Provereno u simulatoru: spisak i animacije, beleženje serija, zamena vežbe, otvaranje menija sa sedam tipova. Sam izbor drugog tipa nije mogao da se klikne alatom za simulator, pa to treba probati na telefonu.
 
@@ -594,3 +594,28 @@ Nemanja: „ne želim da zaštitim previše, korisnik treba da dobije informacij
 - **Asistent** (`AssistantLimits` u `AssistantStore.swift`): na pitanja o postu, preskakanju obroka, manjku, alkoholu i suplementima odgovara otvoreno, sa cenom i koristi. Ne šalje lekaru po navici. Plan i brojeve ostavlja sa strane samo kod hitnih znakova i kod poremećaja ishrane ili samopovređivanja. Ne postavlja dijagnozu i ne određuje lekove. Obrok sa nemogućim brojem prvo proveri.
 - **Kalorije** (`Plan.compute`): 1.500 kcal (1.200 za žene) više nije granica nego upozorenje sa trouglom u Nalogu i pri prvom pokretanju. Računica staje tek na 800 kcal na dan odmora, jer se ispod toga jede samo uz lekara. Donja granica zdrave težine je ostala.
 - **Uslovi korišćenja** (sajt, svih pet jezika): asistent je veštačka inteligencija, a ne lekar, nutricionista ili trener; informacije su opšte, a odluka je korisnikova. Kratka rečenica i veza ka uslovima stoje i uz pristanak u aplikaciji.
+
+## Korak 44: razgovor ostaje na poslednjoj poruci, a odgovori su kraći (27. decembar 2026)
+
+Nemanja: „nekad se chat ne vidi kad se uključi tastatura ili nešto drugo; trebalo bi da se uvek ostane na poslednjoj poruci“ i „trebali bi da koristimo unslop i da stavimo word cap od 10 do 50 u zavisnosti“.
+
+- **Poslednja poruka** (`ScrollFollow` u `AssistantView.swift`): razgovor je skakao na kraj samo kad stigne nova poruka. Sada prati i svoju visinu i visinu prostora, pa ostaje na kraju kad ga smanje tastatura, slika, više redova u polju ili obaveštenje. Ko prevuče nagore da čita starije, ostaje tamo; vraćaju ga kucanje, slika i nova poruka.
+- **Više mesta uz tastaturu:** podignuta stranica tada viri 96 umesto 170 tačaka (`liftedHeight` u `ContentView.swift`).
+- **Kraći odgovori** (`AssistantWriting` u `AssistantStore.swift`): oko 10 reči za potvrdu, do 25 za obično pitanje, do 50 za objašnjenje. Granica ne važi za hitnu pomoć i teške teme. Pravila pisanja su sažeta iz „unslop“ skila (github.com/ThewindMom/grok-pstack, MIT) i važe i za predlog na početnoj.
+
+Provereno u simulatoru: tastatura, poruka u četiri reda, slanje, čitanje starijih i povratak kucanjem. Nije provereno: dodavanje slike, telefon i koliko se Claude zaista drži granice. Aplikacija ne seče odgovor, jer bi se izgubio kraj rečenice ili upozorenje.
+
+## Korak 45: energija bira vežbe, i 28 novih vežbi (27. decembar 2026)
+
+Nemanja: „kod biranja tipa treninga da odredim i energiju danas, pa da mi na osnovu toga predloži vežbe“ i „zadržimo naše kartice, sve ostaje isto, samo se redosled i vežbe menjaju“.
+
+- **Izbor:** tri baterije ispod tipa treninga. Menjaju samo vežbe i njihov redosled. Kartice, serije, ponavljanja i kilaže svake vežbe ostaju njene.
+- **Spiskovi** (`TrainingPlan.plans`): puna energija je raniji spisak. Običan dan zadržava najviše jednu vežbu koja radi ceo sistem, a umoran nijednu. Oba kreću od lagane vežbe, osim treninga za ruke.
+- **Mesto je pokret:** serije se vode po mestu u spisku, pa isto mesto uvek nosi isti pokret, a `order` kaže kojim redom se radi. Zato ono što je urađeno ostaje i kad se energija promeni usred treninga. Vežba u jednom tipu ima samo jedno mesto.
+- **Samo od sebe:** san kraći od 6 h ili minimalni dan biraju malo energije, dok nijedna serija nije upisana. Korisnikov izbor se tada ne dira. Sutra se kreće iznova.
+- **Sopstveni treninzi** ostaju kakvi jesu, pa kod njih baterija nema.
+- **Asistent:** `postavi_trening` prima i energiju („umoran sam, celo telo“), a redni brojevi vežbi su oni koji se vide.
+- **Vidžet i sat** dobijaju vežbe istim redom; satu putuju `order` i energija.
+- **Vežbe:** 28 novih, ukupno 61, svaka sa crtežom i prevodima. Crtež je dobilo i šest ranijih koje ga nisu imale. Na umoran dan su najteže zamene na kraju ponude.
+
+Provereno u simulatoru: 37 od 37 provera (svi spiskovi, alati asistenta na probnoj bazi, poništavanje, zapis za sat), stanje vidžeta i stranica Trening sa promenom energije posle upisane serije. Nije provereno: telefon, sat, izbor po pravom snu, pravi odgovori Claudea.

@@ -42,7 +42,7 @@ final class WatchStore: NSObject, WCSessionDelegate {
         TrainingPlan.type(snapshot.type)
     }
 
-    var slots: [Int] { Array(snapshot.exercises.indices) }
+    var slots: [Int] { snapshot.slots }
 
     func exercise(_ slot: Int) -> Exercise {
         TrainingPlan.exercise(snapshot.exercises[slot])

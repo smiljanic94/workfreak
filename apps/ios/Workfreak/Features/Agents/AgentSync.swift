@@ -362,7 +362,7 @@ final class AgentSync {
     /// Ceo izabrani trening, i ono što je danas već urađeno u nekom drugom.
     private static func today(_ logs: [ExerciseLog], on day: Date, in context: ModelContext) -> SharedSnapshot.Training {
         let type = TrainingPlan.type(UserDefaults.standard.string(forKey: "training.type") ?? "donji")
-        var result = SharedSnapshot.Training(name: type.name, exercises: type.list.indices.map { slot in
+        var result = SharedSnapshot.Training(name: type.name, exercises: type.order.map { slot in
             let log = logs.first { $0.type == type.key && $0.slot == slot }
             let exercise = TrainingPlan.exercise(log?.exercise ?? type.list[slot])
             let kg = log?.entries.compactMap { $0 }.last?.kg ?? Lifts.startKg(exercise, last: LiftBook.shared.sessions(exercise.key, before: day, in: context).last)
@@ -436,6 +436,7 @@ struct AgentWatcher: View {
         hasher.combine([goal, proteinGoal])
         hasher.combine(typeKey)
         hasher.combine(TrainingBook.shared.own.workouts.map(\.list))
+        hasher.combine(TrainingBook.shared.energy)
         hasher.combine(AssistantMemory.shared.notes.map(\.text))
         return hasher.finalize()
     }
