@@ -10,7 +10,10 @@ export const sr = {
     sections: "Odeljci",
     meals: "Obroci",
     training: "Trening",
-    schedule: "Raspored",
+    watch: "Sat",
+    widgets: "Vidžeti",
+    access: "Prijavi se za rani pristup",
+    accessShort: "Rani pristup",
     assistant: "Asistent",
     privacy: "Privatnost",
     code: "Kod",
@@ -20,18 +23,24 @@ export const sr = {
     language: "Jezik",
   },
   hero: {
-    title: "Radi na sebi.",
-    lead: "Obroci, trening, san i raspored u jednoj iPhone aplikaciji. Asistent svaki predlog računa iz tvojih brojeva.",
+    title: "Reci šta je bilo za ručak. Vidi šta ostaje za danas.",
+    lead: "Workfreak je besplatna iPhone aplikacija za obroke, trening, san i raspored. Obrok izgovoriš, slikaš ili upišeš. Dnevnik je na tvom telefonu, bez naloga.",
     look: "Pogledaj kako radi",
     soon: "Aplikacija je besplatna i uskoro stiže na App Store.",
   },
   facts: {
-    phone: { title: "Za iPhone", text: "iOS 17 i noviji" },
+    phone: {
+      title: "iPhone i Apple Watch",
+      text: "iOS 17 i watchOS 10 ili noviji",
+    },
     health: {
       title: "Apple Health",
       text: "telefon samo čita, a sat upisuje trening",
     },
-    account: { title: "Bez naloga", text: "samo asistent traži pozivni kod" },
+    account: {
+      title: "Bez naloga",
+      text: "asistent radi sa tvojim ključem ili pozivnim kodom",
+    },
     source: { title: "Open source", text: "besplatno za sve" },
     languages: {
       title: "Pet jezika",
@@ -237,8 +246,68 @@ export const sr = {
       dinner: "Večera u gradu",
     },
   },
+  day: {
+    title: "Jedan dan sa Workfreakom.",
+    moments: [
+      "Vidiš kad imaš vremena za trening.",
+      "Slikaš ručak i ispraviš procenu.",
+      "Štikliraš serije na satu.",
+      "Kažeš šta je na tanjiru i vidiš šta ostaje.",
+    ],
+    all: "Ceo dan",
+  },
+  watch: {
+    title: "Serije štikliraš na satu.",
+    lead: "Telefon može da ostane u torbi. Sat pokazuje vežbu, kilažu i puls, meri pauzu i upisuje trening u Apple Health. Dodirni kvačicu na prvom satu.",
+    screens: [
+      [
+        "Serija",
+        "Vežba, kilaža i ponavljanja. Kvačica upisuje seriju, a strelica je briše.",
+      ],
+      ["Pauza", "Kreće sama posle svake serije. Kraj osetiš na ruci."],
+      ["Pregled", "Vreme, puls, aktivne kalorije i urađene serije."],
+    ],
+    demo: {
+      done: "Serija gotova",
+      undo: "Vrati poslednju seriju",
+      skip: "Preskoči pauzu",
+      restLeft: "Pauza, još {1}",
+      progress: "Serija {1} od {2}",
+      type: "Donji deo",
+      pulse: "Puls",
+      bpm: "otk/min",
+      energy: "Aktivne kalorije",
+      sets: "Serije",
+    },
+  },
+  widgets: {
+    title: "Stanje dana bez otvaranja aplikacije.",
+    lead: "Vidiš šta ostaje za danas, kad imaš slobodno i koja je vežba na redu. Naviku upisuješ na samom vidžetu. Probaj krugove sa kvačicom.",
+    home: [
+      "Početni ekran",
+      "Dan, kalorije i navike, uz prečice za sliku, trening i asistenta.",
+    ],
+    lock: [
+      "Zaključan ekran",
+      "Kalorije i proteini koji ostaju, iznad i ispod sata.",
+    ],
+    mac: ["Mac", "Isti vidžeti stoje i na Mac-u dok je iPhone u blizini."],
+    demo: {
+      left: "kcal ostaje",
+      free: "Slobodno",
+      sets: "Urađeno 2 od 11 serija",
+      drink: "Alkohol",
+      stretch: "Istezanje",
+      bedtime: "Leganje",
+      unanswered: "{1}: za danas još nije upisano",
+      no: "{1}: danas nije",
+      yes: "{1}: danas jeste",
+      kept: "{1}: danas urađeno",
+      notYet: "{1}: danas još nije",
+    },
+  },
   assistant: {
-    title: "Reci šta je bilo za ručak.",
+    title: "Dve kriške bureka? Samo reci.",
     lead: "Pričaš, kucaš ili pošalješ sliku. Asistent upiše obrok, seriju ili težinu i kaže šta ostaje za danas.",
     languages:
       "Sluša i odgovara na jeziku koji izabereš: srpskom, engleskom, nemačkom, španskom ili francuskom.",
@@ -311,7 +380,8 @@ export const sr = {
   privacy: {
     policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",
-    lead: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Tada odgovara Claude, model kompanije Anthropic. Sa svojim ključem idu pravo sa telefona firmi čiji je ključ: Anthropic ili OpenAI. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
+    lead: "Dnevnik je na tvom telefonu i ne treba ti nalog. Asistent ne dobija ništa dok ne daš pristanak.",
+    how: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Tada odgovara Claude, model kompanije Anthropic. Sa svojim ključem idu pravo sa telefona firmi čiji je ključ: Anthropic ili OpenAI. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
     stays: {
       title: "Ostaje na telefonu",
       items: [

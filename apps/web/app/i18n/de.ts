@@ -12,7 +12,10 @@ export const de: Dict = {
     sections: "Abschnitte",
     meals: "Mahlzeiten",
     training: "Training",
-    schedule: "Zeitplan",
+    watch: "Watch",
+    widgets: "Widgets",
+    access: "Früher Zugang",
+    accessShort: "Früher Zugang",
     assistant: "Assistent",
     privacy: "Datenschutz",
     code: "Code",
@@ -22,20 +25,23 @@ export const de: Dict = {
     language: "Sprache",
   },
   hero: {
-    title: "Arbeite an dir.",
-    lead: "Mahlzeiten, Training, Schlaf und Zeitplan in einer iPhone-App. Der Assistent berechnet jeden Vorschlag aus deinen Zahlen.",
+    title: "Sag, was du gegessen hast. Sieh, was heute übrig ist.",
+    lead: "Workfreak ist eine kostenlose iPhone-App für Mahlzeiten, Training, Schlaf und Zeitplan. Mahlzeiten trägst du per Sprache, Foto oder von Hand ein. Dein Tagebuch liegt auf deinem iPhone, ohne Konto.",
     look: "So funktioniert es",
     soon: "Die App ist kostenlos und kommt bald in den App Store.",
   },
   facts: {
-    phone: { title: "Für iPhone", text: "ab iOS 17" },
+    phone: {
+      title: "iPhone und Apple Watch",
+      text: "ab iOS 17 und watchOS 10",
+    },
     health: {
       title: "Apple Health",
       text: "das iPhone liest nur, die Uhr speichert Trainings",
     },
     account: {
       title: "Ohne Konto",
-      text: "nur der Assistent braucht einen Einladungscode",
+      text: "der Assistent läuft mit deinem Schlüssel oder einem Einladungscode",
     },
     source: { title: "Open Source", text: "kostenlos für alle" },
     languages: {
@@ -249,8 +255,74 @@ export const de: Dict = {
       dinner: "Essen gehen",
     },
   },
+  day: {
+    title: "Ein Tag mit Workfreak.",
+    moments: [
+      "Sieh, wann du Zeit fürs Training hast.",
+      "Fotografiere das Mittagessen und korrigiere die Schätzung.",
+      "Hake Sätze auf der Uhr ab.",
+      "Sag, was auf dem Teller ist, und sieh, was übrig ist.",
+    ],
+    all: "Den ganzen Tag",
+  },
+  watch: {
+    title: "Hake Sätze am Handgelenk ab.",
+    lead: "Das iPhone kann in der Tasche bleiben. Die Uhr zeigt Übung, Gewicht und Puls, misst die Pause und speichert das Training in Apple Health. Tippe auf das Häkchen der ersten Uhr.",
+    screens: [
+      [
+        "Satz",
+        "Übung, Gewicht und Wiederholungen. Das Häkchen trägt den Satz ein, der Pfeil nimmt ihn zurück.",
+      ],
+      [
+        "Pause",
+        "Startet nach jedem Satz von selbst. Das Ende spürst du am Handgelenk.",
+      ],
+      ["Übersicht", "Zeit, Puls, aktive Kalorien und erledigte Sätze."],
+    ],
+    demo: {
+      done: "Satz fertig",
+      undo: "Letzten Satz zurücknehmen",
+      skip: "Pause überspringen",
+      restLeft: "Pause, noch {1}",
+      progress: "Satz {1} von {2}",
+      type: "Unterkörper",
+      pulse: "Puls",
+      bpm: "S/min",
+      energy: "Aktive Kalorien",
+      sets: "Sätze",
+    },
+  },
+  widgets: {
+    title: "Dein Tag, ohne die App zu öffnen.",
+    lead: "Du siehst, was heute übrig ist, wann du frei hast und welche Übung dran ist. Gewohnheiten trägst du direkt im Widget ein. Probier die Kreise mit dem Häkchen aus.",
+    home: [
+      "Home-Bildschirm",
+      "Tag, Kalorien und Gewohnheiten, mit Schnellzugriff auf Foto, Training und Assistent.",
+    ],
+    lock: [
+      "Sperrbildschirm",
+      "Übrige Kalorien und Proteine, über und unter der Uhr.",
+    ],
+    mac: [
+      "Mac",
+      "Dieselben Widgets liegen auf deinem Mac, solange das iPhone in der Nähe ist.",
+    ],
+    demo: {
+      left: "kcal übrig",
+      free: "Frei",
+      sets: "2 von 11 Sätzen erledigt",
+      drink: "Alkohol",
+      stretch: "Dehnen",
+      bedtime: "Schlafenszeit",
+      unanswered: "{1}: für heute noch nichts eingetragen",
+      no: "{1}: heute nicht",
+      yes: "{1}: heute ja",
+      kept: "{1}: heute erledigt",
+      notYet: "{1}: heute noch nicht",
+    },
+  },
   assistant: {
-    title: "Sag, was es zu Mittag gab.",
+    title: "Zwei Stück Burek? Sag es einfach.",
     lead: "Du sprichst, tippst oder schickst ein Foto. Der Assistent trägt Mahlzeit, Satz oder Gewicht ein und sagt, was für heute bleibt.",
     languages:
       "Er hört zu und antwortet in der Sprache, die du wählst: Deutsch, Englisch, Spanisch, Französisch oder Serbisch.",
@@ -324,7 +396,8 @@ export const de: Dict = {
   privacy: {
     policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",
-    lead: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Die Antworten kommen dann von Claude, einem Modell von Anthropic. Mit deinem eigenen Schlüssel gehen sie direkt vom iPhone an die Firma, von der der Schlüssel ist: Anthropic oder OpenAI. Sprache wandelt Apple in Text um. Wenn du einen Computer verbindest, bekommt er eine verschlüsselte Kopie, die unser Server nicht lesen kann.",
+    lead: "Dein Tagebuch liegt auf deinem iPhone und du brauchst kein Konto. Der Assistent bekommt nichts, bevor du zustimmst.",
+    how: "Mit einem Einladungscode laufen Nachrichten über unseren Server. Er zählt sie für das Tageslimit und speichert den Inhalt nicht. Die Antworten kommen dann von Claude, einem Modell von Anthropic. Mit deinem eigenen Schlüssel gehen sie direkt vom iPhone an die Firma, von der der Schlüssel ist: Anthropic oder OpenAI. Sprache wandelt Apple in Text um. Wenn du einen Computer verbindest, bekommt er eine verschlüsselte Kopie, die unser Server nicht lesen kann.",
     stays: {
       title: "Bleibt auf dem iPhone",
       items: [

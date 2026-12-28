@@ -12,7 +12,10 @@ export const en: Dict = {
     sections: "Sections",
     meals: "Meals",
     training: "Workouts",
-    schedule: "Schedule",
+    watch: "Watch",
+    widgets: "Widgets",
+    access: "Get early access",
+    accessShort: "Early access",
     assistant: "Assistant",
     privacy: "Privacy",
     code: "Code",
@@ -22,20 +25,23 @@ export const en: Dict = {
     language: "Language",
   },
   hero: {
-    title: "Work on yourself.",
-    lead: "Meals, workouts, sleep and schedule in one iPhone app. The assistant bases every suggestion on your own numbers.",
+    title: "Say what you ate. See what's left today.",
+    lead: "Workfreak is a free iPhone app for meals, workouts, sleep and schedule. Log a meal by voice, by photo or by hand. Your log lives on your phone, with no account.",
     look: "See how it works",
     soon: "The app is free and coming soon to the App Store.",
   },
   facts: {
-    phone: { title: "For iPhone", text: "iOS 17 and later" },
+    phone: {
+      title: "iPhone and Apple Watch",
+      text: "iOS 17 and watchOS 10 or later",
+    },
     health: {
       title: "Apple Health",
       text: "the phone only reads, the watch saves workouts",
     },
     account: {
       title: "No account",
-      text: "only the assistant needs an invite code",
+      text: "the assistant works with your own key or an invite code",
     },
     source: { title: "Open source", text: "free for everyone" },
     languages: {
@@ -239,8 +245,74 @@ export const en: Dict = {
       dinner: "Dinner out",
     },
   },
+  day: {
+    title: "One day with Workfreak.",
+    moments: [
+      "See when you have time to train.",
+      "Take a photo of lunch and fix the estimate.",
+      "Tick off sets on your watch.",
+      "Say what's on your plate and see what's left.",
+    ],
+    all: "All day",
+  },
+  watch: {
+    title: "Tick off sets on your wrist.",
+    lead: "Your phone can stay in your bag. The watch shows the exercise, weight and heart rate, times your rest and saves the workout to Apple Health. Tap the check mark on the first watch.",
+    screens: [
+      [
+        "Set",
+        "Exercise, weight and reps. The check mark logs the set and the arrow takes it back.",
+      ],
+      [
+        "Rest",
+        "Starts by itself after every set. You feel it end on your wrist.",
+      ],
+      ["Summary", "Time, heart rate, active calories and sets done."],
+    ],
+    demo: {
+      done: "Set done",
+      undo: "Undo last set",
+      skip: "Skip rest",
+      restLeft: "Rest, {1} left",
+      progress: "Set {1} of {2}",
+      type: "Lower body",
+      pulse: "Heart rate",
+      bpm: "bpm",
+      energy: "Active calories",
+      sets: "Sets",
+    },
+  },
+  widgets: {
+    title: "Check your day without opening the app.",
+    lead: "See what's left for today, when you're free and which exercise is next. Log a habit right on the widget. Try the circles with a check mark.",
+    home: [
+      "Home Screen",
+      "Day, calories and habits, with shortcuts to the camera, workout and assistant.",
+    ],
+    lock: [
+      "Lock Screen",
+      "Calories and protein left, above and below the clock.",
+    ],
+    mac: [
+      "Mac",
+      "The same widgets sit on your Mac while your iPhone is nearby.",
+    ],
+    demo: {
+      left: "kcal left",
+      free: "Free",
+      sets: "2 of 11 sets done",
+      drink: "Alcohol",
+      stretch: "Stretching",
+      bedtime: "Bedtime",
+      unanswered: "{1}: nothing logged for today yet",
+      no: "{1}: not today",
+      yes: "{1}: yes today",
+      kept: "{1}: done today",
+      notYet: "{1}: not done yet today",
+    },
+  },
   assistant: {
-    title: "Say what you had for lunch.",
+    title: "Two slices of burek? Just say so.",
     lead: "Talk, type or send a photo. The assistant logs the meal, set or weight and tells you what is left for today.",
     languages:
       "It listens and answers in the language you choose: English, German, Spanish, French or Serbian.",
@@ -313,7 +385,8 @@ export const en: Dict = {
   privacy: {
     policy: "Privacy policy",
     title: "You know what leaves your phone.",
-    lead: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. The answers then come from Claude, a model by Anthropic. With your own key, they go straight from your phone to the company the key is from, Anthropic or OpenAI. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
+    lead: "Your log lives on your phone and you don't need an account. The assistant gets nothing until you agree.",
+    how: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. The answers then come from Claude, a model by Anthropic. With your own key, they go straight from your phone to the company the key is from, Anthropic or OpenAI. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
     stays: {
       title: "Stays on your phone",
       items: [

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import type { Dict } from "../i18n";
 import { fill, type Lang } from "../i18n/langs";
-import { figures, type FigureName } from "./figures";
+import { Figure } from "./Figure";
+import type { FigureName } from "./figures";
 import { Icon } from "./Icon";
 
 type Words = Dict["training"]["demo"];
@@ -164,33 +165,5 @@ export function TrainingDemo({ lang, t }: { lang: Lang; t: Words }) {
         </div>
       </div>
     </div>
-  );
-}
-
-/** Animirana figura. Uz „Reduce Motion" stoji, jer CSS ne može da zaustavi SMIL. */
-function Figure({ name, label }: { name: FigureName; label: string }) {
-  const ref = useRef<SVGSVGElement>(null);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => {
-      if (query.matches) ref.current?.pauseAnimations();
-      else ref.current?.unpauseAnimations();
-    };
-    apply();
-    query.addEventListener("change", apply);
-    return () => query.removeEventListener("change", apply);
-  }, [name]);
-
-  return (
-    <svg
-      key={name}
-      ref={ref}
-      className="figure"
-      viewBox="30 28 140 138"
-      role="img"
-      aria-label={label}
-      dangerouslySetInnerHTML={{ __html: figures[name] }}
-    />
   );
 }
