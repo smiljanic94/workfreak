@@ -43,6 +43,8 @@ struct ContentView: View {
     @State private var assistant = AssistantStore()
     @State private var assistantOpen = false
     @State private var detail: HomeDetail?
+    /// Otvorena je kartica „Napredak“ na stranici Trening.
+    @State private var showProgress = false
     @State private var assistantStart: AssistantStart = .voice
     @State private var swipeLock = SwipeLock()
     @State private var sheetHeight: CGFloat = 0
@@ -95,7 +97,7 @@ struct ContentView: View {
     }
 
     /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
-    private var dimmed: Bool { detail != nil }
+    private var dimmed: Bool { detail != nil || showProgress }
     private var ground: Color { dimmed ? DetailDim.ground : Theme.ground }
 
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
@@ -165,7 +167,7 @@ struct ContentView: View {
                                 case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits)
                                 case .schedule: ScheduleView(calendar: calendar)
                                 case .meal: MealView(quick: quick, left: leftMeal)
-                                case .training: TrainingView(quick: quick)
+                                case .training: TrainingView(health: health, quick: quick, showProgress: $showProgress)
                                 }
                             }
 
@@ -226,6 +228,7 @@ struct ContentView: View {
                             }
                         }) { start in
                             detail = nil
+                            showProgress = false
                             assistantStart = start
                             assistantOpen = true
                             // Stranica nastavlja nagore od mesta gde je prst pustio.
@@ -310,6 +313,7 @@ struct ContentView: View {
         }
         .onChange(of: page) { _, _ in
             detail = nil
+            showProgress = false
             // Stranica nameštena ispod uvodnog ekrana nije dodir.
             if splashHidden { Haptics.select() }
         }
@@ -392,6 +396,7 @@ struct ContentView: View {
         showAccount = false
         showWeight = false
         detail = nil
+        showProgress = false
         if target != .camera { leftMeal += 1 }
         Task {
             // List mora prvo da se spusti, inače kamera ne može da se otvori.
@@ -411,6 +416,7 @@ struct ContentView: View {
     /// Brza radnja sa donje trake: prelazi na njenu stranicu i odmah otvara unos.
     private func runQuick(_ action: QuickAction) {
         detail = nil
+        showProgress = false
         withAnimation(.snappy(duration: 0.3)) { page = action.page }
         if action == .weight {
             showWeight = true

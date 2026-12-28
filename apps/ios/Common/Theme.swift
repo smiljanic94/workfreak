@@ -12,6 +12,8 @@ enum Theme {
     static let peachSoft = Color(hex: 0xFBEADC)
     static let peachInk = Color(hex: 0x4A5380)
     static let sky = Color(hex: 0xD3E4EE)
+    /// Plava za linije i crtice na belom, gde je `sky` presvetla.
+    static let skyInk = Color(hex: 0x5F93AD)
     static let sage = Color(hex: 0xDCE7CC)
     static let butter = Color(hex: 0xF4E7B4)
     static let lilac = Color(hex: 0xE7D9EE)
@@ -27,7 +29,7 @@ enum Theme {
     static let suggestionBody = Color(hex: 0xE3E7F4)
     /// Crteži vežbi: pod i sprava.
     static let figureFloor = Color(hex: 0xCFC9BF)
-    static let figureGear = Color(hex: 0x5F93AD)
+    static let figureGear = skyInk
     /// Meka senka kartice na krem podlozi.
     static let shadow = Color(hex: 0x071952).opacity(0.07)
     /// Topla senka ispod breskva kartice.

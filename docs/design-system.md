@@ -42,6 +42,7 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 | `peach`, `peachSoft` | `#F7D8BF`, `#FBEADC` | Food: the card and the rows inside it. In the chat, what the person said |
 | `peachInk` | `#4A5380` | Secondary text on peach |
 | `sky` | `#D3E4EE` | Weight and training |
+| `skyInk` | `#5F93AD` | Lines and marks on white in the training color, where `sky` is too light: weight on the progress graph, past weeks |
 | `sage` | `#DCE7CC` | Sleep, finished things, what the assistant saved |
 | `butter` | `#F4E7B4` | Walking |
 | `lilac` | `#E7D9EE` | Account, bedtime, what the assistant remembers |
@@ -140,7 +141,11 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 | `HabitFace` | A habit this week: dots for less of something, bars for more of it | `Features/Habits/HabitViews.swift` |
 | `MetricCard` | A tile that has opened. Icon on the left, buttons on the right, close last | `Features/Today/TodayView.swift` |
 | `WeekBars` | Seven days, today in `ink` | `Features/Today/TodayView.swift` |
-| `DetailStats` | Up to three numbers with labels | `Features/Today/TodayView.swift` |
+| `DetailStats` | Up to three numbers with labels, and a note under each when it needs a time or a period | `Features/Today/TodayView.swift` |
+| `PulseStats` | Lowest, average and highest heart rate, with the time under each | `Features/Today/TodayView.swift` |
+| Set row | The sets of an exercise: the next one is a wide button that says "Log set 2", done ones are `sage`, later ones are pale | `Features/Training/TrainingView.swift`, `setButton` |
+| `ProgressCard`, `ProgressLayer` | Strength next to weight over eight weeks, the main lifts, workouts per week. Tapping a lift changes the graph in place, so the card keeps its size | `Features/Training/TrainingProgress.swift` |
+| `SessionCard` | A finished workout from the watch: time, the strongest set so far, heart rate with a graph, sets and weight compared with last time | `Features/Training/TrainingView.swift` |
 | `DetailRoundButton` | An icon button in a card: a 36 pt circle in a 44 pt touch area | `Features/Today/TodayView.swift` |
 | Answer buttons | Logging a yes or no, or that something is done. Words, in the color of the mark they leave | `Features/Habits/HabitViews.swift`, `answerButton` |
 | Primary button | The one main action: an `ink` capsule, 54 pt tall, at the bottom | `Features/Meals/MealEditor.swift`, `saveBar` |
@@ -174,6 +179,7 @@ Use SF Symbols, semibold or bold. No emoji and no other icon sets. One icon mean
 ## Widgets and the watch
 
 - A widget is a smaller piece of the same system, with the same colors and marks. iOS can take the color away, so also tell states apart by shape. `Plate` handles the backgrounds.
+- During a workout the current heart rate is the largest number after the weight, on every page. Lowest, average and highest belong to the end.
 - The watch shows one thing at a time on black, in the same colors. The main action is a wide capsule at the bottom. Check 40 mm and 46 mm.
 - Anything the Digital Crown does also has buttons.
 

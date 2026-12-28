@@ -8,6 +8,39 @@ struct WorkoutToday: Equatable {
     let minutes: Int
 }
 
+/// Puls u nekom razdoblju: najniži i najviši sa minutom kad su izmereni, i prosek celog razdoblja.
+struct PulseRange: Equatable {
+    let low: Double
+    let lowAt: Date
+    let average: Double
+    let high: Double
+    let highAt: Date
+
+    /// Od minuta sa bar jednim merenjem. Kad se isti broj ponovi, važi prvi put.
+    static func make(average: Double, minutes: [(start: Date, low: Double, high: Double)]) -> PulseRange? {
+        let sorted = minutes.sorted { $0.start < $1.start }
+        guard var low = sorted.first, var high = sorted.first else { return nil }
+        for minute in sorted {
+            if minute.low < low.low { low = minute }
+            if minute.high > high.high { high = minute }
+        }
+        return PulseRange(low: low.low, lowAt: low.start, average: average, high: high.high, highAt: high.start)
+    }
+}
+
+/// Završen trening snage iz Apple Health-a, onako kako ga je sat upisao.
+struct GymSession: Identifiable, Equatable {
+    let id: UUID
+    let start: Date
+    let end: Date
+    /// Trajanje bez pauziranih delova.
+    let minutes: Int
+    let energy: Double?
+    let pulse: PulseRange?
+    /// Prosek po minutima, za grafikon.
+    let line: [DayValue]
+}
+
 /// Vrednost jednog dana. `nil` znači da za taj dan nema podatka u Health-u.
 struct DayValue: Identifiable, Equatable {
     let date: Date
@@ -56,6 +89,12 @@ final class HealthStore {
     var weightLatestDate: Date?
     var hrvLatest: Double?
     var vo2MaxLatest: Double?
+    /// Puls od ponoći do sada, i na treningu i u snu.
+    var pulseToday: PulseRange?
+    /// Težina po danu, osam nedelja unazad, za napredak na treningu.
+    var weightHistory: [DayValue] = []
+    /// Završeni treninzi snage za dane koji se vide na stranici Trening, od najranijeg.
+    var gymSessions: [GymSession] = []
 
     private let store = HKHealthStore()
     private let calendar = Calendar.current
@@ -66,6 +105,7 @@ final class HealthStore {
             HKQuantityType(.activeEnergyBurned),
             HKQuantityType(.bodyMass),
             HKQuantityType(.restingHeartRate),
+            HKQuantityType(.heartRate),
             HKQuantityType(.heartRateVariabilitySDNN),
             HKQuantityType(.vo2Max),
             HKCategoryType(.sleepAnalysis),
@@ -116,6 +156,9 @@ final class HealthStore {
         let readable = await quietly { try await self.hasAnyWorkout() }
         let weight = await quietly { try await self.latestSample(.bodyMass, unit: .gramUnit(with: .kilo)) }
         let hrv = await quietly { try await self.latest(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli)) }
+        let weights = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage, days: 7 * TrainingProgress.weekCount) }
+        let midnight = calendar.startOfDay(for: .now)
+        let pulse = await quietly { try await self.pulse(from: midnight, to: .now)?.range }
         let vo2 = await quietly { try await self.latest(.vo2Max, unit: HKUnit(from: "ml/kg*min")) }
 
         // Četiri nedelje za navike; ostatak aplikacije gleda dve.
@@ -133,9 +176,87 @@ final class HealthStore {
         weightLatestDate = (weight ?? nil)?.date
         hrvLatest = hrv ?? nil
         vo2MaxLatest = vo2 ?? nil
+        pulseToday = pulse ?? nil
+        weightHistory = weights ?? []
+        await loadSessions()
+        watchWorkouts()
         HabitStore.shared.adopt(workouts: readable == true ? trained : nil)
         await loadWalks()
         status = .loaded
+    }
+
+    // MARK: Puls i završeni treninzi
+
+    @ObservationIgnored private var workoutObserver: HKObserverQuery?
+    /// Puls treninga koji su odavno gotovi; ne menja se, pa se ne čita ponovo.
+    @ObservationIgnored private var knownPulse: [UUID: (range: PulseRange, line: [DayValue])] = [:]
+
+    /// Trening sa sata stigne na telefon koji minut posle kraja. Dok je aplikacija otvorena, kartica se pojavi sama.
+    private func watchWorkouts() {
+        guard workoutObserver == nil else { return }
+        let query = HKObserverQuery(sampleType: .workoutType(), predicate: nil) { [weak self] _, done, error in
+            done()
+            guard error == nil else { return }
+            Task { await self?.loadSessions() }
+        }
+        workoutObserver = query
+        store.execute(query)
+    }
+
+    @MainActor
+    private func loadSessions() async {
+        guard let found = await quietly({ try await self.gymSessionsValue() }) else { return }
+        if found != gymSessions { gymSessions = found }
+    }
+
+    @MainActor
+    private func gymSessionsValue() async throws -> [GymSession] {
+        guard let from = PastDays.days(to: calendar.startOfDay(for: .now)).first else { return [] }
+        let kinds: Set<HKWorkoutActivityType> = [.traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .crossTraining]
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: .now, options: .strictStartDate)
+        let descriptor = HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: [SortDescriptor(\.startDate)])
+        var result: [GymSession] = []
+        for workout in try await descriptor.result(for: store) where kinds.contains(workout.workoutActivityType) {
+            var measured = knownPulse[workout.uuid]
+            if measured == nil {
+                measured = await quietly { try await self.pulse(from: workout.startDate, to: workout.endDate) } ?? nil
+                // Merenja umeju da stignu posle samog treninga, pa se pamti tek kad prođe sat vremena.
+                if let measured, workout.endDate.timeIntervalSinceNow < -3600 { knownPulse[workout.uuid] = measured }
+            }
+            result.append(GymSession(
+                id: workout.uuid, start: workout.startDate, end: workout.endDate,
+                minutes: Int((workout.duration / 60).rounded()),
+                energy: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie()),
+                pulse: measured?.range, line: measured?.line ?? []
+            ))
+        }
+        return result
+    }
+
+    /// Prosek računa Health. Najniži i najviši se traže po minutima, jer Health uz njih ne daje vreme.
+    private func pulse(from: Date, to: Date) async throws -> (range: PulseRange, line: [DayValue])? {
+        let perMinute = HKUnit.count().unitDivided(by: .minute())
+        let samples = HKSamplePredicate.quantitySample(
+            type: HKQuantityType(.heartRate),
+            predicate: HKQuery.predicateForSamples(withStart: from, end: to, options: .strictStartDate)
+        )
+        let whole = try await HKStatisticsQueryDescriptor(predicate: samples, options: .discreteAverage).result(for: store)
+        guard let average = whole?.averageQuantity()?.doubleValue(for: perMinute) else { return nil }
+        let found = try await HKStatisticsCollectionQueryDescriptor(
+            predicate: samples,
+            options: [.discreteMin, .discreteMax, .discreteAverage],
+            anchorDate: from,
+            intervalComponents: DateComponents(minute: 1)
+        ).result(for: store).statistics()
+        let minutes = found.compactMap { item -> (start: Date, low: Double, high: Double)? in
+            guard let low = item.minimumQuantity(), let high = item.maximumQuantity() else { return nil }
+            return (item.startDate, low.doubleValue(for: perMinute), high.doubleValue(for: perMinute))
+        }
+        guard let range = PulseRange.make(average: average, minutes: minutes) else { return nil }
+        let line = found.compactMap { item in
+            item.averageQuantity().map { DayValue(date: item.startDate, value: $0.doubleValue(for: perMinute)) }
+        }
+        return (range, line)
     }
 
     /// Dani pre jučerašnjeg, pročitani jednom dnevno. Juče se čita svaki put, jer šetnja sa sata može da stigne kasnije.
@@ -252,18 +373,19 @@ final class HealthStore {
         }
     }
 
-    private func recentDays() -> [Date] {
+    private func recentDays(_ count: Int = 14) -> [Date] {
         let today = calendar.startOfDay(for: .now)
-        return (0..<14).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
+        return (0..<count).reversed().compactMap { calendar.date(byAdding: .day, value: -$0, to: today) }
     }
 
     /// Dnevne vrednosti za sedam dana. Zbir za korake i potrošnju, prosek za težinu i puls.
     private func dailySeries(
         _ identifier: HKQuantityTypeIdentifier,
         unit: HKUnit,
-        options: HKStatisticsOptions
+        options: HKStatisticsOptions,
+        days count: Int = 14
     ) async throws -> [DayValue] {
-        let days = recentDays()
+        let days = recentDays(count)
         guard let start = days.first, let last = days.last,
               let end = calendar.date(byAdding: .day, value: 1, to: last) else { return [] }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end)

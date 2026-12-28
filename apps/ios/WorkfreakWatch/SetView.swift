@@ -25,8 +25,9 @@ struct SetView: View {
                     step("minus", L("\(fieldName): manje"), by: -1)
                     step("plus", L("\(fieldName): više"), by: 1)
                 } else if !workout.withoutHealth {
-                    PulseLabel(workout: workout, size: 16)
-                        .frame(width: 58)
+                    // Najvažniji broj tokom treninga posle kilaže, pa se čita iz daljine.
+                    PulseLabel(workout: workout, size: WatchSize.compact ? 22 : 25)
+                        .frame(width: WatchSize.compact ? 68 : 78)
                 }
                 Button(action: complete) {
                     Image(systemName: "checkmark")
@@ -217,14 +218,14 @@ struct RestView: View {
                 VStack(spacing: 6) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(WatchFmt.clock(left.rounded(.up)))
-                            .font(.system(size: 42, weight: .heavy))
+                            .font(.system(size: WatchSize.compact ? 36 : 42, weight: .heavy))
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                             .accessibilityLabel(L("Pauza, još \(Int(left.rounded(.up))) sekundi"))
                         Spacer(minLength: 4)
                         if !workout.withoutHealth {
-                            PulseLabel(workout: workout, size: 16)
+                            PulseLabel(workout: workout, size: WatchSize.compact ? 22 : 25)
                         }
                     }
                     .frame(height: 38)

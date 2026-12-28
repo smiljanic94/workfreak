@@ -1129,6 +1129,11 @@ struct MetricCard: View {
                 }
 
                 DetailStats(items: stats(values: values, average: average), boxFill: boxFill)
+
+                // Mirovanje je iznad, a ovo je sve od ponoći: san, posao i trening.
+                if metric == .restingHR, let pulse = health.pulseToday {
+                    PulseStats(title: L("Puls danas"), pulse: pulse, period: L("ceo dan"), boxFill: boxFill)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.top, tile == nil ? 14 : 2)
@@ -1160,6 +1165,30 @@ struct MetricCard: View {
 struct DetailStat {
     let label: String
     let value: String
+    /// Kad je izmereno ili na šta se odnosi, ispod broja.
+    var note: String?
+}
+
+/// Najniži, prosečan i najviši puls, sa vremenom ispod broja. Isti je za dan i za trening.
+struct PulseStats: View {
+    let title: String
+    let pulse: PulseRange
+    /// Na šta se odnosi prosek: ceo dan ili ceo trening.
+    let period: String
+    let boxFill: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.app(.label))
+                .foregroundStyle(Theme.muted)
+            DetailStats(items: [
+                DetailStat(label: L("Najmanje"), value: Fmt.number(pulse.low), note: Fmt.time(pulse.lowAt)),
+                DetailStat(label: L("Prosek"), value: Fmt.number(pulse.average), note: period),
+                DetailStat(label: L("Najviše"), value: Fmt.number(pulse.high), note: Fmt.time(pulse.highAt)),
+            ], boxFill: boxFill)
+        }
+    }
 }
 
 /// Red polja sa brojevima, isti u svim karticama sa detaljima.
@@ -1179,10 +1208,20 @@ struct DetailStats: View {
                         .font(.app(.strong))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    // Kad ga ima bar jedno polje, ostala čuvaju isto mesto, da budu iste visine.
+                    if items.contains(where: { $0.note != nil }) {
+                        Text(item.note ?? " ")
+                            .font(.app(.micro))
+                            .foregroundStyle(labelColor)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
                 .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(boxFill))
             }
         }

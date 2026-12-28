@@ -26,6 +26,11 @@ enum Lifts {
         .sorted { $0.day < $1.day }
     }
 
+    /// Sve serije i podignuti kilogrami.
+    static func total(_ logs: [ExerciseLog]) -> (sets: Int, lifted: Double) {
+        (logs.reduce(0) { $0 + $1.setsDone }, logs.reduce(0) { $0 + SetEntry.lifted(TrainingPlan.exercise($1.exercise), $1.entries) })
+    }
+
     /// Snaga serije kao jedan broj, da se 100 × 6 i 102,5 × 5 mogu uporediti (Eplijeva procena jednog ponavljanja).
     static func strength(_ set: SetEntry, _ item: Exercise) -> Double {
         // Metri i sekunde: presuđuje kilaža, a dužina samo razdvaja iste kilaže.
@@ -138,10 +143,12 @@ final class LiftBook {
     @ObservationIgnored private var day = Date.distantPast
     @ObservationIgnored private var sessions: [String: [LiftSession]] = [:]
     @ObservationIgnored private var lastDays: [String: Date?] = [:]
+    @ObservationIgnored private var totals: [String: (sets: Int, lifted: Double)] = [:]
 
     func invalidate() {
         sessions = [:]
         lastDays = [:]
+        totals = [:]
         version += 1
     }
 
@@ -174,6 +181,16 @@ final class LiftBook {
         return result
     }
 
+    /// Koliko je serija i kilograma bilo kad je taj tip treninga poslednji put rađen pre datog dana.
+    func lastTotal(of type: String, before day: Date, in context: ModelContext) -> (sets: Int, lifted: Double)? {
+        guard let last = lastDay(of: type, before: day, in: context) else { return nil }
+        if let known = totals[type] { return known }
+        let rows = (try? context.fetch(FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.type == type && $0.day == last && $0.setsDone > 0 }))) ?? []
+        let result = Lifts.total(rows)
+        totals[type] = result
+        return result
+    }
+
     /// Novi dan: jučerašnji trening postaje „prošli put“.
     private func open(_ day: Date) {
         _ = version
@@ -181,6 +198,7 @@ final class LiftBook {
         self.day = day
         sessions = [:]
         lastDays = [:]
+        totals = [:]
     }
 }
 

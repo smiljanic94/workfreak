@@ -54,15 +54,6 @@ struct Exercise {
         }
     }
 
-    /// Kratko objašnjenje zahtevnosti, da se zna zašto vežba umara više ili manje.
-    var demandNote: String {
-        switch demand {
-        case 3: return L("Radi ceo sistem: više zglobova, slobodan teret i core.")
-        case 2: return L("Više mišića, ali uz oslonac ili mašinu.")
-        default: return L("Izolacija: jedan zglob, malo umara ostatak tela.")
-        }
-    }
-
     /// Polazna kilaža iz plana; kod para bučica je to jedna bučica. Bez tereta je 0.
     var startKg: Double {
         if let ownKg { return ownKg }
