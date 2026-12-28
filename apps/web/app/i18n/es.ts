@@ -306,7 +306,8 @@ export const es: Dict = {
   },
   story: {
     title: "Todo empezó en la web.",
-    lead: "El primer Workfreak fue una app web, creada a finales de 2025. Ganó un premio semanal y se lanzó en Product Hunt, pero no era la plataforma adecuada. Aprendimos de ella y creamos la v2: más sencilla, con la privacidad en primer lugar y abierta a agentes de IA. El código es abierto, así que cualquiera puede comprobar qué hace la app.",
+    lead: "El primer Workfreak fue una app web, creada a finales de 2025. Ganó un premio semanal y se lanzó en Product Hunt, pero no era la plataforma adecuada. Aprendimos de ella y creamos la v2: más sencilla y con código abierto que cualquiera puede revisar.",
+    own: "Tus datos siguen siendo tuyos. El diario está en tu iPhone y no tenemos ninguna copia que podamos leer. También puedes conectar tu propio agente de IA, con las condiciones de privacidad que ya tienes con su empresa.",
     hunt: {
       place: "#12",
       text: "del día en Product Hunt, entre más de 300 lanzamientos",
