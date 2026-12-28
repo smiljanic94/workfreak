@@ -8,7 +8,8 @@ import { appStoreUrl } from "./links";
 const links = [
   ["obrok", "meals"],
   ["trening", "training"],
-  ["raspored", "schedule"],
+  ["sat", "watch"],
+  ["vidzeti", "widgets"],
   ["asistent", "assistant"],
   ["privatnost", "privacy"],
   ["kod", "code"],
@@ -51,8 +52,10 @@ export function SiteHeader({
         <LanguagePicker lang={lang} page={page} label={t.language} />
         {appStoreUrl || signup ? (
           <a className="button small" href={appStoreUrl || `${home}#preuzmi`}>
-            <span className="wide">{t.download}</span>
-            <span className="narrow">{t.downloadShort}</span>
+            <span className="wide">{appStoreUrl ? t.download : t.access}</span>
+            <span className="narrow">
+              {appStoreUrl ? t.downloadShort : t.accessShort}
+            </span>
           </a>
         ) : (
           <span className="status">{t.soon}</span>

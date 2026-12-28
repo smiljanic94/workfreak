@@ -11,6 +11,8 @@ import { SiteFooter } from "../components/SiteFooter";
 import { SiteHeader } from "../components/SiteHeader";
 import { TodayPhone } from "../components/TodayPhone";
 import { TrainingDemo } from "../components/TrainingDemo";
+import { HeroWatch, WatchDemo } from "../components/WatchDemo";
+import { IntakeWidget, WidgetDemo } from "../components/WidgetDemo";
 import { dicts, type Dict } from "../i18n";
 import { langPath, type Lang } from "../i18n/langs";
 
@@ -21,6 +23,14 @@ const facts: { key: keyof Dict["facts"]; icon: IconName }[] = [
   { key: "source", icon: "code" },
   { key: "languages", icon: "globe" },
 ];
+
+// Delovi strane prate jedan dan. Tekst uz svako vreme je u prevodima, istim redom.
+const moments = [
+  ["08:00", "raspored"],
+  ["13:45", "obrok"],
+  ["17:30", "sat"],
+  ["19:00", "asistent"],
+] as const;
 
 const privacy: { key: "stays" | "sent" | "never"; icon: IconName }[] = [
   { key: "stays", icon: "phone" },
@@ -76,7 +86,13 @@ export default async function Home({
                   </>
                 )}
               </div>
-              <TodayPhone lang={lang} t={t.today} />
+              <div className="devices">
+                <TodayPhone lang={lang} t={t.today} />
+                <div className="hero-widget" aria-hidden="true">
+                  <IntakeWidget lang={lang} t={t.widgets.demo} />
+                </div>
+                <HeroWatch t={t.watch.demo} names={t.training.demo} />
+              </div>
             </div>
             <ul className="facts wrap">
               {facts.map((f) => (
@@ -91,9 +107,37 @@ export default async function Home({
             </ul>
           </section>
 
+          <section className="wrap day">
+            <h2>{t.day.title}</h2>
+            <ol>
+              {moments.map(([time, id], i) => (
+                <li key={id}>
+                  <a href={`#${id}`}>
+                    <strong>{time}</strong>
+                    <span>{t.day.moments[i]}</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section id="raspored" className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="when">08:00</p>
+                <h2>{t.schedule.title}</h2>
+              </div>
+              <p className="lead">{t.schedule.lead}</p>
+            </div>
+            <DayTimeline t={t.schedule.demo} />
+          </section>
+
           <section id="obrok" className="wrap split">
             <div className="copy">
-              <h2>{t.meal.title}</h2>
+              <div>
+                <p className="when">13:45</p>
+                <h2>{t.meal.title}</h2>
+              </div>
               <p className="lead">{t.meal.lead}</p>
               <dl className="points">
                 {t.meal.points.map(([name, text]) => (
@@ -109,25 +153,50 @@ export default async function Home({
 
           <section id="trening" className="wrap">
             <div className="section-head">
-              <h2>{t.training.title}</h2>
+              <div>
+                <p className="when">17:30</p>
+                <h2>{t.training.title}</h2>
+              </div>
               <p className="lead">{t.training.lead}</p>
             </div>
             <TrainingDemo lang={lang} t={t.training.demo} />
           </section>
 
-          <section id="raspored" className="wrap">
+          <section id="sat" className="wrap">
             <div className="section-head">
-              <h2>{t.schedule.title}</h2>
-              <p className="lead">{t.schedule.lead}</p>
+              <h2>{t.watch.title}</h2>
+              <p className="lead">{t.watch.lead}</p>
             </div>
-            <DayTimeline t={t.schedule.demo} />
+            <WatchDemo
+              t={t.watch.demo}
+              names={t.training.demo}
+              screens={t.watch.screens}
+            />
+          </section>
+
+          <section id="vidzeti" className="wrap">
+            <div className="section-head">
+              <div>
+                <p className="when">{t.day.all}</p>
+                <h2>{t.widgets.title}</h2>
+              </div>
+              <p className="lead">{t.widgets.lead}</p>
+            </div>
+            <WidgetDemo
+              lang={lang}
+              t={t.widgets}
+              exercise={t.training.demo.squat}
+            />
           </section>
         </div>
 
         <section id="asistent" className="under">
           <div className="wrap split">
             <div className="copy">
-              <h2>{t.assistant.title}</h2>
+              <div>
+                <p className="when">19:00</p>
+                <h2>{t.assistant.title}</h2>
+              </div>
               <p className="lead">{t.assistant.lead}</p>
               <p className="lead">{t.assistant.languages}</p>
               <p className="lead">{t.assistant.undo}</p>
@@ -168,6 +237,7 @@ export default async function Home({
                 </div>
               ))}
             </div>
+            <p className="privacy-how">{t.privacy.how}</p>
           </div>
         </section>
 
