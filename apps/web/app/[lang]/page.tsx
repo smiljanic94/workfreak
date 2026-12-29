@@ -17,6 +17,7 @@ import { SiteHeader } from "../components/SiteHeader";
 import { githubStars } from "../components/stars";
 import { TrainingDemo } from "../components/TrainingDemo";
 import { WatchDemo } from "../components/WatchDemo";
+import { WeekDemo } from "../components/WeekDemo";
 import { WidgetDemo } from "../components/WidgetDemo";
 import { dicts, type Dict } from "../i18n";
 import { langPath, type Lang } from "../i18n/langs";
@@ -263,6 +264,16 @@ export default async function Home({
               <p className="lead">{t.notes.lead}</p>
             </div>
             <NotesDemo t={t.notes.demo} />
+          </div>
+        </section>
+
+        <section id="nedelja" className="under">
+          <div className="wrap split">
+            <div className="copy">
+              <h2>{t.week.title}</h2>
+              <p className="lead">{t.week.lead}</p>
+            </div>
+            <WeekDemo lang={lang} t={t.week.demo} />
           </div>
         </section>
 

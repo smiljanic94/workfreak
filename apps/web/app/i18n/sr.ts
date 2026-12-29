@@ -263,6 +263,28 @@ export const sr = {
       fish: "Ne jede ribu",
     },
   },
+  week: {
+    title: "Malo te pogura, svake nedelje.",
+    lead: "Jednom nedeljno Workfreak ti pokaže gde je zapelo i kako to da popraviš. Izabereš jednu stvar na kojoj ćeš raditi. Ako ne uspe, pomogne ti da se vratiš na pravi put.",
+    demo: {
+      title: "Tvoja nedelja",
+      kept: "Dogovor je ispunjen: 2 od 2",
+      last: "Treninga bar 2, prvi do srede.",
+      finding: "Spavanje je bilo {1} h po noći, a cilj je 7.",
+      days: ["P", "U", "S", "Č", "P", "S", "N"],
+      next: "Za sledeću nedelju",
+      sleep: "Svake noći: bar {1} h sna. Lezi pola sata ranije.",
+      training: "Treninga bar 3, prvi do srede.",
+      when: {
+        sleep: "Videćeš ga na početnoj svake večeri",
+        training: "Videćeš ga na početnoj svakog jutra",
+      },
+      accept: "Prihvatam",
+      other: "Nešto drugo",
+      agreed: "Dogovoreno",
+      undo: "Poništi",
+    },
+  },
   connect: {
     how: "Kako se povezuje AI",
     title: "Poveži svoj AI.",
