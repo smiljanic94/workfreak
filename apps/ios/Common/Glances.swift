@@ -29,7 +29,7 @@ enum WidgetKind {
 
 /// Mesto u aplikaciji koje vidžet otvara dodirom.
 enum AppLink: String {
-    case camera, training, assistant, today
+    case camera, training, assistant, today, week
 
     var url: URL { URL(string: "workfreak://\(rawValue)")! }
 
@@ -43,14 +43,19 @@ enum AppLink: String {
 
 /// Kako je dan prošao u odnosu na dogovor.
 enum HabitMark: String, Codable {
-    /// Po dogovoru: nije se desilo, ili se desilo u okviru granice.
+    /// Dobar dan: nije se desilo, a kod navike koja se održava urađeno je.
     case ok
+    /// Desilo se, u okviru granice. Boja je ista kao preko granice, a dogovor i dalje važi.
+    case used
     /// Preko granice.
     case miss
     /// Navika koja se održava, a tog dana nije urađena. Nije promašaj: gleda se cela nedelja.
     case open
     /// Još se ne zna: dan je u toku, u budućnosti, pre početka ili bez podatka.
     case none
+
+    /// Dan je po dogovoru.
+    var isKept: Bool { self == .ok || self == .used }
 }
 
 /// Boja kruga iza ikone navike.
@@ -147,12 +152,13 @@ struct HabitGlance: Codable, Equatable {
         return (0..<7).map { index in
             guard index <= today else { return .none }
             if row.happened.contains(index) {
-                return row.keep == true || row.happened.filter { $0 <= index }.count <= row.limit ? .ok : .miss
+                if row.keep == true { return .ok }
+                return row.happened.filter { $0 <= index }.count <= row.limit ? .used : .miss
             }
             let date = Calendar.current.date(byAdding: .day, value: index, to: first) ?? first
             if date.timeIntervalSince1970 < row.start { return .none }
-            // Današnji dan bez odgovora još traje.
-            if index == today, row.answer == nil || row.keep == true { return .none }
+            // Navika koja se održava danas još može da se uradi. Kod one koja se smanjuje dobar dan se podrazumeva.
+            if index == today, row.keep == true { return .none }
             return row.keep == true ? .open : .ok
         }
     }

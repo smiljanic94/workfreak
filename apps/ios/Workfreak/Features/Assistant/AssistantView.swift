@@ -95,6 +95,8 @@ struct AssistantView: View {
             case .gallery:
                 typing = true
                 showPicker = true
+            case .week:
+                await openWeek()
             }
         }
         .photosPicker(isPresented: $showPicker, selection: $pickerItem, matching: .images)
@@ -182,7 +184,7 @@ struct AssistantView: View {
                 // Raniji dan: vidi se, ali je samo zapis.
                 VStack(alignment: .leading, spacing: 10) {
                     Text(store.earlierLabel)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.app(.captionStrong))
                         .foregroundStyle(Theme.suggestionMuted)
                         .frame(maxWidth: .infinity)
                         .opacity(0.45)
@@ -222,7 +224,7 @@ struct AssistantView: View {
                 .frame(height: 1)
                 .id("end")
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 14)
         .padding(.bottom, 8)
         .animation(.snappy(duration: 0.25), value: store.items.count)
@@ -253,7 +255,7 @@ struct AssistantView: View {
                 .fill(Theme.darkTile)
                 .frame(height: 1)
             Text(L("Danas"))
-                .font(.system(size: 12, weight: .bold))
+                .font(.app(.captionStrong))
                 .foregroundStyle(Theme.suggestionMuted)
             Rectangle()
                 .fill(Theme.darkTile)
@@ -268,7 +270,7 @@ struct AssistantView: View {
                 }
             } label: {
                 Image(systemName: restoring ? "arrow.uturn.backward" : "arrow.counterclockwise")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.symbol(14, .bold))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(Theme.darkTile))
@@ -288,16 +290,16 @@ struct AssistantView: View {
     private func waitingBubble(_ message: WaitingMessage) -> some View {
         HStack {
             Spacer(minLength: 44)
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: "clock")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.symbol(13, .bold))
                 Text(message.text.isEmpty ? L("Slika") : message.text)
-                    .font(.system(size: 15))
+                    .font(.app(.reading))
             }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
+            .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.peach))
             .opacity(0.6)
         }
         .accessibilityElement(children: .combine)
@@ -310,7 +312,7 @@ struct AssistantView: View {
             WaitingLetter()
                 .padding(.horizontal, 16)
                 .frame(height: 40)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.darkTile))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.darkTile))
             Spacer(minLength: 44)
         }
         .accessibilityElement(children: .ignore)
@@ -322,31 +324,58 @@ struct AssistantView: View {
         HStack {
             Spacer(minLength: 44)
             Text(spoken)
-                .font(.system(size: 15))
+                .font(.app(.reading))
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.peach))
                 .opacity(0.7)
         }
         .accessibilityLabel(L("Izgovoreno, još nije poslato: ") + spoken)
     }
 
     private var intro: some View {
-        HStack(spacing: 8) {
-            chip(L("Kako stojim danas?"))
-            chip(L("Šta da jedem sledeće?"))
+        VStack(alignment: .leading, spacing: Space.row) {
+            HStack(spacing: Space.row) {
+                chip(L("Kako stojim danas?"))
+                chip(L("Šta da jedem sledeće?"))
+            }
+            // Pregled računa telefon, pa ovo pitanje ne čeka asistenta.
+            chip(L("Kako mi ide nedelja?")) { showWeek(asked: L("Kako mi ide nedelja?")) }
         }
     }
 
-    private func chip(_ text: String) -> some View {
+    // MARK: Nedelja
+
+    private var week: WeekReview? {
+        WeekReview.make(start: WeekReview.ready() ?? WeekReview.subject(), health: health, meals: meals, logs: logs)
+    }
+
+    private func showWeek(asked question: String? = nil) {
+        if let week {
+            store.showWeek(week, question: question)
+        } else {
+            store.say(L("Za pregled nedelje još nema dovoljno podataka. Upiši obroke bar tri dana."), question: question)
+        }
+    }
+
+    /// Sa početne ili iz obaveštenja. Ako je aplikacija tek pokrenuta, prvo sačeka brojeve iz Apple Health-a, najviše šest sekundi.
+    private func openWeek() async {
+        for _ in 0..<20 where health.status == .idle || health.status == .loading {
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        guard !Task.isCancelled else { return }
+        showWeek()
+    }
+
+    private func chip(_ text: String, action: (() -> Void)? = nil) -> some View {
         Button {
             speech.stop()
             speech.reset()
-            send(text)
+            if let action { action() } else { send(text) }
         } label: {
             Text(text)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.app(.action))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .background(Capsule().fill(Theme.darkTile))
@@ -370,19 +399,19 @@ struct AssistantView: View {
                                     .resizable()
                                     .scaledToFill()
                             }
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
                             .accessibilityLabel(L("Poslata slika"))
                     }
                     if !item.text.isEmpty {
                         Text(item.text)
-                            .font(.system(size: 15))
+                            .font(.app(.reading))
                             .modifier(selection(item, ink: Theme.ink, tint: Theme.ink))
                     }
                 }
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.peach))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.peach))
                 .modifier(holding(item, text: item.text))
             }
         case .assistant:
@@ -390,11 +419,11 @@ struct AssistantView: View {
                 RevealText(text: item.text, color: Theme.ground, animate: !item.revealed) {
                     store.markRevealed(item.id)
                 }
-                .font(.system(size: 15))
+                .font(.app(.reading))
                 .modifier(selection(item, ink: Theme.ground, tint: Theme.accent))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.darkTile))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.darkTile))
                 // Dok se odgovor ispisuje, držanje ne radi ništa: kopirala bi se polovina.
                 .modifier(holding(item, text: item.revealed ? item.text : ""))
                 Spacer(minLength: 44)
@@ -404,13 +433,13 @@ struct AssistantView: View {
                 trailing: item.undo == nil ? nil : SwipeAction(symbol: "arrow.uturn.backward", label: L("Poništi"), tint: Theme.butter) {
                     store.undo(item, context: context)
                 },
-                cornerRadius: 20
+                cornerRadius: Radius.bubble
             ) {
                 HStack(spacing: 10) {
                     Image(systemName: item.undone ? "arrow.uturn.backward.circle" : item.symbol)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.symbol(20))
                     Text(item.text)
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.app(.value))
                         .strikethrough(item.undone)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 8)
@@ -419,7 +448,7 @@ struct AssistantView: View {
                             swipeLock.tap { store.undo(item, context: context) }
                         } label: {
                             Image(systemName: "arrow.uturn.backward")
-                                .font(.system(size: 15, weight: .bold))
+                                .font(.symbol(15, .bold))
                                 .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
                         }
@@ -431,7 +460,7 @@ struct AssistantView: View {
                 .padding(.leading, 12)
                 .padding(.trailing, 6)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(item.undone ? Theme.navIdle : Theme.sage))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(item.undone ? Theme.navIdle : Theme.sage))
             }
         case .card:
             if let card = item.card {
@@ -443,14 +472,27 @@ struct AssistantView: View {
                     }
                     .modifier(holding(item, text: card.plainText))
             }
+        case .week:
+            if let review = item.week {
+                WeekCard(
+                    review: review,
+                    offered: item.offered,
+                    live: store.items.contains { $0.id == item.id },
+                    onAccept: { withAnimation(.snappy(duration: 0.25)) { store.acceptWeek(item.id) } },
+                    onOther: { withAnimation(.snappy(duration: 0.25)) { store.otherWeekChange(item.id) } },
+                    onUndo: { withAnimation(.snappy(duration: 0.25)) { store.undoWeek(item.id) } },
+                    onDrop: { withAnimation(.snappy(duration: 0.25)) { store.dropDeal(item.id) } }
+                )
+                .modifier(holding(item, text: review.plainText))
+            }
         case .problem:
             Text(item.text)
-                .font(.system(size: 14))
+                .font(.app(.body))
                 .foregroundStyle(Theme.ink)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.butter))
+                .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(Theme.butter))
         }
     }
 
@@ -493,23 +535,23 @@ struct AssistantView: View {
         let status = card.live
         let gone = status == .deleted
         let open = card.editing && !gone
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
         return VStack(spacing: 8) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: cardSymbol(card))
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.symbol(15))
                     .frame(width: 36, height: 36)
                     .background(Circle().fill(gone ? Color.white.opacity(0.12) : Theme.card))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(card.title)
-                        .font(.system(size: 15, weight: .heavy))
+                        .font(.app(.value))
                         .strikethrough(gone)
                         // Beleška je cela rečenica o korisniku, pa sme u više redova.
                         .lineLimit(card.kind == .note ? 3 : 1)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(card.detail)
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .monospacedDigit()
                         .lineLimit(1)
                         .contentTransition(.numericText())
@@ -552,10 +594,10 @@ struct AssistantView: View {
             if card.kind == .meal, card.isToday, item.id == footerCard {
                 HStack(spacing: 6) {
                     Image(systemName: "flame")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.symbol(12, .bold))
                         .accessibilityHidden(true)
                     Text(leftText(card, status))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.app(.label))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                     Spacer(minLength: 0)
@@ -633,7 +675,7 @@ struct AssistantView: View {
     private func cardButton(symbol: String, label: String, fill: Color, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
+                .font(.symbol(16, .bold))
                 .foregroundStyle(ink)
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(fill))
@@ -647,7 +689,7 @@ struct AssistantView: View {
     private func cardRow(_ item: ChatItem, _ row: ChatCard.Row, showsKcal: Bool) -> some View {
         HStack(spacing: 4) {
             Text(row.name)
-                .font(.system(size: 13, weight: .bold))
+                .font(.app(.label))
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
@@ -657,7 +699,7 @@ struct AssistantView: View {
                 store.stepCard(item.id, row: row.id, by: -1, context: context)
             }
             Text(row.amountText)
-                .font(.system(size: 15, weight: .heavy))
+                .font(.app(.value))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -668,7 +710,7 @@ struct AssistantView: View {
             }
             if showsKcal {
                 Text(Fmt.number(Int(row.share(\.kcal).rounded())))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
                     .monospacedDigit()
                     .foregroundStyle(Theme.muted)
                     .frame(width: 44, alignment: .trailing)
@@ -680,7 +722,7 @@ struct AssistantView: View {
         .padding(.trailing, 10)
         .padding(.vertical, 2)
         .frame(minHeight: 48)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+        .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.card))
     }
 
     private func stepButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -690,7 +732,7 @@ struct AssistantView: View {
             }
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
+                .font(.symbol(14, .bold))
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.ground))
                 .contentShape(Circle())
@@ -708,13 +750,13 @@ struct AssistantView: View {
                         .resizable()
                         .scaledToFill()
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous))
             Spacer(minLength: 0)
             Button {
                 attachment = nil
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.symbol(13, .bold))
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
@@ -722,8 +764,8 @@ struct AssistantView: View {
             .accessibilityLabel(L("Ukloni sliku"))
         }
         .padding(.leading, 8)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.darkTile))
-        .padding(.horizontal, 18)
+        .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.darkTile))
+        .padding(.horizontal, Space.page)
         .padding(.bottom, 8)
     }
 
@@ -734,15 +776,15 @@ struct AssistantView: View {
                 UIApplication.shared.open(url)
             }
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: "mic.slash.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.symbol(14))
                 Text(problem)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.app(.action))
                     .multilineTextAlignment(.leading)
                 if speech.needsSettings {
                     Image(systemName: "gearshape.fill")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.symbol(13))
                 }
             }
             .foregroundStyle(Theme.ink)
@@ -753,7 +795,7 @@ struct AssistantView: View {
         .buttonStyle(.plain)
         .allowsHitTesting(speech.needsSettings)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.bottom, 8)
         .accessibilityLabel(speech.needsSettings ? problem + L(". Otvori podešavanja.") : problem)
     }
@@ -763,7 +805,7 @@ struct AssistantView: View {
     /// Dugmad stoje gde i dugmad donje trake: ista ivica, ista visina, narandžasto desno.
     /// Između je talas glasa ili polje za kucanje.
     private var bar: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: Space.row) {
             HStack(spacing: 4) {
                 roundButton(symbol: "xmark", label: L("Zatvori asistenta")) {
                     close()
@@ -803,13 +845,13 @@ struct AssistantView: View {
             if typing {
                 TextField("", text: $draft, axis: .vertical)
                     .lineLimit(1...4)
-                    .font(.system(size: 16))
+                    .font(.app(.reading))
                     .focused($focused)
                     .tint(Theme.accent)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 11)
                     .frame(minHeight: 44)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.darkTile))
+                    .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.darkTile))
                     .padding(.bottom, 4)
                     .accessibilityLabel(L("Poruka"))
             } else {
@@ -826,7 +868,7 @@ struct AssistantView: View {
                 mainAction()
             } label: {
                 Image(systemName: mainSymbol)
-                    .font(.system(size: 21, weight: .semibold))
+                    .font(.symbol(21))
                     .contentTransition(.symbolEffect(.replace))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 52, height: 52)
@@ -842,7 +884,7 @@ struct AssistantView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(mainLabel)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 6)
         .padding(.bottom, focused ? 8 : barInset)
         .animation(.snappy(duration: 0.25), value: focused)
@@ -918,6 +960,7 @@ struct AssistantView: View {
     }
 
     private func deliver(text: String, image: UIImage?) {
+        store.week = week
         // Stanje aplikacije se čita u trenutku slanja, pa i poruka iz reda nosi sveže brojeve.
         let snapshot = AssistantContext.snapshot(health: health, meals: meals, logs: logs, context: context, busy: calendar.busyLine, minimal: MinimalDay.line(MinimalDay.reason(sleep: health.today(.sleep), busyMinutes: calendar.busyMinutes)))
         Task {
@@ -947,7 +990,7 @@ struct AssistantView: View {
 
     private func roundLabel(symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 16, weight: .semibold))
+            .font(.symbol(16))
             .foregroundStyle(Theme.ground)
             .frame(width: 44, height: 44)
             .background(Circle().fill(Theme.darkTile))
@@ -1125,7 +1168,7 @@ private struct MessageHold: ViewModifier {
             .overlay(alignment: .topTrailing) {
                 if copied {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .black))
+                        .font(.symbol(11, .black))
                         .foregroundStyle(Theme.ink)
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(Theme.sage))

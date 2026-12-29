@@ -7,28 +7,70 @@ private struct MetricRow: View {
     let value: String
     let unit: String
     let label: String
+    var size: CGFloat = 20
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: size < 20 ? 5 : 8) {
             Image(systemName: symbol)
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(tint))
             Text(value)
-                .font(.system(size: 20, weight: .heavy))
+                .font(.system(size: size, weight: .heavy))
                 .monospacedDigit()
-                .contentTransition(.numericText())
-            Text(unit)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.suggestionMuted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+            if !unit.isEmpty {
+                Text(unit)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.suggestionMuted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
         }
-        .frame(minHeight: 28)
+        .frame(maxWidth: .infinity, minHeight: 28, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(label): \(value) \(unit)")
+    }
+}
+
+/// Najniži, prosečan i najviši puls treninga, jedan pored drugog.
+private struct PulseRow: View {
+    let workout: WorkoutManager
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "heart.fill")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Theme.ink)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(Theme.peach))
+            // Jednake kolone, da se nijedan broj ne preseče na satu od 40 mm.
+            HStack(spacing: 4) {
+                part(workout.lowHeart, L("min"))
+                part(workout.averageHeart, L("prosek"))
+                part(workout.highHeart, L("maks"))
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Puls: najmanje \(WatchFmt.pulse(workout.lowHeart)), prosek \(WatchFmt.pulse(workout.averageHeart)), najviše \(WatchFmt.pulse(workout.highHeart))"))
+    }
+
+    private func part(_ value: Double?, _ label: String) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(WatchFmt.pulse(value))
+                .font(.system(size: WatchSize.compact ? 17 : 21, weight: .heavy))
+                .monospacedDigit()
+                .contentTransition(.numericText())
+            Text(label)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(Theme.suggestionMuted)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
@@ -107,7 +149,7 @@ struct ControlsView: View {
                 if workout.withoutHealth {
                     NoHealthRow(text: L("Puls se ne meri"))
                 } else {
-                    MetricRow(symbol: "heart.fill", tint: Theme.peach, value: WatchFmt.pulse(workout.heartRate), unit: L("otk/min"), label: L("Puls"))
+                    MetricRow(symbol: "heart.fill", tint: Theme.peach, value: WatchFmt.pulse(workout.heartRate), unit: L("otk/min"), label: L("Puls"), size: WatchSize.compact ? 26 : 32)
                     MetricRow(symbol: "flame.fill", tint: Theme.butter, value: String(Int(workout.energy.rounded())), unit: "kcal", label: L("Aktivne kalorije"))
                 }
             }
@@ -147,6 +189,8 @@ struct FinishView: View {
     var onBack: () -> Void
 
     @State private var asking = false
+    /// Dva broja u redu staju i na 40 mm, na primer „20/20“ i „412“.
+    private let small: CGFloat = WatchSize.compact ? 15 : 18
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -155,26 +199,33 @@ struct FinishView: View {
                     .font(.system(size: 16, weight: .heavy))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                MetricRow(symbol: "checkmark", tint: Theme.sage, value: "\(store.totalDone) / \(store.totalSets)", unit: L("serije"), label: L("Serije"))
                 if workout.finish == .failed {
                     Text(L("Upis u Health nije uspeo. Serije su sačuvane."))
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(Theme.accent)
                         .fixedSize(horizontal: false, vertical: true)
                 } else if workout.canSave {
-                    MetricRow(symbol: "heart.fill", tint: Theme.peach, value: WatchFmt.pulse(workout.averageHeart), unit: L("prosek"), label: L("Puls"))
-                    MetricRow(symbol: "flame.fill", tint: Theme.butter, value: String(Int(workout.energy.rounded())), unit: "kcal", label: L("Aktivne kalorije"))
+                    PulseRow(workout: workout)
                 } else {
                     NoHealthRow(text: L("Bez upisa u Health"))
+                }
+                HStack(spacing: 4) {
+                    MetricRow(symbol: "checkmark", tint: Theme.sage, value: "\(store.totalDone)/\(store.totalSets)", unit: "", label: L("Serije"), size: small)
+                    if workout.canSave {
+                        MetricRow(symbol: "flame.fill", tint: Theme.butter, value: String(Int(workout.energy.rounded())), unit: "", label: L("Aktivne kalorije"), size: small)
+                    }
+                }
+                if store.lifted > 0, workout.finish != .failed {
+                    MetricRow(symbol: "dumbbell.fill", tint: Theme.sky, value: Fmt.number(store.lifted), unit: "kg", label: L("Podignuto"), size: small)
                 }
             }
             .padding(.horizontal, 8)
             Spacer(minLength: 0)
             HStack(spacing: 6) {
                 if workout.finish == .none {
-                    small(backSymbol, backLabel, action: onBack)
+                    round(backSymbol, backLabel, action: onBack)
                     if workout.canSave {
-                        small("trash", L("Ne upisuj u Health")) { asking = true }
+                        round("trash", L("Ne upisuj u Health")) { asking = true }
                     }
                 }
                 Button {
@@ -205,7 +256,7 @@ struct FinishView: View {
         }
     }
 
-    private func small(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+    private func round(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .bold))

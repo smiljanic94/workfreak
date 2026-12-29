@@ -72,6 +72,8 @@ final class WatchStore: NSObject, WCSessionDelegate {
 
     var totalSets: Int { slots.reduce(0) { $0 + exercise($1).setCount } }
     var totalDone: Int { slots.reduce(0) { $0 + done($1) } }
+    /// Podignuto do sada, u kilogramima.
+    var lifted: Double { slots.reduce(0) { $0 + SetEntry.lifted(exercise($1), entries($1)) } }
     var allDone: Bool { totalDone >= totalSets }
 
     /// Vežba koja se sada radi: izabrana dok nije gotova, inače prva nezavršena.

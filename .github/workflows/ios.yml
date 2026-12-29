@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 jobs:
+  design:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 apps/ios/check-design.py
   build:
     runs-on: macos-26
     timeout-minutes: 20

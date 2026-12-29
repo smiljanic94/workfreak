@@ -10,7 +10,7 @@ enum HomeDetail: Hashable {
 
     /// Redosled za prelazak prevlačenjem: gornja kartica, pa kockice. Potrošnja i koraci su deo gornje kartice,
     /// a predloga nema u nizu: na njemu prevlačenje menja predlog.
-    static let order: [HomeDetail] = [.intake, .metric(.weight), .metric(.restingHR), .metric(.sleep), .metric(.morningWalk)]
+    static let order: [HomeDetail] = [.intake, .metric(.weight), .metric(.restingHR), .metric(.sleep), .metric(.walk)]
 
     var tint: Color {
         switch self {
@@ -32,7 +32,7 @@ enum DetailDim {
     static let shade = Color(white: 1 - level)
     static let fade = Animation.easeOut(duration: 0.28)
     /// Podloga stranice kad je zatamnjena.
-    static let ground = Color(hex: 0x918F8C)
+    static let ground = Theme.groundDimmed
 }
 
 /// Ekran Danas: gornja kartica, kockice i predlog. Sve što se dodirne poraste u karticu sa detaljima, iznad stranice.
@@ -70,26 +70,35 @@ struct TodayView: View {
     /// Drži ga ljuska, da dodir na vidžet može da skloni otvoren list.
     @Binding var showHabits: Bool
     @State private var habitFocus: UUID?
-    /// Nedelja čiji je pregled zatvoren.
-    @AppStorage("week.review.closed") private var closedReview = 0.0
+    /// Nedelja čiji je pregled već otvoren.
+    @AppStorage(WeekReview.seenKey) private var seenWeek = 0.0
+    /// Dan za koji je dogovor sklonjen sa početne.
+    @AppStorage("deal.hidden") private var dealHidden = 0.0
+    /// Otvara razgovor sa pregledom nedelje.
+    var openWeek: () -> Void
 
     private var kcalGoal: Double { Double(planKcal) }
     private var proteinGoal: Double { Double(planProtein) }
     private let stepGoal: Double = 7000
-    private let tileMetrics: [Metric] = [.weight, .restingHR, .sleep, .morningWalk]
+    private let tileMetrics: [Metric] = [.weight, .restingHR, .sleep, .walk]
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.cards) {
                     statusBanner
                     hero
                     tiles
                     habitTiles
-                    weekCard
-                    suggestionCard
+                    if let review = readyWeek {
+                        weekNotice(review)
+                    } else if let deal = dealNow {
+                        dealCard(deal)
+                    } else {
+                        suggestionCard
+                    }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, Space.page)
                 .padding(.top, 4)
                 .padding(.bottom, 16)
                 // Brojevi stižu naknadno; menjaju se na mestu, bez skoka.
@@ -130,7 +139,7 @@ struct TodayView: View {
             NavigationStack {
                 ScrollView {
                     HabitsPanel(focus: habitFocus)
-                        .padding(.horizontal, 18)
+                        .padding(.horizontal, Space.page)
                         .padding(.vertical, 12)
                 }
                 .scrollIndicators(.hidden)
@@ -263,7 +272,7 @@ struct TodayView: View {
         case .intake:
             heroBody(expanded: open, inCard: true)
         case .metric(let metric):
-            MetricCard(metric: metric, health: health, current: metric == .weight ? currentWeight : nil, tile: tile, showInfo: $showInfo) { detail = nil }
+            MetricCard(metric: metric, health: health, current: tileValue(metric), day: tileDay(metric), tile: tile, showInfo: $showInfo) { detail = nil }
         case .habit(let id):
             if let habit = HabitStore.shared.find(id) {
                 HabitCard(habit: habit, tile: tile ?? .zero) {
@@ -286,17 +295,17 @@ struct TodayView: View {
     private var detailLayer: some View {
         if let item = shown {
             GeometryReader { geo in
-                let width = geo.size.width - 36
-                let source = frames[item] ?? CGRect(x: 18, y: geo.size.height / 2, width: width, height: 74)
+                let width = geo.size.width - 2 * Space.page
+                let source = frames[item] ?? CGRect(x: Space.page, y: geo.size.height / 2, width: width, height: 74)
                 let top = targetTop(item, source: source, screen: geo.size.height)
-                let target = CGRect(x: 18, y: top, width: width, height: cardHeight)
+                let target = CGRect(x: Space.page, y: top, width: width, height: cardHeight)
                 let rect = open ? target : source
                 let faced = hasFace(item)
                 let tile = isTile(item)
                 // Kartica koja je ista kao izvor (unos, predlog) se ne pretapa, samo se razvija.
                 let same = item == .intake || item == .suggestion
-                let sourceRadius: CGFloat = item == .intake || item == .suggestion ? 28 : 22
-                let radius: CGFloat = open ? 30 : sourceRadius
+                let sourceRadius: CGFloat = item == .intake || item == .suggestion ? Radius.hero : Radius.tile
+                let radius: CGFloat = open ? Radius.open : sourceRadius
 
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -388,7 +397,7 @@ struct TodayView: View {
 
     private func banner(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.app(.note))
             .foregroundStyle(Theme.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -406,8 +415,8 @@ struct TodayView: View {
     /// Dodir bilo gde na kartici je razvija; potrošnja i koraci su njen deo.
     private var hero: some View {
         heroContent
-            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.peach).shadow(color: Theme.peachShadow, radius: 13, y: 10))
-            .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Theme.peach).shadow(color: Theme.peachShadow, radius: 13, y: 10))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
             .onTapGesture { toggle(.intake) }
             .sourceFrame(.intake)
             // Dok je kartica otvorena, ona je ta gornja kartica.
@@ -460,7 +469,7 @@ struct TodayView: View {
             }
 
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.row) {
                     pill(symbol: "drop", value: Fmt.number(meals.eatenToday.totalProtein), goal: Fmt.number(proteinGoal) + " g", label: L("Proteini"), metric: nil)
                     pill(symbol: Metric.steps.symbol, value: Metric.steps.text(health.today(.steps)), goal: Fmt.number(stepGoal), label: L("Koraci"), metric: .steps)
                 }
@@ -503,7 +512,7 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 10) {
             if showInfo {
                 Text(L("Unos je zbir obroka sa stranice Obrok, a cilj je iz plana u Nalogu. Potrošnja i koraci stižu iz Apple Health-a."))
-                    .font(.system(size: 14))
+                    .font(.app(.body))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
             }
@@ -519,7 +528,7 @@ struct TodayView: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.peachSoft))
+                .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.peachSoft))
             }
 
             if !values.isEmpty {
@@ -529,18 +538,18 @@ struct TodayView: View {
     }
 
     private func mealLine(time: String, name: String, kcal: Int) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             Text(time)
-                .font(.system(size: 12, weight: .bold))
+                .font(.app(.captionStrong))
                 .monospacedDigit()
                 .foregroundStyle(Theme.peachInk)
                 .frame(width: 40, alignment: .leading)
             Text(name)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.app(.action))
                 .lineLimit(1)
             Spacer(minLength: 8)
             Text(Fmt.number(kcal))
-                .font(.system(size: 14, weight: .heavy))
+                .font(.app(.action))
                 .monospacedDigit()
         }
         .frame(minHeight: 30)
@@ -603,24 +612,24 @@ struct TodayView: View {
         return Button {
             toggle(.intake)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: Metric.burn.symbol)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.symbol(16))
                 Text(Metric.burn.text(total))
-                    .font(.system(size: 18, weight: .heavy))
+                    .font(.app(.card))
                     .contentTransition(.numericText())
                 Text(L("potrošeno"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
                     .foregroundStyle(Theme.peachInk)
                 Spacer(minLength: 0)
                 Label(Metric.burn.text(movement), systemImage: "shoeprints.fill")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                 Label(Fmt.number(workout), systemImage: "dumbbell")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 44)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.peachSoft))
+            .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.peachSoft))
         }
         .buttonStyle(.plain)
         .sourceFrame(.metric(.burn))
@@ -634,18 +643,18 @@ struct TodayView: View {
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.symbol(15))
                 Text(value)
-                    .font(.system(size: 18, weight: .heavy))
+                    .font(.app(.card))
                     .contentTransition(.numericText())
                 Text("/ " + goal)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
                     .foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, minHeight: 48)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.card))
+            .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.card))
         }
         .buttonStyle(.plain)
         .allowsHitTesting(metric != nil)
@@ -668,27 +677,48 @@ struct TodayView: View {
                 } label: {
                     tileFace(metric)
                         .frame(maxWidth: .infinity, minHeight: 74)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(metric.tint).shadow(color: Theme.shadow, radius: 8, y: 5))
+                        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(metric.tint).shadow(color: Theme.shadow, radius: 8, y: 5))
                 }
                 .buttonStyle(.plain)
                 .sourceFrame(.metric(metric))
                 // Dok je kartica otvorena, ona je ta kockica.
                 .opacity(shown == .metric(metric) ? 0 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). Prikaži detalje."))
+                .accessibilityLabel(L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). \(spokenMeaning(metric)). Prikaži detalje."))
             }
         }
     }
 
+    /// Za VoiceOver: vrsta broja i dan zajedno, jer se kockica čita kao jedna celina.
+    private func spokenMeaning(_ metric: Metric) -> String {
+        let day = tileDay(metric)
+        return [metric.meaning(day), metric.when(day)].filter { !$0.isEmpty }.joined(separator: ", ")
+    }
+
     private func tileFace(_ metric: Metric) -> some View {
-        VStack(spacing: 6) {
+        let value = tileValue(metric)
+        return VStack(spacing: 3) {
             Image(systemName: metric.symbol)
-                .font(.system(size: 18, weight: .semibold))
-            Text(metric.text(tileValue(metric)))
-                .font(.system(size: 15, weight: .heavy))
-                .contentTransition(.numericText())
+                .font(.symbol(17))
+                .frame(height: 20)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(metric.text(value))
+                    .font(.app(.value))
+                    .contentTransition(.numericText())
+                if value != nil {
+                    Text(metric.shortUnit)
+                        .font(.app(.micro))
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            // Broj bez ovoga ne kaže da li je sadašnji, dnevni ili od sinoć.
+            Text(metric.when(tileDay(metric)))
+                .font(.app(.micro))
+                .foregroundStyle(Theme.muted)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.8)
+                .frame(height: 14)
         }
     }
 
@@ -697,14 +727,14 @@ struct TodayView: View {
     /// Do tri pločice. Prazno mesto je dugme za dodavanje; bez ijedne navike to je jedan nizak red.
     private var habitTiles: some View {
         let habits = HabitStore.shared.habits
-        return HStack(spacing: 8) {
+        return HStack(spacing: Space.row) {
             ForEach(habits) { habit in
                 Button {
                     toggle(.habit(habit.id))
                 } label: {
                     HabitFace(habit: habit)
                         .frame(maxWidth: .infinity, minHeight: 98)
-                        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 8, y: 5))
+                        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 8, y: 5))
                 }
                 .buttonStyle(.plain)
                 .sourceFrame(.habit(habit.id))
@@ -718,21 +748,21 @@ struct TodayView: View {
                     habitFocus = nil
                     showHabits = true
                 } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         Image(systemName: "plus")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.symbol(15, .bold))
                         if habits.isEmpty {
                             Text(L("Dodaj naviku"))
-                                .font(.system(size: 14, weight: .bold))
+                                .font(.app(.action))
                         }
                     }
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: habits.isEmpty ? .infinity : 56, minHeight: habits.isEmpty ? 48 : 98)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
                             .strokeBorder(Theme.navIdle.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 22))
+                    .contentShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Dodaj naviku"))
@@ -742,16 +772,48 @@ struct TodayView: View {
 
     // MARK: Nedelja
 
-    @ViewBuilder
-    private var weekCard: some View {
-        if let start = WeekReview.week(), closedReview != start.timeIntervalSince1970,
-           let review = WeekReview.make(start: start, health: health, meals: meals, logs: logs) {
-            WeekReviewCard(review: review) {
+    /// Pregled koji je spreman, a još nije otvoren.
+    private var readyWeek: WeekReview? {
+        guard let start = WeekReview.ready(), seenWeek != start.timeIntervalSince1970 else { return nil }
+        return WeekReview.make(start: start, health: health, meals: meals, logs: logs)
+    }
+
+    /// Na mestu predloga, dok se pregled ne otvori. Dodir vodi u razgovor, gde stoji ceo pregled.
+    private func weekNotice(_ review: WeekReview) -> some View {
+        NoticeCard(
+            label: review.range,
+            name: L("Tvoja nedelja") + (review.headline.map { ": " + $0 } ?? ""),
+            why: review.finding?.title ?? L("Ništa nije kočilo. Ponovi istu nedelju."),
+            symbol: "chevron.up",
+            symbolLabel: L("Otvori pregled nedelje"),
+            hint: L("Otvori pregled nedelje"),
+            marks: {},
+            onSymbol: openWeek,
+            onOpen: openWeek
+        )
+    }
+
+    /// Dogovor koji danas nešto traži. Dugme u uglu ga skloni do sutra i vrati predlog.
+    private var dealNow: DealNow? {
+        guard dealHidden != FoodDay.start(of: .now).timeIntervalSince1970 else { return nil }
+        return DealNow.current(health: health, meals: meals, logs: logs)
+    }
+
+    private func dealCard(_ deal: DealNow) -> some View {
+        NoticeCard(
+            label: L("Dogovor"),
+            name: deal.name,
+            why: deal.why,
+            symbol: "arrow.triangle.2.circlepath",
+            symbolLabel: L("Prikaži predlog"),
+            hint: L("Otvori pregled nedelje"),
+            marks: { DealMarks(marks: deal.marks) },
+            onSymbol: {
                 Haptics.tap()
-                withAnimation(.snappy(duration: 0.3)) { closedReview = start.timeIntervalSince1970 }
-            }
-            .transition(.opacity)
-        }
+                withAnimation(.snappy(duration: 0.3)) { dealHidden = FoodDay.start(of: .now).timeIntervalSince1970 }
+            },
+            onOpen: openWeek
+        )
     }
 
     // MARK: Predlog asistenta
@@ -773,7 +835,7 @@ struct TodayView: View {
         // I svaka promena cilja ili dogovora oko navika: predlog mora da važi za ono što korisnik sada hoće.
         let goal = "\(Plan.targetWeight)/\(Plan.weeks)/\(PlanProgress.began?.timeIntervalSince1970 ?? 0)"
         let trained = !health.workoutsToday.isEmpty || logs.contains { $0.day == today && $0.setsDone > 0 }
-        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(goal)"
+        return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(WeekPacts.shared.pact(for: HabitStore.weekStart(.now))?.change.text ?? "")|\(goal)"
     }
 
     private var snapshot: String {
@@ -861,8 +923,8 @@ struct TodayView: View {
     private var suggestionCard: some View {
         if let item = suggestions.current {
             suggestionContent(item)
-                .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.ink).shadow(color: Theme.ink.opacity(0.3), radius: 15, y: 12))
-                .contentShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                .background(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous).fill(Theme.ink).shadow(color: Theme.ink.opacity(0.3), radius: 15, y: 12))
+                .contentShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                 .onTapGesture {
                     swipeLock.tap { toggle(.suggestion) }
                 }
@@ -882,12 +944,12 @@ struct TodayView: View {
     private func suggestionContent(_ item: Suggestion, expanded: Bool = false, inCard: Bool = false) -> some View {
       VStack(alignment: .leading, spacing: 0) {
         VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: "sparkles")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.symbol(15, .bold))
                     .foregroundStyle(Theme.accent)
                 Text(item.label)
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.app(.label))
                     .foregroundStyle(Theme.suggestionMuted)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -898,7 +960,7 @@ struct TodayView: View {
                         nextSuggestion()
                     } label: {
                         Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.symbol(14, .bold))
                             .symbolEffect(.pulse, options: .repeating, isActive: suggestions.isLoading)
                             .foregroundStyle(Theme.ground)
                             .frame(width: 36, height: 36)
@@ -924,16 +986,16 @@ struct TodayView: View {
                 }
             }
             Text(item.name)
-                .font(.system(size: 18, weight: .heavy))
+                .font(.app(.card))
                 .foregroundStyle(Color.white)
             if !item.meta.isEmpty {
                 Text(item.meta)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
                     .foregroundStyle(Theme.suggestionMuted)
             }
             if !item.why.isEmpty {
                 Text(item.why)
-                    .font(.system(size: 14))
+                    .font(.app(.body))
                     .foregroundStyle(Theme.suggestionBody)
                     .padding(.top, 4)
                     .padding(.trailing, 6)
@@ -1000,10 +1062,22 @@ struct TodayView: View {
     }
 
     private func tileValue(_ metric: Metric) -> Double? {
-        if metric == .weight {
-            return currentWeight
+        switch metric {
+        case .weight: return currentWeight
+        case .restingHR: return health.recent(metric)?.value
+        default: return health.today(metric)
         }
-        return health.today(metric)
+    }
+
+    /// Dan kome pripada broj sa kockice; `nil` kad težina nije ni izmerena ni upisana.
+    private func tileDay(_ metric: Metric) -> Date? {
+        switch metric {
+        case .weight:
+            if let measured = health.weightLatestDate, measured.timeIntervalSince1970 >= weightSetAt { return measured }
+            return weightSetAt > 0 ? Date(timeIntervalSince1970: weightSetAt) : nil
+        case .restingHR: return health.recent(metric)?.date
+        default: return Calendar.current.startOfDay(for: .now)
+        }
     }
 }
 
@@ -1011,8 +1085,9 @@ struct TodayView: View {
 struct MetricCard: View {
     let metric: Metric
     let health: HealthStore
-    /// Vrednost sa kockice kad se ne čita samo iz Health-a (težina).
+    /// Vrednost sa kockice i dan kome pripada.
     var current: Double?
+    var day: Date?
     /// Mesto kockice unutar kartice, u levom uglu. Kad postoji, ikonu i broj crta sama kockica,
     /// a kartica desno dodaje dugmad i ispod nje detalje.
     var tile: CGRect?
@@ -1027,13 +1102,27 @@ struct MetricCard: View {
     var body: some View {
         let week = health.week(metric)
         let values = week.compactMap(\.value)
-        let todayValue = current ?? week.last?.value ?? nil
+        let todayValue = current
         let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
 
         VStack(alignment: .leading, spacing: 0) {
             if let tile {
                 // Red kockice: ikona i broj su levo, dugmad desno, zatvaranje poslednje.
-                Color.clear
+                HStack(spacing: 0) {
+                    Color.clear.frame(width: tile.maxX + 4)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(metric.title)
+                            .font(.app(.strong))
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                        Text(metric.meaning(day))
+                            .font(.app(.label))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                    }
+                    Spacer(minLength: DetailCorner.trailing + 2 * 44 + DetailCorner.gap)
+                }
                     .frame(height: tile.height)
                     .overlay(alignment: .topTrailing) {
                         HStack(spacing: DetailCorner.gap) {
@@ -1053,11 +1142,11 @@ struct MetricCard: View {
 
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         Text(metric.textWithUnit(todayValue))
-                            .font(.system(size: 34, weight: .heavy))
+                            .font(.app(.number))
                             .contentTransition(.numericText())
                         if let average {
                             Label(metric.text(average), systemImage: "chart.bar.fill")
-                                .font(.system(size: 13, weight: .bold))
+                                .font(.app(.label))
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
                                 .background(Capsule().fill(boxFill))
@@ -1066,14 +1155,14 @@ struct MetricCard: View {
                     }
                 } else if showInfo {
                     Text(metric.source)
-                        .font(.system(size: 14))
+                        .font(.app(.body))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .transition(.opacity)
                 }
 
                 if values.isEmpty {
                     Label(L("Nema podataka za sedam dana"), systemImage: "chart.bar.xaxis")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.app(.label))
                         .foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
                 } else {
@@ -1081,6 +1170,11 @@ struct MetricCard: View {
                 }
 
                 DetailStats(items: stats(values: values, average: average), boxFill: boxFill)
+
+                // Mirovanje je iznad, a ovo je sve od ponoći: san, posao i trening.
+                if metric == .restingHR, let pulse = health.pulseToday {
+                    PulseStats(title: L("Puls danas"), pulse: pulse, period: L("ceo dan"), boxFill: boxFill)
+                }
             }
             .padding(.horizontal, 14)
             .padding(.top, tile == nil ? 14 : 2)
@@ -1112,6 +1206,30 @@ struct MetricCard: View {
 struct DetailStat {
     let label: String
     let value: String
+    /// Kad je izmereno ili na šta se odnosi, ispod broja.
+    var note: String?
+}
+
+/// Najniži, prosečan i najviši puls, sa vremenom ispod broja. Isti je za dan i za trening.
+struct PulseStats: View {
+    let title: String
+    let pulse: PulseRange
+    /// Na šta se odnosi prosek: ceo dan ili ceo trening.
+    let period: String
+    let boxFill: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.app(.label))
+                .foregroundStyle(Theme.muted)
+            DetailStats(items: [
+                DetailStat(label: L("Najmanje"), value: Fmt.number(pulse.low), note: Fmt.time(pulse.lowAt)),
+                DetailStat(label: L("Prosek"), value: Fmt.number(pulse.average), note: period),
+                DetailStat(label: L("Najviše"), value: Fmt.number(pulse.high), note: Fmt.time(pulse.highAt)),
+            ], boxFill: boxFill)
+        }
+    }
 }
 
 /// Red polja sa brojevima, isti u svim karticama sa detaljima.
@@ -1121,21 +1239,31 @@ struct DetailStats: View {
     var labelColor = Theme.muted
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             ForEach(items, id: \.label) { item in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.label)
-                        .font(.system(size: 12))
+                        .font(.app(.caption))
                         .foregroundStyle(labelColor)
                     Text(item.value)
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                    // Kad ga ima bar jedno polje, ostala čuvaju isto mesto, da budu iste visine.
+                    if items.contains(where: { $0.note != nil }) {
+                        Text(item.note ?? " ")
+                            .font(.app(.micro))
+                            .foregroundStyle(labelColor)
+                            .monospacedDigit()
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
                 .padding(.horizontal, 10)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(boxFill))
+                .accessibilityElement(children: .combine)
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(boxFill))
             }
         }
     }
@@ -1161,7 +1289,7 @@ struct DetailRoundButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
+                .font(.symbol(14, .bold))
                 .foregroundStyle(active ? Theme.ground : ink)
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(active ? Theme.ink : fill))
@@ -1185,11 +1313,11 @@ struct DetailHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.symbol(16))
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(boxFill))
             Text(title)
-                .font(.system(size: 17, weight: .heavy))
+                .font(.app(.card))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 0)
@@ -1201,7 +1329,7 @@ struct DetailHeader: View {
 
         if showInfo {
             Text(info)
-                .font(.system(size: 14))
+                .font(.app(.body))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .transition(.opacity)
         }
@@ -1217,19 +1345,19 @@ struct IntakeHead: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .lastTextBaseline, spacing: 8) {
+            HStack(alignment: .lastTextBaseline, spacing: Space.row) {
                 Image(systemName: "flame")
-                    .font(.system(size: 26, weight: .semibold))
+                    .font(.symbol(26))
                 Text(Fmt.number(eaten))
-                    .font(.system(size: 52, weight: .heavy))
+                    .font(.app(.hero))
                     .contentTransition(.numericText())
                 Text("/ " + Fmt.number(goal))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.app(.medium))
                     .foregroundStyle(Theme.peachInk)
                 Spacer(minLength: 0)
             }
             Text(line)
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.peachInk)
         }
     }
@@ -1314,7 +1442,7 @@ struct WeekBars: View {
         self.barColor = barColor ?? metric.barTint
         full = { metric.text($0) }
         switch metric {
-        case .steps, .morningWalk: short = Self.compact
+        case .steps: short = Self.compact
         default: short = { metric.text($0) }
         }
     }
@@ -1341,20 +1469,20 @@ struct WeekBars: View {
         let base = startsAtZero ? 0 : max(0, low - max((top - low) * 0.5, 1))
         let span = max(top - base, 0.0001)
 
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: Space.row) {
             ForEach(week) { day in
                 let isToday = day.id == week.last?.id
                 VStack(spacing: 4) {
                     Text(day.value.map { short($0) } ?? " ")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.app(.micro))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: Radius.bar, style: .continuous)
                         .fill(isToday ? Theme.ink : barColor)
                         .frame(height: barHeight(day.value, base: base, span: span))
                     Text(Fmt.dayLetter(day.date))
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.app(.captionStrong))
                         .foregroundStyle(isToday ? Theme.ink : Theme.muted)
                 }
                 .frame(maxWidth: .infinity)

@@ -4,8 +4,11 @@ import SwiftUI
 /// Stranica Trening: izabereš šta radiš danas, vidiš vežbe sa animacijom,
 /// beležiš serije i menjaš vežbu ako je sprava zauzeta. Isto važi i za sedam ranijih dana.
 struct TrainingView: View {
+    let health: HealthStore
     /// Brza radnja sa donje trake: upiši sledeću seriju.
     var quick: QuickRequest?
+    /// Otvorena je kartica „Napredak“. Drži ga ljuska, da se zatamne i naslov i donja traka.
+    @Binding var showProgress: Bool
 
     @Environment(\.modelContext) private var context
     /// Zapisi dana koji se menjaju; ranije kilaže čuva `LiftBook`.
@@ -26,6 +29,9 @@ struct TrainingView: View {
     @State private var picked: Int?
     /// Kilaža i ponavljanja koje je korisnik namestio, a još nije upisao seriju. Ključ je vežba.
     @State private var drafts: [String: Draft] = [:]
+    /// Računa se kad se kartica otvori.
+    @State private var progress: TrainingProgress?
+    @State private var progressSource = CGRect.zero
     @Environment(SwipeLock.self) private var swipeLock
     @Namespace private var space
 
@@ -133,6 +139,14 @@ struct TrainingView: View {
     }
 
     var body: some View {
+        ZStack(alignment: .topLeading) {
+            list
+            ProgressLayer(isPresented: $showProgress, source: progressSource, progress: progress)
+        }
+        .coordinateSpace(name: "training")
+    }
+
+    private var list: some View {
         ScrollViewReader { scroll in
             page
                 .onChange(of: quick) { _, request in
@@ -166,7 +180,7 @@ struct TrainingView: View {
 
     private var page: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.cards) {
                 DayStrip(today: today, picked: $pastDay, filled: Set(logs.lazy.filter { $0.setsDone > 0 }.map(\.day)))
                     .id("vrh")
                 picker
@@ -181,9 +195,24 @@ struct TrainingView: View {
                         row(slot)
                     }
                 }
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+                // Ispod vežbi, da stranica ne skoči kad trening stigne sa sata.
+                let sessions = health.gymSessions.filter { Calendar.current.isDate($0.start, inSameDayAs: day) }
+                // Serije se pamte po danu, ne po treningu. Zato zbir i rekordi stoje samo uz najduži.
+                let main = sessions.max { $0.minutes < $1.minutes }?.id
+                ForEach(sessions) { session in
+                    let isMain = session.id == main
+                    SessionCard(
+                        session: session,
+                        total: isMain ? Lifts.total(logs.filter { $0.day == day }) : (sets: 0, lifted: 0),
+                        last: isMain ? lastTotal : nil,
+                        records: isMain ? records : []
+                    )
+                        .transition(.opacity)
+                }
             }
-            .padding(.horizontal, 18)
+            .animation(.snappy(duration: 0.3), value: health.gymSessions)
+            .padding(.horizontal, Space.page)
             .padding(.top, 4)
             .padding(.bottom, 16)
         }
@@ -274,14 +303,14 @@ struct TrainingView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         Text(type.name)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.app(.button))
                         Image(systemName: "chevron.down")
-                            .font(.system(size: 13, weight: .bold))
+                            .font(.symbol(13, .bold))
                     }
                     .foregroundStyle(Theme.ground)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .frame(height: 48)
                     .background(Capsule().fill(Theme.darkTile))
                 }
@@ -291,26 +320,40 @@ struct TrainingView: View {
 
                 VStack(alignment: .trailing, spacing: 0) {
                     Text("\(totalDone) / \(totalSets)")
-                        .font(.system(size: 20, weight: .heavy))
+                        .font(.app(.heading))
                     Text(L("serija"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.app(.captionStrong))
                         .foregroundStyle(Theme.muted)
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L("Urađeno \(totalDone) od \(totalSets) serija"))
+
+                Button {
+                    Haptics.tap()
+                    openProgress()
+                } label: {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .font(.symbol(16))
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Theme.card))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Napredak"))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("training")) } action: { progressSource = $0 }
             }
             // Sopstveni trening ima svoje vežbe, pa energija nema šta da menja.
             if isToday, !type.isOwn { energy }
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 DemandBars(level: workoutDemand)
                 Text(demandLine)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
             }
             .padding(.leading, 4)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(demandLine)
             Text(lastDoneLine)
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .padding(.leading, 4)
         }
@@ -330,7 +373,7 @@ struct TrainingView: View {
                     }
                 } label: {
                     Image(systemName: level == .low ? "battery.25percent" : (level == .normal ? "battery.50percent" : "battery.100percent"))
-                        .font(.system(size: 21, weight: .semibold))
+                        .font(.symbol(21))
                         .foregroundStyle(level == current ? Theme.ground : Theme.ink)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
@@ -373,6 +416,35 @@ struct TrainingView: View {
         }
     }
 
+    private func openProgress() {
+        let start = TrainingProgress.start(today)
+        let rows = (try? context.fetch(FetchDescriptor<ExerciseLog>(predicate: #Predicate { $0.day >= start && $0.setsDone > 0 }))) ?? []
+        // Ko je trening izabrao kao naviku, ima svoj dogovor; ostali četiri nedeljno, kao u nedeljnom pregledu.
+        let goal = HabitStore.shared.habits.first { $0.kind == .training }?.limit ?? 4
+        progress = .make(logs: rows, weights: health.weightHistory, today: today, goal: min(7, max(1, goal)))
+        showProgress = true
+    }
+
+    /// Vežbe koje su tog dana nadmašile sve ranije. Prva dva puta se ne slave: tada je svaka serija najjača.
+    private var records: [(item: Exercise, best: SetEntry)] {
+        let mine = logs.filter { $0.day == day && $0.setsDone > 0 }
+        return Set(mine.map(\.exercise)).compactMap { key -> (item: Exercise, best: SetEntry)? in
+            let item = TrainingPlan.exercise(key)
+            let earlier = LiftBook.shared.sessions(key, before: day, in: context)
+            guard earlier.count > 1, let best = Lifts.sessions(key, logs: mine).first?.best else { return nil }
+            let top = earlier.map { Lifts.strength($0.best, item) }.max() ?? 0
+            return Lifts.strength(best, item) > top + 0.01 ? (item, best) : nil
+        }
+        .sorted { ($0.item.demand, $1.item.key) > ($1.item.demand, $0.item.key) }
+    }
+
+    /// Prošli trening istog tipa, za poređenje. Dan sa više tipova se ne poredi ni sa čim.
+    private var lastTotal: (sets: Int, lifted: Double)? {
+        let types = Set(logs.filter { $0.day == day && $0.setsDone > 0 }.map(\.type))
+        guard types.count == 1, let type = types.first else { return nil }
+        return LiftBook.shared.lastTotal(of: type, before: day, in: context)
+    }
+
     // MARK: Vežba
 
     @ViewBuilder
@@ -388,7 +460,7 @@ struct TrainingView: View {
             trailing: nextSwap(slot).map { key in
                 SwipeAction(symbol: "arrow.triangle.2.circlepath", label: L("Zameni sledećom zamenom"), tint: Theme.sky) { swap(slot, to: key) }
             },
-            cornerRadius: 18
+            cornerRadius: Radius.row
           ) {
             HStack(spacing: 12) {
                 Button {
@@ -397,12 +469,12 @@ struct TrainingView: View {
                     HStack(spacing: 12) {
                         FigureView(key: item.figure, animated: !isOpen)
                             .frame(width: 60, height: 51)
-                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(finished ? Theme.sage : Theme.ground))
+                            .background(RoundedRectangle(cornerRadius: Radius.thumb, style: .continuous).fill(finished ? Theme.sage : Theme.ground))
                             // Gotova vežba: zelena sličica sa kvačicom.
                             .overlay(alignment: .bottomTrailing) {
                                 if finished {
                                     Image(systemName: "checkmark")
-                                        .font(.system(size: 11, weight: .heavy))
+                                        .font(.symbol(11, .heavy))
                                         .foregroundStyle(Color.white)
                                         .frame(width: 22, height: 22)
                                         .background(Circle().fill(Theme.ink))
@@ -414,14 +486,14 @@ struct TrainingView: View {
                             .animation(.snappy(duration: 0.25), value: finished)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.name)
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.app(.strong))
                                 .foregroundStyle(finished ? Theme.muted : Theme.ink)
                                 .lineLimit(2)
                                 .multilineTextAlignment(.leading)
                             HStack(spacing: 6) {
                                 DemandBars(level: item.demand)
                                 Text(meta(item, load: item.loadLabel(next(slot).kg), done: count))
-                                    .font(.system(size: 13))
+                                    .font(.app(.note))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
                             }
@@ -437,7 +509,7 @@ struct TrainingView: View {
                     swipeLock.tap { toggleSwap(slot) }
                 } label: {
                     Image(systemName: "arrow.triangle.2.circlepath")
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.symbol(15))
                         .foregroundStyle(isOpen && swapping ? Theme.ground : Theme.ink)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(isOpen && swapping ? Theme.ink : Theme.ground))
@@ -494,6 +566,9 @@ struct TrainingView: View {
         return VStack(alignment: .leading, spacing: 12) {
             ZStack(alignment: .topTrailing) {
                 FigureView(key: item.figure, animated: !graph)
+                    // Natpis „Prošli put“ je iznad figure, a predlog kilaže levo od nje.
+                    .padding(.top, last == nil ? 0 : 40)
+                    .padding(.leading, last == nil ? 0 : 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .opacity(graph ? 0 : 1)
                 if graph {
@@ -507,7 +582,7 @@ struct TrainingView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { graph.toggle() }
                     } label: {
                         Image(systemName: "chart.line.uptrend.xyaxis")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.symbol(15))
                             .foregroundStyle(graph ? Theme.card : Theme.ink)
                             .frame(width: 44, height: 44)
                             .background(Circle().fill(graph ? Theme.ink : Theme.card))
@@ -519,12 +594,17 @@ struct TrainingView: View {
                 }
             }
             .frame(height: 170)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.ground))
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.ground))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous))
+            // U praznom uglu, da red serija bude na istom mestu i kad istorije ima i kad je nema. Grafikon ima svoj natpis.
+            .overlay(alignment: .topLeading) {
+                if let last, !graph {
+                    lastTime(item, last: last, current: next(slot).kg, finished: count >= item.setCount)
+                        .transition(.opacity)
+                }
+            }
 
-            lastLine(item, last: last, current: next(slot).kg, finished: count >= item.setCount)
-
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 StepTile(
                     label: L("Kilaža"),
                     value: (item.isBodyweight && value.kg > 0 ? "+" : "") + Fmt.kilos(value.kg),
@@ -542,48 +622,31 @@ struct TrainingView: View {
                 // Ponavljanja su kratak broj; ostatak širine pripada kilaži.
                 .frame(width: 144)
             }
+            // Kad su sve serije gotove, ovi brojevi menjaju samo izabranu.
+            .opacity(count >= item.setCount && chosen == nil ? 0.35 : 1)
+            .disabled(count >= item.setCount && chosen == nil)
 
-            HStack(spacing: item.setCount > 5 ? 4 : 8) {
+            HStack(spacing: item.setCount > 4 ? 4 : Space.row) {
                 ForEach(0..<item.setCount, id: \.self) { index in
                     setButton(slot, item: item, index: index, count: count, entry: index < entries.count ? entries[index] : nil)
                 }
-                Spacer(minLength: 0)
-            }
-
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    DemandBars(level: item.demand)
-                    Text(L("Zahtevnost \(item.demandName). ") + item.demandNote)
-                        .font(.system(size: 13, weight: .semibold))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if !item.isOwn {
-                    Text(L("Angažuje: ") + item.muscles)
-                        .font(.system(size: 13))
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Text(L("Oprema: ") + item.equipment)
-                    .font(.system(size: 13))
-                    .foregroundStyle(Theme.muted)
+                if count >= item.setCount { Spacer(minLength: 0) }
             }
         }
     }
 
-    /// Prošli put i, kad je zaslužen, sledeći korak. Visina je stalna i kad predloga nema.
-    private func lastLine(_ item: Exercise, last: LiftSession?, current: Double, finished: Bool) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: last == nil ? "flag" : "clock.arrow.circlepath")
-                .font(.system(size: 14, weight: .semibold))
+    /// Prošli put i, kad je zaslužen, sledeći korak.
+    private func lastTime(_ item: Exercise, last: LiftSession, current: Double, finished: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(L("Prošli put"))
+                .font(.app(.caption))
                 .foregroundStyle(Theme.muted)
-                .accessibilityLabel(last == nil ? L("polazna kilaža") : L("Prošli put"))
-            Text(last.map { Lifts.line($0, item) } ?? usualLoad(item))
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Theme.peachInk)
+            Text(Lifts.line(last, item))
+                .font(.app(.value))
+                .foregroundStyle(Theme.ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            Spacer(minLength: 0)
             if let raise = Lifts.raise(item, last: last), current < raise, !finished {
                 Button {
                     Haptics.tap()
@@ -594,9 +657,9 @@ struct TrainingView: View {
                 } label: {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 12, weight: .heavy))
+                            .font(.symbol(12, .heavy))
                         Text(Fmt.kilos(raise))
-                            .font(.system(size: 14, weight: .heavy))
+                            .font(.app(.action))
                             .monospacedDigit()
                     }
                     .padding(.horizontal, 12)
@@ -610,39 +673,53 @@ struct TrainingView: View {
                 .accessibilityLabel(L("Predlog: dodaj, \(item.loadLabel(raise))"))
             }
         }
-        .padding(.leading, 4)
-        .frame(height: 44)
+        .padding(.top, 12)
+        .padding(.leading, 16)
+        // Desno stoji dugme za grafikon.
+        .padding(.trailing, 60)
     }
 
-    /// Neurađena serija nosi svoj broj, a urađena ponavljanja i kilažu.
+    /// Sledeća serija je široko dugme koje piše šta radi. Urađena nosi ponavljanja i kilažu, a kasnija svoj broj.
+    /// Urađena se prvo izabere za ispravku i tada pokaže kantu: sledeći dodir je briše.
     private func setButton(_ slot: Int, item: Exercise, index: Int, count: Int, entry: SetEntry?) -> some View {
         let ready = index < count
+        let upNext = index == count
         let chosen = ready && picked == index
         return Button {
             tapSet(slot, index: index, done: count)
         } label: {
             VStack(spacing: 0) {
-                if ready, entry == nil {
+                if upNext {
+                    Text(L("Upiši seriju \(index + 1)"))
+                        .font(.app(.value))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 10)
+                } else if chosen {
+                    Image(systemName: "trash")
+                        .font(.symbol(16, .bold))
+                } else if ready, entry == nil {
                     // Serija bez poznate kilaže: sa sata ili od ranije.
                     Image(systemName: "checkmark")
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.symbol(16, .heavy))
                 } else {
                     Text("\(entry?.reps ?? index + 1)")
-                        .font(.system(size: 17, weight: .heavy))
-                }
-                if let entry, !(item.isBodyweight && entry.kg == 0) {
-                    Text(Fmt.kilos(entry.kg))
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.app(.card))
+                    if let entry, !(item.isBodyweight && entry.kg == 0) {
+                        Text(Fmt.kilos(entry.kg))
+                            .font(.app(.micro))
+                    }
                 }
             }
             .monospacedDigit()
-            .foregroundStyle(chosen ? Theme.ink : (ready ? Theme.ground : Theme.ink))
-            .frame(width: 50, height: 50)
-            .background(Circle().fill(chosen ? Theme.accent : (ready ? Theme.ink : Theme.ground)))
-            .contentShape(Circle())
+            .foregroundStyle(upNext ? Theme.ground : (ready ? Theme.ink : Theme.muted))
+            .frame(maxWidth: upNext ? .infinity : (item.setCount > 4 ? 44 : 50))
+            .frame(height: 50)
+            .background(Capsule().fill(upNext ? Theme.ink : (chosen ? Theme.accent : (ready ? Theme.sage : Theme.ground))))
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(setLabel(item, index: index, ready: ready, entry: entry))
+        .accessibilityLabel(upNext ? L("Upiši seriju \(index + 1)") : setLabel(item, index: index, ready: ready, entry: entry))
         .accessibilityHint(chosen ? L("Dodir briše seriju.") : (ready ? L("Dodir je bira za ispravku.") : ""))
     }
 
@@ -662,9 +739,15 @@ struct TrainingView: View {
         }
 
         return VStack(alignment: .leading, spacing: 8) {
+            // Šta zamena treba da pogodi: isti mišići, druga sprava.
+            Text(L("Angažuje: ") + current.muscles + " · " + current.equipment)
+                .font(.app(.note))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
             if current.key == base.key, let why = base.why {
                 Text(why)
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .padding(.horizontal, 4)
             }
@@ -679,11 +762,11 @@ struct TrainingView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
                                 Text(option.name)
-                                    .font(.system(size: 15, weight: .bold))
+                                    .font(.app(.value))
                                     .lineLimit(1)
                                 if key == base.key {
                                     Text(L("iz plana"))
-                                        .font(.system(size: 11, weight: .bold))
+                                        .font(.app(.micro))
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
                                         .background(Capsule().fill(Theme.sky))
@@ -692,7 +775,7 @@ struct TrainingView: View {
                             HStack(spacing: 6) {
                                 DemandBars(level: option.demand)
                                 Text(option.prescription + " · " + usualLoad(option) + " · " + option.equipment)
-                                    .font(.system(size: 12))
+                                    .font(.app(.caption))
                                     .foregroundStyle(Theme.muted)
                                     .lineLimit(1)
                             }
@@ -701,7 +784,7 @@ struct TrainingView: View {
                     }
                     .padding(.horizontal, 10)
                     .frame(maxWidth: .infinity, minHeight: 56)
-                    .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.ground))
+                    .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.ground))
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L("Zameni sa: \(option.name), \(option.prescription), \(usualLoad(option)), zahtevnost \(option.demandName)"))
@@ -849,6 +932,140 @@ struct TrainingView: View {
     }
 }
 
+/// Odrađen trening sa sata: trajanje, puls sa grafikonom, serije, podignuti kilogrami i kalorije.
+struct SessionCard: View {
+    let session: GymSession
+    /// Serije i kilogrami upisani tog dana, i isto za prošli trening tog tipa.
+    let total: (sets: Int, lifted: Double)
+    let last: (sets: Int, lifted: Double)?
+    /// Vežbe koje su tog dana bile najjače do sada.
+    let records: [(item: Exercise, best: SetEntry)]
+
+    /// Samo ono što se zna. Ispod broja je razlika od prošlog puta.
+    private var work: [DetailStat] {
+        var items: [DetailStat] = []
+        if total.sets > 0 {
+            items.append(DetailStat(label: L("Serije"), value: Fmt.number(total.sets), note: last.map { difference(Double(total.sets - $0.sets)) }))
+        }
+        if total.lifted > 0 {
+            items.append(DetailStat(label: L("Podignuto"), value: Fmt.number(total.lifted) + " kg", note: last.map { difference(total.lifted - $0.lifted, unit: " kg") }))
+        }
+        if let energy = session.energy, energy >= 1 { items.append(DetailStat(label: L("Kalorije"), value: Fmt.number(energy))) }
+        return items
+    }
+
+    private func difference(_ value: Double, unit: String = "") -> String {
+        abs(value) < 0.5 ? L("isto") : TrainingProgress.signed(value) + unit
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "stopwatch")
+                    .font(.symbol(16))
+                    .frame(width: 36, height: 36)
+                    .background(Circle().fill(Theme.sky))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("Trening \(session.minutes) min"))
+                        .font(.app(.card))
+                    Text(Fmt.time(session.start) + "–" + Fmt.time(session.end))
+                        .font(.app(.note))
+                        .foregroundStyle(Theme.muted)
+                        .monospacedDigit()
+                }
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .combine)
+            if let record = records.first {
+                HStack(spacing: 10) {
+                    Image(systemName: "trophy")
+                        .font(.symbol(16))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(record.item.name + " " + record.best.label(record.item))
+                            .font(.app(.value))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        Text(records.count > 1 ? L("Najjača serija do sada · i još \(records.count - 1)") : L("Najjača serija do sada"))
+                            .font(.app(.caption))
+                            .foregroundStyle(Theme.peachInk)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.sage))
+                .accessibilityElement(children: .combine)
+            }
+            if let pulse = session.pulse {
+                PulseStats(title: L("Puls na treningu"), pulse: pulse, period: L("ceo trening"), boxFill: Theme.ground)
+                if session.line.count > 4 { PulseGraph(session: session, pulse: pulse) }
+            }
+            if !work.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    if last != nil, total.sets > 0 {
+                        Text(L("U odnosu na prošli put"))
+                            .font(.app(.label))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    DetailStats(items: work, boxFill: Theme.ground)
+                }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+    }
+}
+
+/// Puls kroz trening, minut po minut. Tačka je najviši.
+struct PulseGraph: View {
+    let session: GymSession
+    let pulse: PulseRange
+
+    var body: some View {
+        VStack(spacing: 4) {
+            GeometryReader { box in
+                let dots = session.line.map { point($0.date, $0.value ?? pulse.low, in: box.size) }
+                if let first = dots.first, let last = dots.last {
+                    Path { path in
+                        path.move(to: CGPoint(x: first.x, y: box.size.height))
+                        dots.forEach { path.addLine(to: $0) }
+                        path.addLine(to: CGPoint(x: last.x, y: box.size.height))
+                    }
+                    .fill(Theme.peach.opacity(0.7))
+                    Path { $0.addLines(dots) }
+                        .stroke(Theme.ink, style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    // Isti minut kao u polju „Najviše“ iznad.
+                    if let top = zip(session.line, dots).min(by: { abs($0.0.date.timeIntervalSince(pulse.highAt)) < abs($1.0.date.timeIntervalSince(pulse.highAt)) })?.1 {
+                        Circle()
+                            .fill(Theme.accent)
+                            .overlay(Circle().stroke(Theme.card, lineWidth: 2.5))
+                            .frame(width: 13, height: 13)
+                            .position(top)
+                    }
+                }
+            }
+            .frame(height: 84)
+            HStack {
+                Text(Fmt.time(session.start))
+                Spacer()
+                Text(Fmt.time(session.end))
+            }
+            .font(.app(.micro))
+            .monospacedDigit()
+            .foregroundStyle(Theme.muted)
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// Vodoravno je vreme, uspravno puls. Mesto za tačku ostaje na vrhu, a najniži puls ne dodiruje dno.
+    private func point(_ date: Date, _ value: Double, in size: CGSize) -> CGPoint {
+        let length = max(60, session.end.timeIntervalSince(session.start))
+        let x = min(1, max(0, date.timeIntervalSince(session.start) / length))
+        let y = min(1, max(0, (value - pulse.low) / max(10, pulse.high - pulse.low)))
+        return CGPoint(x: size.width * x, y: 8 + (size.height - 20) * (1 - y))
+    }
+}
+
 /// Tri stubića kao jačina signala: koliko vežba opterećuje ceo sistem.
 struct DemandBars: View {
     let level: Int
@@ -856,7 +1073,7 @@ struct DemandBars: View {
     var body: some View {
         HStack(alignment: .bottom, spacing: 2) {
             ForEach(1...3, id: \.self) { step in
-                RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                Capsule()
                     .fill(step <= level ? Theme.ink : Theme.navIdle.opacity(0.4))
                     .frame(width: 4, height: CGFloat(4 + step * 3))
             }

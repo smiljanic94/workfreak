@@ -28,14 +28,14 @@ struct KeyScanner: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
                 Text(L("Na računaru otvori workfreak.me/key, nalepi ključ i skeniraj kod koji se pojavi. Skeniraj samo kod sa svog računara."))
-                    .font(.system(size: 14))
+                    .font(.app(.body))
                     .fixedSize(horizontal: false, vertical: true)
                 CodeScanner(isValid: { KeyCode($0) != nil }, onCode: read, failed: $cameraFailed)
-                    .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
                     .accessibilityLabel(L("Kamera traži kod sa računara"))
                 if cameraFailed {
                     Text(L("Kamera nije dostupna. Dozvoli je u podešavanjima telefona, pod Workfreak."))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 #if targetEnvironment(simulator)
@@ -47,7 +47,7 @@ struct KeyScanner: View {
                 #endif
                 Spacer(minLength: 0)
             }
-            .padding(18)
+            .padding(Space.page)
             .background(Theme.ground.ignoresSafeArea())
             .navigationTitle(L("Skeniraj sa računara"))
             .navigationBarTitleDisplayMode(.inline)

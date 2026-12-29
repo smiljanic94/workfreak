@@ -15,18 +15,18 @@ struct WeightQuickSheet: View {
         VStack(spacing: 18) {
             HStack {
                 Image(systemName: "scalemass")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.symbol(16))
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(Color.white.opacity(0.6)))
                     .accessibilityHidden(true)
                 Text(L("Težina"))
-                    .font(.system(size: 17, weight: .heavy))
+                    .font(.app(.card))
                 Spacer()
                 Button {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.symbol(15, .bold))
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Color.white.opacity(0.6)))
                 }
@@ -34,18 +34,18 @@ struct WeightQuickSheet: View {
                 .accessibilityLabel(L("Zatvori"))
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                 Text(Fmt.number(value, digits: 1))
-                    .font(.system(size: 60, weight: .heavy))
+                    .font(.app(.hero))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                 Text("kg")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.app(.medium))
                     .foregroundStyle(Theme.muted)
             }
             .accessibilityElement(children: .combine)
 
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 step(-1, "minus", L("Kilogram manje"))
                 step(-0.1, "minus", L("Sto grama manje"), small: true)
                 step(0.1, "plus", L("Sto grama više"), small: true)
@@ -56,7 +56,7 @@ struct WeightQuickSheet: View {
                 save()
             } label: {
                 Label(L("Upiši"), systemImage: "checkmark")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.app(.button))
                     .foregroundStyle(Theme.ground)
                     .frame(maxWidth: .infinity, minHeight: 52)
                     .background(Capsule().fill(Theme.ink))
@@ -83,12 +83,12 @@ struct WeightQuickSheet: View {
         } label: {
             VStack(spacing: 2) {
                 Image(systemName: symbol)
-                    .font(.system(size: small ? 13 : 17, weight: .bold))
+                    .font(.symbol(small ? 13 : 17, .bold))
                 Text(small ? "0,1" : "1")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.app(.captionStrong))
             }
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.white.opacity(small ? 0.45 : 0.7)))
+            .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Color.white.opacity(small ? 0.45 : 0.7)))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)

@@ -9,7 +9,7 @@ extension Metric {
         case .weight: return L("Težina")
         case .restingHR: return L("Puls u mirovanju")
         case .sleep: return L("San")
-        case .morningWalk: return L("Šetnja pre posla")
+        case .walk: return L("Šetnja")
         }
     }
 
@@ -20,7 +20,7 @@ extension Metric {
         case .weight: return "scalemass"
         case .restingHR: return "heart"
         case .sleep: return "moon"
-        case .morningWalk: return "figure.walk"
+        case .walk: return "figure.walk"
         }
     }
 
@@ -30,7 +30,7 @@ extension Metric {
         case .weight: return Theme.sky
         case .restingHR: return Theme.card
         case .sleep: return Theme.sage
-        case .morningWalk: return Theme.butter
+        case .walk: return Theme.butter
         }
     }
 
@@ -41,13 +41,17 @@ extension Metric {
 
     var unit: String {
         switch self {
-        case .steps, .morningWalk: return ""
+        case .steps: return ""
+        case .walk: return "min"
         case .burn: return "kcal"
         case .weight: return "kg"
         case .restingHR: return L("otk/min")
         case .sleep: return "h"
         }
     }
+
+    /// Jedinica na kockici, gde nema mesta za „otk/min“.
+    var shortUnit: String { self == .restingHR ? L("otk") : unit }
 
     /// Broj decimala u prikazu.
     var digits: Int {
@@ -72,10 +76,35 @@ extension Metric {
         case .steps: return L("Stižu sami iz Apple Health-a, sa telefona i sata.")
         case .burn: return L("Aktivne kalorije iz Apple Health-a. Ne podižu cilj unosa.")
         case .weight: return L("Važi najnovije: merenje sa vage preko Apple Health-a ili tvoj unos u Nalogu.")
-        case .restingHR: return L("Meri ga Apple Watch. Skok od 5 i više znači: lakši dan.")
-        case .sleep: return L("San od sinoć, izmeren satom.")
-        case .morningWalk: return L("Koraci pre 10:00, prepoznati sami.")
+        case .restingHR: return L("Prosek za dan, izmeren satom dok miruješ. To nije trenutni puls. Skok od 5 i više znači: lakši dan. HRV i kondicija su poslednja merenja.")
+        case .sleep: return L("Ukupan san od prošle noći, bez budnih delova. Meri ga sat.")
+        case .walk: return L("Minuti hoda za ceo dan. Računa se svaka šetnja od bar 20 minuta, prepoznata po koracima.")
         }
+    }
+
+    /// Na šta se broj sa kockice odnosi, jednom rečju: „danas“, „juče“, „sinoć“. `day` je dan merenja, ako se zna.
+    func when(_ day: Date?) -> String {
+        switch self {
+        case .sleep: return L("sinoć")
+        case .weight, .restingHR: return day.map(Self.dayWord) ?? ""
+        default: return L("danas")
+        }
+    }
+
+    /// Vrsta broja, u otvorenoj kartici: prosek, zbir ili jedno merenje. Dan se ne ponavlja, već stoji ispod broja.
+    func meaning(_ day: Date?) -> String {
+        switch self {
+        case .weight: return day == nil ? L("Iz tvog profila") : L("Poslednje merenje")
+        case .restingHR: return day == nil ? L("Još nije izmeren") : L("Prosek dana")
+        default: return L("Ukupno")
+        }
+    }
+
+    private static func dayWord(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return L("danas") }
+        if calendar.isDateInYesterday(day) { return L("juče") }
+        return day.formatted(.dateTime.day().month(.defaultDigits).locale(Fmt.locale))
     }
 
     func text(_ value: Double?) -> String {

@@ -226,11 +226,13 @@ struct PulseLabel: View {
     var body: some View {
         HStack(spacing: 4) {
             Image(systemName: "heart.fill")
-                .font(.system(size: size - 3, weight: .bold))
+                .font(.system(size: (size * 0.72).rounded(), weight: .bold))
                 .foregroundStyle(Theme.accent)
             Text(WatchFmt.pulse(workout.heartRate))
                 .font(.system(size: size, weight: .heavy))
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
                 .contentTransition(.numericText())
         }
         .accessibilityElement(children: .ignore)

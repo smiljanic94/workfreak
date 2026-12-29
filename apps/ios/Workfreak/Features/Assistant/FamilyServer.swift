@@ -218,7 +218,7 @@ struct AssistantConnectionPanel: View {
     }
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: Space.cards) {
             status
             AssistantConsentCard(company: company, given: consent)
             if case .family = link {
@@ -243,14 +243,14 @@ struct AssistantConnectionPanel: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
                     Image(systemName: link.symbol)
-                        .font(.system(size: 20, weight: .bold))
+                        .font(.symbol(20, .bold))
                         .frame(width: 52, height: 52)
                         .background(Circle().fill(link.tint(idle: Theme.ground)))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(link.title)
-                            .font(.system(size: 18, weight: .heavy))
+                            .font(.app(.card))
                         Text(link.detail)
-                            .font(.system(size: 13))
+                            .font(.app(.note))
                             .foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 0)
@@ -258,7 +258,7 @@ struct AssistantConnectionPanel: View {
                         showInfo.toggle()
                     } label: {
                         Image(systemName: "info")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.symbol(14, .bold))
                             .foregroundStyle(showInfo ? Theme.ground : Theme.ink)
                             .frame(width: 36, height: 36)
                             .background(Circle().fill(showInfo ? Theme.ink : Theme.ground))
@@ -272,7 +272,7 @@ struct AssistantConnectionPanel: View {
 
                 if showInfo {
                     Text(L("Asistentu idu poruke, beleške, navike, slika tanjira bez lokacije i brojevi dana. Ne idu ime, mejl ni nazivi sastanaka. Ključ i token stoje u Keychainu ovog telefona. Model: \(company.provider.model)."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
@@ -313,10 +313,10 @@ struct AssistantConnectionPanel: View {
     private func removeButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(role: .destructive, action: action) {
             Text(title)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Color.red)
+                .font(.app(.value))
+                .foregroundStyle(Theme.bad)
                 .frame(maxWidth: .infinity, minHeight: 46)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
         }
         .buttonStyle(.plain)
     }
@@ -340,14 +340,14 @@ struct AssistantConnectionPanel: View {
                                 .keyboardType(.URL)
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
-                                .font(.system(size: 15))
+                                .font(.app(.reading))
                         }
                     }
                     field {
                         TextField("ABCD-EFGH", text: $code)
                             .textInputAutocapitalization(.characters)
                             .autocorrectionDisabled()
-                            .font(.system(size: 22, weight: .heavy, design: .monospaced))
+                            .font(.app(.title).monospaced())
                             .multilineTextAlignment(.center)
                             .accessibilityLabel(L("Pozivni kod"))
                             .onChange(of: code) { _, typed in
@@ -369,7 +369,7 @@ struct AssistantConnectionPanel: View {
                         SecureField(hasKey ? L("Nalepi novi ključ") : L("Nalepi API ključ"), text: $newKey)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                            .font(.system(size: 15))
+                            .font(.app(.reading))
                     }
                     action(L("Sačuvaj"), enabled: !cleanKey.isEmpty && consent) { save(cleanKey, for: picked) }
                     Button {
@@ -377,7 +377,7 @@ struct AssistantConnectionPanel: View {
                         scanning = true
                     } label: {
                         Label(L("Skeniraj sa računara"), systemImage: "qrcode.viewfinder")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.app(.value))
                             .frame(maxWidth: .infinity, minHeight: 50)
                             .background(Capsule().fill(Theme.ground))
                             .contentShape(Capsule())
@@ -389,15 +389,15 @@ struct AssistantConnectionPanel: View {
 
                 if !consent {
                     Text(L("Za povezivanje prvo uključi pristanak."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
                 if let problem {
                     Label(problem, systemImage: "exclamationmark.circle.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.red)
+                        .font(.app(.label))
+                        .foregroundStyle(Theme.bad)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -417,9 +417,9 @@ struct AssistantConnectionPanel: View {
                 if let symbol { Image(systemName: symbol) }
                 Text(title)
             }
-            .font(.system(size: 14, weight: .bold))
+            .font(.app(.action))
             .foregroundStyle(isOn ? Theme.ground : Theme.ink)
-            .frame(maxWidth: .infinity, minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: 44)
             .background(Capsule().fill(isOn ? Theme.ink : Color.clear))
             .contentShape(Capsule())
         }
@@ -431,7 +431,7 @@ struct AssistantConnectionPanel: View {
         content()
             .padding(.horizontal, 14)
             .frame(minHeight: 52)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
+            .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
     }
 
     private func action(_ title: String, enabled: Bool, perform: @escaping () -> Void) -> some View {
@@ -444,7 +444,7 @@ struct AssistantConnectionPanel: View {
                         .tint(Theme.ground)
                 }
             }
-            .font(.system(size: 16, weight: .heavy))
+            .font(.app(.button))
             .foregroundStyle(Theme.ground)
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(Capsule().fill(Theme.ink))

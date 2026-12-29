@@ -27,6 +27,8 @@ Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfi
 
 Swift files placed in these folders show up in Xcode without editing the project.
 
+Colors, components and rules for new screens: [docs/design-system.md](../../docs/design-system.md). `python3 check-design.py` checks the code against them.
+
 ## Consent and data
 
 The assistant sends nothing until the person turns on the consent switch on its connection screen. `AssistantClient` checks this before every request. Turning it off also cancels requests in progress. If what the app sends changes, raise `version` in `AssistantConsent.swift` so the app asks again.
@@ -45,7 +47,7 @@ People can build their own workouts and exercises. `TrainingBook` holds them, an
 
 ## Past days
 
-Meals, sets and habit answers can be added, changed and removed by hand for today and the seven days before it. `Shared/DayStrip.swift` holds the limit. A page returns to today when you leave it, so a new entry doesn't land on the wrong day. Without the assistant, the Meals page offers only manual entry, because photo estimates need Claude.
+Meals and sets can be added, changed and removed by hand for today and the seven days before it. `Shared/DayStrip.swift` holds the limit. Habit answers can be changed for all four weeks that the open habit card shows. A page returns to today when you leave it, so a new entry doesn't land on the wrong day. Without the assistant, the Meals page offers only manual entry, because photo estimates need Claude.
 
 ## Agents
 

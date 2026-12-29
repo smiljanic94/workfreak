@@ -16,6 +16,9 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
     private(set) var energy: Double = 0
     /// Prosečan puls od početka treninga.
     private(set) var averageHeart: Double?
+    /// Najniži i najviši puls od početka treninga.
+    private(set) var lowHeart: Double?
+    private(set) var highHeart: Double?
     /// Upis završenog treninga u Apple Health.
     enum Finish { case none, saving, failed }
     private(set) var finish: Finish = .none
@@ -53,6 +56,8 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         paused = false
         heartRate = nil
         averageHeart = nil
+        lowHeart = nil
+        highHeart = nil
         energy = 0
         accumulated = 0
         resumedAt = .now
@@ -210,12 +215,16 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         let energyType = HKQuantityType(.activeEnergyBurned)
         var heart: Double?
         var average: Double?
+        var low: Double?
+        var high: Double?
         var burned: Double?
         if collectedTypes.contains(heartType) {
             let unit = HKUnit.count().unitDivided(by: .minute())
             let statistics = workoutBuilder.statistics(for: heartType)
             heart = statistics?.mostRecentQuantity()?.doubleValue(for: unit)
             average = statistics?.averageQuantity()?.doubleValue(for: unit)
+            low = statistics?.minimumQuantity()?.doubleValue(for: unit)
+            high = statistics?.maximumQuantity()?.doubleValue(for: unit)
         }
         if collectedTypes.contains(energyType) {
             burned = workoutBuilder.statistics(for: energyType)?.sumQuantity()?.doubleValue(for: .kilocalorie())
@@ -223,6 +232,8 @@ final class WorkoutManager: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBui
         Task { @MainActor in
             if let heart { self.heartRate = heart }
             if let average { self.averageHeart = average }
+            if let low { self.lowHeart = low }
+            if let high { self.highHeart = high }
             if let burned { self.energy = burned }
         }
     }

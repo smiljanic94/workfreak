@@ -43,6 +43,13 @@ struct SetEntry: Equatable {
         }
     }
 
+    /// Podignuto ukupno u kilogramima: kilaža puta ponavljanja, a bučice se broje dvaput.
+    /// Metri i sekunde nisu ponavljanja, pa se sanke i plenk ne računaju. Sopstvena težina takođe ne.
+    static func lifted(_ item: Exercise, _ list: [SetEntry?]) -> Double {
+        guard item.repUnit.isEmpty else { return 0 }
+        return list.compactMap { $0 }.reduce(0) { $0 + $1.kg * Double($1.reps) } * (item.isPair ? 2 : 1)
+    }
+
     /// „102,5 kg × 5“, „2 × 16 kg × 8“, a svojom težinom samo „12 pon.“ ili „40 s“.
     func label(_ item: Exercise) -> String {
         let unit = item.repUnit

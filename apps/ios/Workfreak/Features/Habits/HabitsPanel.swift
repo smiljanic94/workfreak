@@ -19,10 +19,10 @@ struct HabitsPanel: View {
     private var store: HabitStore { .shared }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.cards) {
+            HStack(spacing: Space.row) {
                 Text("\(store.habits.count) / \(HabitStore.limit)")
-                    .font(.system(size: 14, weight: .heavy))
+                    .font(.app(.action))
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .padding(.horizontal, 12)
@@ -64,24 +64,24 @@ struct HabitsPanel: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 Image(systemName: habit.symbol)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.symbol(17))
                     .frame(width: 44, height: 44)
                     .background(Circle().fill(habit.tint))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(habit.name)
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                         .lineLimit(1)
                     HStack(spacing: 4) {
                         Image(systemName: habit.side.symbol)
-                            .font(.system(size: 10, weight: .black))
+                            .font(.symbol(10, .black))
                             .accessibilityHidden(true)
                         Text(habit.rule)
-                            .font(.system(size: 13))
+                            .font(.app(.note))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         if habit.isAuto {
                             Image(systemName: "heart.fill")
-                                .font(.system(size: 10))
+                                .font(.symbol(10, .regular))
                                 .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
                         }
                     }
@@ -93,7 +93,7 @@ struct HabitsPanel: View {
                         replace(habit)
                     } label: {
                         Label(L("Zameni"), systemImage: "arrow.left.arrow.right")
-                            .font(.system(size: 14, weight: .heavy))
+                            .font(.app(.action))
                             .padding(.horizontal, 14)
                             .frame(height: 44)
                             .background(Capsule().fill(Theme.accent))
@@ -122,13 +122,14 @@ struct HabitsPanel: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 12, y: 7))
+        // Seče se samo sadržaj dok se polja otvaraju; senka kartice ostaje cela.
+        .clipped()
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
         .overlay {
             if wanted != nil {
-                RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2)
+                RoundedRectangle(cornerRadius: Radius.card, style: .continuous).strokeBorder(Theme.accent, lineWidth: 2)
             }
         }
-        .clipped()
     }
 
     @ViewBuilder
@@ -157,7 +158,7 @@ struct HabitsPanel: View {
         // Podsetnik: samo dani koje korisnik označi. Bez označenog dana ne stiže ništa.
         HStack(spacing: 0) {
             Image(systemName: habit.riskDays.isEmpty ? "bell.slash" : "bell.fill")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.symbol(15))
                 .foregroundStyle(habit.riskDays.isEmpty ? Theme.muted : Theme.ink)
                 .contentTransition(.symbolEffect(.replace))
                 .frame(width: 30)
@@ -174,7 +175,7 @@ struct HabitsPanel: View {
                     }
                 } label: {
                     Text(Fmt.dayLetter(HabitStore.week.date(byAdding: .day, value: day - 1, to: HabitStore.weekStart(.now)) ?? .now))
-                        .font(.system(size: 14, weight: .heavy))
+                        .font(.app(.action))
                         .foregroundStyle(on ? Theme.card : Theme.ink)
                         .frame(width: 36, height: 36)
                         .background(Circle().fill(on ? Theme.ink : Theme.ground))
@@ -219,9 +220,9 @@ struct HabitsPanel: View {
                     }
                 }
                 if naming {
-                    HStack(spacing: 8) {
+                    HStack(spacing: Space.row) {
                         TextField(side == .keep ? L("Na primer: čitanje") : L("Na primer: kafa posle 16h"), text: $ownName)
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.app(.medium))
                             .focused($nameFocused)
                             .submitLabel(.done)
                             .onSubmit(addOwn)
@@ -230,7 +231,7 @@ struct HabitsPanel: View {
                             .background(Capsule().fill(Theme.ground))
                         Button(action: addOwn) {
                             Image(systemName: "plus")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.symbol(16, .bold))
                                 .frame(width: 48, height: 48)
                                 .background(Circle().fill(Theme.accent))
                         }
@@ -258,11 +259,11 @@ struct HabitsPanel: View {
                         naming = false
                     }
                 } label: {
-                    HStack(spacing: 7) {
+                    HStack(spacing: 6) {
                         Image(systemName: item.symbol)
-                            .font(.system(size: 14, weight: .black))
+                            .font(.symbol(14, .black))
                         Text(item.name)
-                            .font(.system(size: 15, weight: .heavy))
+                            .font(.app(.value))
                     }
                     .foregroundStyle(on ? Theme.card : Theme.ink)
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -285,31 +286,31 @@ struct HabitsPanel: View {
         } label: {
             VStack(spacing: 6) {
                 Image(systemName: kind == .custom ? "plus" : kind.symbol)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.symbol(19))
                     .frame(height: 24)
                 Text(kind.name)
-                    .font(.system(size: 11.5, weight: .bold))
+                    .font(.app(.captionStrong))
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity, minHeight: 76)
-            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(taken ? Habit(kind: kind, limit: 0).tint : Theme.ground))
+            .background(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous).fill(taken ? Habit(kind: kind, limit: 0).tint : Theme.ground))
             .overlay {
-                RoundedRectangle(cornerRadius: 20, style: .continuous)
+                RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous)
                     .strokeBorder(taken ? Theme.ink : (asked ? Theme.accent : .clear), lineWidth: 2)
             }
             // Srce: ovu naviku Health broji sam.
             .overlay(alignment: .topTrailing) {
                 if kind.isAuto {
                     Image(systemName: "heart.fill")
-                        .font(.system(size: 9))
+                        .font(.symbol(9, .regular))
                         .foregroundStyle(Theme.muted)
                         .padding(9)
                         .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
                 }
             }
-            .contentShape(RoundedRectangle(cornerRadius: 20))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.bubble, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(taken ? .isSelected : [])

@@ -3,8 +3,8 @@ import SwiftUI
 extension HabitMark {
     var color: Color {
         switch self {
-        case .ok: return Theme.ink
-        case .miss: return Theme.accent
+        case .ok: return Theme.good
+        case .used, .miss: return Theme.bad
         case .open: return .clear
         case .none: return Theme.navIdle.opacity(0.35)
         }
@@ -13,6 +13,7 @@ extension HabitMark {
     var spoken: String {
         switch self {
         case .ok: return L("po dogovoru")
+        case .used: return L("desilo se, po dogovoru")
         case .miss: return L("preko granice")
         case .open: return L("nije urađeno")
         case .none: return "–"
@@ -55,17 +56,17 @@ struct HabitFace: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: habit.symbol)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.symbol(13))
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(habit.tint))
                     // Ispunjena nedelja: ista kvačica kao na gotovoj vežbi.
                     .overlay(alignment: .bottomTrailing) {
                         if habit.isKeep, !unknown, used >= habit.limit {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 7, weight: .black))
+                                .font(.symbol(7, .black))
                                 .foregroundStyle(Color.white)
                                 .frame(width: 14, height: 14)
-                                .background(Circle().fill(Theme.ink))
+                                .background(Circle().fill(Theme.good))
                                 .overlay(Circle().stroke(Theme.card, lineWidth: 1.5))
                                 .offset(x: 4, y: 3)
                                 .transition(.scale.combined(with: .opacity))
@@ -73,12 +74,13 @@ struct HabitFace: View {
                     }
                 HStack(alignment: .firstTextBaseline, spacing: 3) {
                     Text(unknown ? "–" : (counted ? "\(used) / \(habit.limit)" : "\(store.streak(habit))"))
-                        .font(.system(size: 19, weight: .heavy))
+                        .font(.app(.heading))
                         .monospacedDigit()
+                        .foregroundStyle(!habit.isKeep && counted && used > habit.limit ? Theme.bad : Theme.ink)
                         .contentTransition(.numericText())
                     if !counted, !unknown {
                         Text(L("d."))
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.app(.captionStrong))
                     }
                 }
                 .lineLimit(1)
@@ -86,9 +88,9 @@ struct HabitFace: View {
             }
             HStack(spacing: 3) {
                 Image(systemName: habit.side.symbol)
-                    .font(.system(size: 9, weight: .black))
+                    .font(.symbol(9, .black))
                 Text(habit.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.app(.captionStrong))
                     .lineLimit(1)
             }
             .foregroundStyle(Theme.muted)
@@ -97,7 +99,7 @@ struct HabitFace: View {
                 if habit.isKeep {
                     ForEach(0..<habit.limit, id: \.self) { index in
                         Capsule()
-                            .fill(index < used ? Theme.ink : Theme.navIdle.opacity(0.35))
+                            .fill(index < used ? Theme.good : Theme.navIdle.opacity(0.35))
                             .frame(height: 8)
                     }
                 } else {
@@ -143,10 +145,10 @@ struct HabitCard: View {
     /// Dan na koji se odgovor odnosi.
     private var day: Date { canPick(picked) ? picked ?? today : today }
 
-    /// Rukom se odgovara do sedam dana unazad, od dana kad je navika dodata. Ono što broji Health se ne menja.
+    /// Rukom se menja svaki dan koji mreža pokazuje. Ono što broji Health se ne menja.
     private func canPick(_ day: Date?) -> Bool {
         guard let day, !habit.isAuto else { return false }
-        return day == today || (day >= Calendar.current.startOfDay(for: habit.start) && PastDays.days(to: today).contains(day))
+        return day <= today && day >= store.fourWeeks()[0]
     }
 
     var body: some View {
@@ -168,7 +170,7 @@ struct HabitCard: View {
                     // Naslovi imaju svoje oznake: sa istim datumom kao tačke mreža bi preskočila prvi red.
                     ForEach(Array(["h0", "h1", "h2", "h3", "h4", "h5", "h6"].enumerated()), id: \.element) { index, _ in
                         Text(Fmt.dayLetter(days[index]))
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.app(.micro))
                             .foregroundStyle(Theme.muted)
                             .accessibilityHidden(true)
                     }
@@ -198,25 +200,34 @@ struct HabitCard: View {
 
                 DetailStats(items: habit.isKeep ? store.weekStats(habit) : stats(days), boxFill: Theme.ground)
 
-                HStack(spacing: 8) {
-                    Text(note)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    if habit.isAuto {
+                if habit.isAuto {
+                    HStack(spacing: Space.row) {
+                        noteText
+                        Spacer(minLength: 0)
                         Image(systemName: "heart.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.symbol(15))
                             .foregroundStyle(Theme.muted)
                             .frame(width: 44, height: 44)
                             .accessibilityLabel(L("Prati se samo, iz Apple Health-a"))
-                    } else if habit.isKeep {
-                        done
-                    } else {
-                        answers
                     }
+                    .frame(minHeight: 48)
+                } else {
+                    HStack(spacing: 0) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(question)
+                                .font(.app(.card))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .contentTransition(.opacity)
+                            noteText
+                        }
+                        Spacer(minLength: 8)
+                        // Isti izbor dana kao dodir na mrežu, samo vidljiv.
+                        step(-1, symbol: "chevron.left", label: L("Prethodni dan"))
+                        step(1, symbol: "chevron.right", label: L("Sledeći dan"))
+                    }
+                    if habit.isKeep { done } else { answers }
                 }
-                .frame(minHeight: 48)
             }
             .padding(.horizontal, 14)
             .padding(.top, 6)
@@ -239,82 +250,91 @@ struct HabitCard: View {
             }
             .overlay {
                 if chosen {
-                    Circle().strokeBorder(Theme.accent, lineWidth: 2).frame(width: 24, height: 24)
+                    Circle().strokeBorder(Theme.ink, lineWidth: 2).frame(width: 24, height: 24)
                 }
             }
             .frame(height: 24)
     }
 
+    /// Pitanje iznad dugmadi. Za raniji dan kaže koji je to dan.
+    private var question: String {
+        if day == today { return L("\(habit.name) danas?") }
+        if Calendar.current.isDateInYesterday(day) { return L("\(habit.name) juče?") }
+        return "\(habit.name) · \(PastDays.short(day))"
+    }
+
+    /// Dugme za susedni dan. Na kraju mreže ostaje na mestu, samo bledo.
+    private func step(_ offset: Int, symbol: String, label: String) -> some View {
+        let next = Calendar.current.date(byAdding: .day, value: offset, to: day)
+        let open = canPick(next)
+        return DetailRoundButton(symbol: symbol, label: label, fill: Theme.ground) {
+            guard let next else { return }
+            Haptics.select()
+            withAnimation(.snappy(duration: 0.2)) { picked = next == today ? nil : next }
+        }
+        .opacity(open ? 1 : 0.35)
+        .disabled(!open)
+    }
+
+    private var noteText: some View {
+        Text(note)
+            .font(.app(.label))
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     /// Jedno dugme: urađeno tog dana. Isti dodir ga i vraća.
     private var done: some View {
         let on = store.answer(habit.id, on: day) == true
-        return Button {
+        return answerButton(L("Urađeno"), on: on, color: Theme.good) {
             if on { Haptics.select() } else { Haptics.success() }
-            withAnimation(.snappy(duration: 0.2)) {
-                store.setAnswer(habit.id, on ? nil : true, on: day)
+            store.setAnswer(habit.id, on ? nil : true, on: day)
+        }
+    }
+
+    /// Odgovor za izabrani dan: levo nije, desno desilo se. „Ne“ je izabrano i dok korisnik ništa ne upiše.
+    private var answers: some View {
+        let mark = store.mark(habit, on: day)
+        return HStack(spacing: Space.row) {
+            answerButton(L("Ne"), on: mark == .ok, color: Theme.good) {
+                Haptics.select()
+                store.setAnswer(habit.id, false, on: day)
             }
+            answerButton(L("Da"), on: mark == .used || mark == .miss, color: Theme.bad) {
+                Haptics.select()
+                store.setAnswer(habit.id, true, on: day)
+            }
+        }
+    }
+
+    /// Dugme ima boju tačke koju ostavlja: bledu dok čeka, punu sa kvačicom kad je izabrano.
+    private func answerButton(_ title: String, on: Bool, color: Color, action: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy(duration: 0.2)) { action() }
         } label: {
-            Image(systemName: "checkmark")
-                .font(.system(size: 18, weight: .heavy))
-                .foregroundStyle(on ? Theme.card : Theme.navIdle)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(on ? Theme.ink : .clear))
-                .overlay {
-                    if !on {
-                        Circle().strokeBorder(Theme.navIdle, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+            Text(title)
+                .font(.app(.card))
+                .lineLimit(1)
+                // Kvačica stoji pored teksta, pa se tekst ne pomera kad se ona pojavi.
+                .overlay(alignment: .leading) {
+                    if on {
+                        Image(systemName: "checkmark")
+                            .font(.symbol(14, .black))
+                            .offset(x: -24)
+                            .transition(.opacity)
                     }
                 }
-                .contentShape(Circle())
+                .foregroundStyle(on ? Color.white : Theme.ink)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(Capsule().fill(color.opacity(on ? 1 : 0.16)))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(day == today ? L("Danas urađeno") : L("Urađeno: \(PastDays.name(day))"))
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
-    /// Odgovor za izabrani dan: levo nije, desno desilo se. Isti dodir ga i vraća.
-    private var answers: some View {
-        let answer = store.answer(habit.id, on: day)
-        let name = PastDays.name(day)
-        return HStack(spacing: 2) {
-            choice(false, on: answer == false, label: day == today ? L("Danas nije") : L("Nije: \(name)"))
-            choice(true, on: answer == true, label: day == today ? L("Danas jeste") : L("Jeste: \(name)"))
-        }
-        .padding(2)
-        .background(Capsule().fill(Theme.ground))
-    }
-
-    private func choice(_ value: Bool, on: Bool, label: String) -> some View {
-        Button {
-            Haptics.select()
-            withAnimation(.snappy(duration: 0.2)) {
-                store.setAnswer(habit.id, on ? nil : value, on: day)
-            }
-        } label: {
-            ZStack {
-                Image(systemName: habit.symbol)
-                    .font(.system(size: 16, weight: .semibold))
-                if !value {
-                    // Precrtana ikona znači „nije“.
-                    Capsule()
-                        .fill(on ? Theme.card : Theme.ink)
-                        .frame(width: 26, height: 2.5)
-                        .overlay(Capsule().stroke(on ? Theme.ink : Theme.ground, lineWidth: 1.5))
-                        .rotationEffect(.degrees(45))
-                }
-            }
-            .foregroundStyle(on ? Theme.card : Theme.ink)
-            .frame(width: 44, height: 44)
-            .background(Circle().fill(on ? Theme.ink : .clear))
-            .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel("\(title), \(question)")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var note: String {
-        // Uz odgovor za raniji dan stoji koji je to dan.
-        if day != today { return PastDays.name(day) }
         if habit.isKeep {
             guard store.isKnown(habit) else { return L("Još nema podataka.") }
             switch store.weekState(habit) {
@@ -334,23 +354,24 @@ struct HabitCard: View {
     private func stats(_ days: [Date]) -> [DetailStat] {
         let marks = days.map { store.mark(habit, on: $0) }
         let known = marks.filter { $0 != .none }
-        let good = known.filter { $0 == .ok }.count
+        let good = known.filter(\.isKept).count
         var best = 0, run = 0
         for mark in marks {
-            run = mark == .ok ? run + 1 : (mark == .miss ? 0 : run)
+            run = mark.isKept ? run + 1 : (mark == .miss ? 0 : run)
             best = max(best, run)
         }
+        // Dogovor je prvi: crven dan u okviru granice ne prekida niz.
         return [
+            DetailStat(label: L("Po dogovoru"), value: known.isEmpty ? "–" : "\(good * 100 / known.count)%"),
             DetailStat(label: L("Niz"), value: known.isEmpty ? "–" : L("\(store.streak(habit)) d.")),
             DetailStat(label: L("Najduži"), value: known.isEmpty ? "–" : L("\(max(best, store.streak(habit))) d.")),
-            DetailStat(label: L("Po dogovoru"), value: known.isEmpty ? "–" : "\(good * 100 / known.count)%"),
         ]
     }
 
     private func summary(_ days: [Date]) -> String {
         let marks = days.map { store.mark(habit, on: $0) }
         if habit.isKeep { return L("Četiri nedelje: urađeno \(marks.filter { $0 == .ok }.count) dana") }
-        let good = marks.filter { $0 == .ok }.count, bad = marks.filter { $0 == .miss }.count
+        let good = marks.filter(\.isKept).count, bad = marks.filter { $0 == .miss }.count
         return L("Četiri nedelje: \(good) dana po dogovoru, \(bad) preko granice")
     }
 }

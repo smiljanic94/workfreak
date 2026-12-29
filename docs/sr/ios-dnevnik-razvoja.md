@@ -10,7 +10,7 @@ Beleške o tome šta je napravljeno i zašto, korak po korak. Pokretanje i pode�
 - **Danas:** gornja kartica, četiri kockice i panel sa detaljima za sedam dana. Svi brojevi stižu iz Apple Health-a.
 - **Raspored, Obrok, Trening:** samo naslov i napomena da stižu. Narandžasto dugme za sada prikazuje poruku.
 
-Šta aplikacija čita iz Apple Health-a: korake, aktivnu potrošnju, treninge, težinu, puls u mirovanju, HRV, kardio kondiciju i san. Telefon ništa ne upisuje u Health, a sat upisuje završen trening. Sirovi podaci ostaju na telefonu, a asistent dobija samo izračunate brojeve.
+Šta aplikacija čita iz Apple Health-a: korake, aktivnu potrošnju, treninge, težinu, puls, puls u mirovanju, HRV, kardio kondiciju i san. Telefon ništa ne upisuje u Health, a sat upisuje završen trening. Sirovi podaci ostaju na telefonu, a asistent dobija samo izračunate brojeve.
 
 Stanje 25. decembra 2026: projekat se prevodi u Xcode-u 27.3 bez grešaka i radi u simulatoru (iPhone 18 Pro, iOS 27.3). Team za potpisivanje je podešen. Aplikacija je pokrenuta i na telefonu. Brojevi iz Apple Health-a još nisu upoređeni sa aplikacijom Health.
 
@@ -699,3 +699,119 @@ Nemanja: „analiziraj kako možemo da unapredimo UX na satu“, pa „unapredi�
 - **Spajanje:** ostaje pravilo da se nijedna upisana serija ne izgubi. Novo je da poznata kilaža dopunjava nepoznatu, a kad su na istom mestu rađene dve različite vežbe, ona sa sata ostaje u istoriji (`ExerciseLog.offPlan`). Starija verzija na jednoj strani i dalje radi, bez kilaža.
 
 Provereno u simulatoru: 29 provera na satu (46 mm sa watchOS 27.3 i 40 mm sa 26.4) i 21 na telefonu, sa bazom u memoriji; svi ekrani na obe veličine, sa izmišljenim pulsom. Nije provereno: okretanje krunice (simulator ne prima okretanje), prava razmena između telefona i sata, puls, upis u Health, vibracije i pravi sat.
+
+## Korak 53: kockice kažu šta broj znači (28. decembar 2026)
+
+Nemanja: „nisu mi tačno jasne metrike za srce, spavanje i šetnju, ne znam da li prikazuje trenutno, prosek ili nešto drugo“. Na kockici je stajao go broj, a ni otvorena kartica nije imala ime podatka.
+
+- **Kockica:** uz broj stoji jedinica, a ispod njega na šta se odnosi: „danas“, „juče“, „sinoć“ ili datum poslednjeg merenja.
+- **Otvorena kartica:** pored kockice piše ime i vrsta broja, na primer „Puls u mirovanju / Prosek dana“ ili „San / Ukupno“. Dan se tu ne ponavlja, jer već stoji ispod broja.
+- **Puls u mirovanju** Apple Watch izračuna tek tokom dana. Dok današnjeg nema, stoji poslednji poznat u sedam dana, sa svojim danom (`HealthStore.recent`). Asistent i dalje dobija samo današnji.
+- **Šetnja** su sada minuti hoda za ceo dan (`Metric.walk`), po istom pravilu kao navika „Šetnja“: bar 20 minuta u komadu. Ranije je to bio broj koraka pre 10:00, pa se nije slagao sa navikom.
+
+Provereno u simulatoru sa izmišljenim podacima: sve četiri kockice i kartice, objašnjenja i računica šetnji. Nije provereno: pravi podaci na telefonu.
+
+## Korak 54: navike u zelenom i crvenom (28. decembar 2026)
+
+Nemanja: „možemo staviti ovo kao zeleno i crveno, ovako je konfuzno“. Dan kad se desilo u okviru granice imao je istu tamnoplavu tačku kao dan kad se nije desilo.
+
+- **Navika koja se smanjuje:** zeleno znači „nije se desilo“, crveno „desilo se“, i kad je u okviru granice. Dugme za odgovor ima istu boju kao tačka koju ostavlja.
+- **Dogovor se ne menja:** crven dan u okviru granice ne prekida niz i računa se u „Po dogovoru“, koje je sada prvo polje. Za to postoji nova oznaka `HabitMark.used`. Preko granice broj na pločici postaje crven.
+- **Navika koja se održava:** urađeno je zeleno. Neurađen dan ostaje prazan krug, a ne crven, jer se gleda cela nedelja.
+- **Leganje:** zeleno na vreme, crveno kasnije od dogovora.
+- **Vidžet** ima iste boje. Bez boja (obojen prikaz iOS-a) dan kad se desilo je prsten.
+- Boje su `Theme.good` i `Theme.bad`. Crvena je tamnija, da se razlikuju i kad neko ne raspoznaje zeleno i crveno.
+
+- **Upis u kartici** (Nemanja: „dugme za log treba da bude jasnije umesto ikonica“): iznad dugmadi je pitanje, „Alkohol danas?“ ili ime ranijeg dana, a ispod dva široka dugmeta „Ne“ i „Da“. Navika koja se održava ima jedno, „Urađeno“. Dugme je bledo dok čeka, a puno sa kvačicom kad je izabrano.
+- **Dobar dan se podrazumeva** (Nemanja: „dobra opcija uvek treba da bude default“): kod navike koja se smanjuje „Ne“ je izabrano i današnja tačka je zelena dok se ne upiše „Da“, i u kartici i na vidžetu. U knjizi navika odgovor i dalje ne postoji, pa večernji podsetnik stiže kao i do sada. Navika koja se održava ne može da se podrazumeva: urađeno je tek kad se upiše.
+- **Raniji dani:** menja se svaki dan sa mreže, sve četiri nedelje, i oni pre početka praćenja (ranije samo sedam dana). Uz dodir na tačku postoje i strelice za prethodni i sledeći dan.
+
+Provereno u simulatoru: pločice, kartice „Alkohol“ i „Istezanje“, odgovori „Ne“ i „Da“, izmena dana od pre 11 dana, strelica i dan bez upisa. Nisu gledani: dodir na „Urađeno“, vidžet, prekoračena granica, leganje i telefon.
+
+## Korak 55: dizajn sistem na jednom mestu (28. decembar 2026)
+
+Nemanja: projekat je otvorenog koda, pa treba prikaz ili dokument sa pravilima, da nove stvari izgledaju kao deo sistema.
+
+- **`docs/design-system.md`** (na engleskom): osam pravila, provera pre dodavanja, boje, slova, uglovi, pokret, komponente sa mestom u kodu, pisanje, vidžeti i sat, i šta još fali. Slika pregleda je u `docs/design`.
+- Na njega vode `README.md`, `CONTRIBUTING.md`, `apps/ios/README.md` i `CLAUDE.md`, pa ga čitaju i ljudi i agenti.
+- **Izvor je kod.** Boje su u `Theme.swift`. Ko promeni pravilo ili komponentu, menja i dokument u istoj izmeni.
+- Imena postoje samo za boje. Veličine slova, uglovi i razmaci su i dalje brojevi po ekranima; to je u dokumentu navedeno kao otvoreno.
+
+## Korak 56: aplikacija prati dizajn sistem (28. decembar 2026)
+
+Nemanja: „jel se naša aplikacija drži tog dizajn sistema?“, pa „sredi“. Boje jesu, a slova ne: 34 kombinacije veličine i debljine, jer su imena imale samo boje.
+
+- **`Common/Style.swift`:** 18 stilova slova (`TextRole`, `.font(.app(.body))`), uglovi (`Radius`) i razmaci koji moraju biti isti svuda (`Space`). Ikonice imaju `.font(.symbol(18, .bold))`.
+- **Svi ekrani iPhone aplikacije** koriste ta imena. Vidljive razlike su male: ime stranice je 20 umesto 19, uneto na stranici Obrok 40 umesto 44, a neki natpisi su malo tanji ili deblji.
+- **Boje po značenju:** trening je svuda `sky` (bio je `sage` u Rasporedu i beleškama), a beleške o zdravlju su `sage`. Greške i brisanje su `Theme.bad` umesto sistemske crvene, koja je na belom bila presvetla.
+- **Ispravljeno usput:** senka redova u Navikama je bila odsečena u pravougaonik; izbor u podešavanju asistenta sada ima 44 tačke.
+- **`check-design.py`** javlja boju, slova, ugao ili razmak mimo sistema i tekst bez `L("…")`. Radi i na GitHub-u, za svaku izmenu aplikacije. Izuzetak se piše na kraju reda: `// mimo sistema: razlog`.
+
+Provereno u simulatoru, poređenjem slika pre i posle: Danas, Raspored, Obrok, Trening, Nalog i O tebi; samo posle: kartice težine i unosa, ručni unos, Cilj i plan, Navike, podešavanje asistenta i prazan razgovor. Nisu gledani: prvo pokretanje, kartice u razgovoru, ostali jezici, agenti i telefon. Sat i vidžeti koriste iste boje, ali još ne i stilove slova.
+
+## Korak 57: puls sa najnižim, najvišim i vremenom (28. decembar 2026)
+
+Nemanja: „ovde i na kraju treninga bi značio min/max, prosek i vreme“, pa „tokom treninga me najviše zanima trenutni puls, na kraju detaljniji pregled“.
+
+- **Kartica srca:** ispod nedelje je „Puls danas“: najmanje, prosek i najviše od ponoći, sa minutom kad je izmereno. Health uz najniži i najviši ne daje vreme, pa se traže po minutima (`HealthStore.pulse`). Kad merenja nema, tog dela nema.
+- **Sat tokom treninga:** trenutni puls je veći na seriji, pauzi i stranici upravljanja.
+- **Sat na kraju:** najniži, prosečan i najviši puls, serije, kalorije i podignuti kilogrami, sve bez skrolovanja i na 40 mm. Vreme treninga ostaje gore levo.
+- **Telefon, stranica Trening:** ispod vežbi stoji odrađen trening iz Apple Health-a (`SessionCard`): trajanje bez pauza, od kad do kad, puls sa grafikonom po minutima, serije, podignuto i kalorije. Važi i za sedam ranijih dana. Dok je aplikacija otvorena, kartica se pojavi kad trening stigne sa sata.
+- **Podignuto** (`SetEntry.lifted`) je kilaža puta ponavljanja, a dve bučice se broje dvaput. Sopstvena težina, metri i sekunde se ne računaju.
+- **Nova dozvola:** telefon sada čita i „Heart Rate“, pa Health pri prvom otvaranju pita još jednom. Asistent ove brojeve ne dobija.
+
+Provereno u simulatoru sa izmišljenim brojevima: kartica srca, stranica Trening sa grafikonom i zbirom, a na satu serija i kraj na 40 i 46 mm, pauza i upravljanje na 40 mm. Nije provereno: čitanje pulsa iz pravog Health-a, stizanje treninga sa sata i ostali jezici.
+
+## Korak 58: otvorena vežba bez viška (28. decembar 2026)
+
+Nemanja, uz sliku kilaže, serija i opisa: „ovo možemo pojednostaviti, trenutno je previše komplikovano i nepregledno“.
+
+- **Serije su jedan red sa jednim širokim dugmetom.** Sledeća piše „Upiši seriju 2“. Urađene su zelene, sa ponavljanjima i kilažom, a kasnije su blede. Dodir na kasniju i dalje upisuje sve do nje.
+- **Ispravka:** dodir na urađenu seriju je bira, pa minus i plus menjaju nju. Izabrana pokazuje kantu, i sledeći dodir je briše. Kad su sve gotove i nijedna nije izabrana, minus i plus su bledi i ne rade.
+- **Prošli put** stoji u uglu polja sa figurom, zajedno sa predlogom veće kilaže, pa red serija ne menja mesto. Polazne kilaže tu više nema, jer već piše u polju za kilažu. Figura se tada pomeri ispod natpisa.
+- **Opis je sklonjen:** zahtevnost već govore tri stubića u redu vežbe, a mišići i oprema su u zameni vežbe, gde se po njima bira.
+
+Provereno u simulatoru: upis tri serije, izbor, brisanje, gotova vežba, zamene, vežba sa istorijom i predlogom i bez njih. Nisu gledani: ostali jezici, vežba sa pet ili šest serija, sopstvena vežba i telefon.
+
+## Korak 59: pregled i napredak na treningu (28. decembar 2026)
+
+Nemanja: „kako ćemo videti pregled i progres na treningu“. Za jednu vežbu je napredak već postojao, a za ceo trening kroz nedelje nije.
+
+- **Kartica „Napredak“** (`TrainingProgress.swift`): dugme sa grafikonom pored broja serija. Pokazuje osam nedelja: snagu i težinu na istoj osi, do četiri glavne vežbe sa promenom od početka i broj treninga po nedelji. Dodir na vežbu menja grafikon na vrhu, a kartica ostaje iste veličine.
+- **Snaga** je lanac po nedeljama: koliko se u proseku promenila svaka vežba koja je već rađena, po najjačoj seriji (`Lifts.strength`). Vežba koje te nedelje nema računa se kao ista, a nova ulazi tek kad se ponovi. Dok se nijedna vežba ne ponovi u drugoj nedelji, umesto grafikona piše šta fali.
+- **Težina** je prosek nedelje iz Apple Health-a (`HealthStore.weightHistory`). Bez bar dve nedelje merenja se ne crta.
+- **Kartica posle treninga:** najjača serija do sada, od trećeg puta kad se vežba radi, i razlika u serijama i kilogramima od prošlog treninga istog tipa. Dan sa dva tipa se ne poredi.
+- Ukupno podignutih kilograma po nedelji nema: taj broj više zavisi od toga šta je rađeno nego od napretka.
+
+Provereno u simulatoru: račun snage, težine i nedelja slaže se u tri decimale sa nezavisnom računicom na izmišljenim podacima; otvaranje, izbor vežbe, zatvaranje, najjača serija i poređenje. Nisu gledani: poruka kad podataka nema dovoljno, ostali jezici, mali telefon, prava težina iz Health-a i telefon.
+
+## Korak 60: pregled nedelje je kod asistenta (28. decembar 2026)
+
+Nemanja je pitao zašto pregled nedelje postoji, pa: „možda je to nešto za prikaz u asistentu“, „preseli“, i posle prve verzije „preispitaj kako može biti korisno korisniku i UX“ i „napravi bolju“. Prva verzija je bila tabela sa šest stavki i tačkama po danu: korisnik je sam morao da traži šta je važno, a savet je bio opšti.
+
+- **Tri pitanja** (`WeekCard`): koliko je otišlo („−0,8 kg, plan je −1,2“), šta je najviše kočilo, i šta sad. Svi brojevi su iza jednog dodira.
+- **Šta je kočilo** (`WeekMeasure`): izmere se unos, proteini, trening, koraci, san i navike, a prikaže se samo ono što najviše koči, sa danima na kojima se vidi. Kod unosa se gleda da li je višak uveče (od 17 h do 04:00): obrazac se tvrdi samo ako te večeri nose bar pola viška i 200 kcal više nego ostale. Inače piše da višak nije samo uveče. Sa manje od pet upisanih dana kaže se da se ne vidi.
+- **Dogovor** (`WeekPacts`) ima dane, vrstu i granicu, na primer „Petak i subota: uveče do 700 kcal“. Granica se računa tako da dan stane u cilj, a nikad ispod 400. Prati se iz onoga što je već upisano.
+- **Kroz nedelju** (`DealNow`): dogovor za nekoliko dana tih dana zameni predlog na početnoj, od podneva do večernjeg predloga, i pošalje jedno obaveštenje (17 h, ili podne kad je za ceo dan). Dogovor za svaki dan se vidi samo ujutru, za san uveče, i ne šalje obaveštenja. Kad je granica pređena, kartica se skloni bez prekora. Dugme u uglu vraća običan predlog do sutra.
+- **Sledeći pregled** počinje time kako je dogovor prošao: „Dogovor je ispunjen: 2 od 2“. Kod dogovora za svaki dan dva dana mogu da promaknu.
+- **Početna** od nedelje u 17 h do kraja ponedeljka na mestu predloga piše „Tvoja nedelja: −0,8 kg“ i šta je kočilo. Dodir i obaveštenje nedeljom u 18 h otvaraju pregled (`LinkInbox`).
+- **Bilo kad:** „Kako mi ide nedelja?“ u praznom razgovoru, a u pisanom razgovoru alat `prikazi_nedelju`. Do srede se misli na prošlu nedelju. Dok nedelja traje, dogovor se ne nudi.
+- **Asistent sada dobija** red o nedelji sa poređenjem, ono što je kočilo i prihvaćen dogovor. Zato su dopunjeni politika privatnosti na pet jezika i tekst pristanka, a `AssistantConsent.version` je 2: svako ko je povezan mora ponovo da uključi pristanak.
+- Health se čita 17 dana umesto 14, da i u sredu postoji cela nedelja pre one o kojoj se govori.
+
+Provereno u simulatoru sa izmišljenim brojevima, na sedam slučajeva: višak uveče, posle ponoći i kroz ceo dan, pet dana preko cilja, tri upisana dana, malo treninga, sna, proteina i koraka, i nedelja bez propusta; raspored obaveštenja; ponuda, prihvatanje, svi brojevi, dogovor na početnoj, ispunjen i neispunjen dogovor, na srpskom i nemačkom. Nije provereno: isporuka obaveštenja, alat uz pravog asistenta, nedelja koja još traje, ostala tri jezika, mali telefon i telefon.
+
+## Korak 61: pregled nedelje računa pošteno (29. decembar 2026)
+
+Pregled koda je našao devet grešaka, skoro sve u pregledu nedelje iz koraka 60. Pri popravci se videla i deseta.
+
+- **Dogovor o treningu** je važio kao ispunjen već posle jednog treninga od tri. Sada se traži ceo broj, a nedelja bez treninga je neispunjena kad se treninzi vide u Health-u.
+- **Navika koja se održava** broji se do dogovora za nedelju („3 od 3“), a ne po danima. Kod „najviše 1× nedeljno“ više ne mogu da promaknu dva puta preko granice.
+- **Dan koji traje se ne računa.** Dogovor je neispunjen tek kad više ne može da se stigne, pa nedeljno veče ostaje otvoreno do 04:00. Dok nedelja traje, obroci, treninzi i navike se mere prema danima koji su prošli, a budući dani nisu propušteni. Današnji proteini i koraci ne ulaze u prosek.
+- **Ponuda od ponedeljka do srede** važi za tekuću nedelju: dani koji su prošli otpadaju, a dan sa podsetnikom ostaje samo dok podsetnik još može da stigne. Iznad piše „Za ovu nedelju“. Dogovor za svaki dan, sklopljen u toku nedelje, dozvoljava jedan propust, a ne dva.
+- **Od dogovora može da se odustane** i dok njegova nedelja traje: kanta je u redu dogovora. Prvo je tu pisalo „Poništi“, ali je na nemačkom ta reč lomila naslov.
+- **Pregled postoji** i kad ima samo obroka, od tri upisana dana. Na to se već oslanjalo obaveštenje nedeljom.
+- **Podsetnik za dogovor** posle ponoći više ne računa jučerašnji unos kao današnji.
+- **Dva treninga u danu:** serije, kilogrami i rekordi stoje samo uz najduži, jer se pamte po danu, a ne po treningu.
+
+Provereno u simulatoru: 31 izmišljena nedelja kroz stari i novi kod, odustajanje od dogovora, kartice na užem ekranu i dan sa dva treninga. Nije provereno: podsetnik posle ponoći, isporuka obaveštenja, pravi Health i telefon.

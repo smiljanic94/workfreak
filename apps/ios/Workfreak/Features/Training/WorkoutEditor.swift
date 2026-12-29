@@ -47,7 +47,7 @@ struct WorkoutEditor: View {
             List {
                 Section(L("Naziv")) {
                     TextField(L("Moj trening"), text: $draft.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.app(.button))
                         .submitLabel(.done)
                 }
                 Section(L("Vežbe")) {
@@ -61,7 +61,7 @@ struct WorkoutEditor: View {
                             adding = true
                         } label: {
                             Label(L("Dodaj vežbe"), systemImage: "plus")
-                                .font(.system(size: 16, weight: .bold))
+                                .font(.app(.button))
                                 .frame(minHeight: 44)
                         }
                     }
@@ -164,10 +164,10 @@ private struct ExerciseLine: View {
                 .frame(width: 48, height: 41)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.name)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.app(.value))
                     .lineLimit(2)
                 Text(item.prescription + " · " + item.equipment)
-                    .font(.system(size: 12))
+                    .font(.app(.caption))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
@@ -212,7 +212,7 @@ private struct ExercisePicker: View {
                         editing = .init(key: OwnTraining.newKey(), name: search.trimmingCharacters(in: .whitespaces), gear: .dumbbell, sets: 3, amount: 10, count: .reps, kg: 10)
                     } label: {
                         Label(L("Nova vežba"), systemImage: "plus")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.app(.button))
                             .frame(minHeight: 44)
                     }
                 }
@@ -267,7 +267,7 @@ private struct ExercisePicker: View {
                 ExerciseLine(item: item)
                 Spacer(minLength: 8)
                 Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.symbol(22))
                     .foregroundStyle(on ? Theme.ink : Theme.navIdle)
             }
             .contentShape(Rectangle())
@@ -301,7 +301,7 @@ private struct ExerciseForm: View {
             Form {
                 Section(L("Naziv")) {
                     TextField(L("Na primer: Zgibovi"), text: $item.name)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.app(.button))
                 }
                 Section {
                     Picker(L("Oprema"), selection: $item.gear) {

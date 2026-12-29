@@ -74,7 +74,7 @@ struct MealEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.cards) {
                     if let photo {
                         photoCard(photo)
                     }
@@ -89,7 +89,7 @@ struct MealEditor: View {
                     }
                     if !note.isEmpty {
                         Text(note)
-                            .font(.system(size: 13))
+                            .font(.app(.note))
                             .foregroundStyle(Theme.muted)
                             .padding(.horizontal, 4)
                     }
@@ -98,13 +98,13 @@ struct MealEditor: View {
                             deleteMeal()
                         } label: {
                             Label(L("Obriši obrok"), systemImage: "trash")
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.app(.medium))
                                 .frame(maxWidth: .infinity, minHeight: 48)
                         }
                         .padding(.top, 4)
                     }
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, Space.page)
                 .padding(.top, 8)
                 .padding(.bottom, 16)
             }
@@ -147,13 +147,13 @@ struct MealEditor: View {
                     .resizable()
                     .scaledToFill()
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
             .overlay {
                 if phase == .estimating {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text(L("Procenjujem obrok…"))
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(.medium))
                     }
                     .padding(.horizontal, 16)
                     .frame(height: 44)
@@ -166,13 +166,13 @@ struct MealEditor: View {
     private func failure(_ message: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(message)
-                .font(.system(size: 14))
+                .font(.app(.body))
             if photo != nil {
                 Button {
                     preparation = Task { await estimate() }
                 } label: {
                     Text(L("Pokušaj ponovo"))
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                         .padding(.horizontal, 14)
                         .frame(minHeight: 44)
                         .background(Capsule().fill(Theme.card))
@@ -180,44 +180,44 @@ struct MealEditor: View {
                 .buttonStyle(.plain)
             }
             Text(L("Možeš i da uneseš ručno u polja ispod."))
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.peachInk)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.butter))
+        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.butter))
     }
 
     private var nameAndEnergy: some View {
         VStack(alignment: .leading, spacing: 10) {
             fieldLabel(L("Naziv"))
             TextField(L("Na primer: piletina, pirinač i salata"), text: $name)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.app(.button))
                 .focused($focus, equals: .name)
                 .submitLabel(.done)
                 .onSubmit { focus = nil }
                 .padding(.horizontal, 14)
                 .frame(minHeight: 48)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
+                .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
 
             fieldLabel(L("Kalorije po porciji"))
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.row) {
                 TextField("0", value: $kcal, format: .number.grouping(.never))
-                    .font(.system(size: 34, weight: .heavy))
+                    .font(.app(.number))
                     .keyboardType(.numberPad)
                     .focused($focus, equals: .kcal)
                     .frame(maxWidth: 130)
                 Text("kcal")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.app(.medium))
                     .foregroundStyle(Theme.muted)
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 60)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.ground))
+            .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Theme.ground))
         }
         .padding(14)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     private var portionRow: some View {
@@ -225,7 +225,7 @@ struct MealEditor: View {
             VStack(alignment: .leading, spacing: 2) {
                 fieldLabel(L("Porcija"))
                 Text("× " + Fmt.number(portion, digits: portion == portion.rounded() ? 0 : 2))
-                    .font(.system(size: 20, weight: .heavy))
+                    .font(.app(.heading))
             }
             Spacer(minLength: 8)
             stepButton(symbol: "minus", label: L("Manja porcija")) {
@@ -238,13 +238,13 @@ struct MealEditor: View {
         .padding(.leading, 16)
         .padding(.trailing, 10)
         .frame(minHeight: 64)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     private func stepButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .bold))
+                .font(.symbol(16, .bold))
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Theme.ground))
         }
@@ -253,7 +253,7 @@ struct MealEditor: View {
     }
 
     private var macros: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             macroField(L("Proteini"), value: $protein, field: .protein, tint: Theme.sky)
             macroField(L("Ugljeni h."), value: $carbs, field: .carbs, tint: Theme.butter)
             macroField(L("Masti"), value: $fat, field: .fat, tint: Theme.sage)
@@ -263,22 +263,22 @@ struct MealEditor: View {
     private func macroField(_ label: String, value: Binding<Int>, field: Field, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.app(.captionStrong))
                 .foregroundStyle(Theme.peachInk)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 TextField("0", value: value, format: .number.grouping(.never))
-                    .font(.system(size: 22, weight: .heavy))
+                    .font(.app(.title))
                     .keyboardType(.numberPad)
                     .focused($focus, equals: field)
                 Text("g")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.app(.label))
                     .foregroundStyle(Theme.peachInk)
             }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(tint))
+        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(tint))
     }
 
     private var itemList: some View {
@@ -289,20 +289,20 @@ struct MealEditor: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(item.name)
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.app(.medium))
                             .lineLimit(1)
                         Text("\(item.grams) g")
-                            .font(.system(size: 12))
+                            .font(.app(.caption))
                             .foregroundStyle(Theme.muted)
                     }
                     Spacer(minLength: 8)
                     Text("\(item.kcal) kcal")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.app(.action))
                     Button {
                         remove(item)
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.symbol(12, .bold))
                             .foregroundStyle(Theme.muted)
                             .frame(width: 44, height: 44)
                     }
@@ -315,7 +315,7 @@ struct MealEditor: View {
         .padding(.leading, 16)
         .padding(.trailing, 6)
         .padding(.vertical, 12)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     private var saveBar: some View {
@@ -323,7 +323,7 @@ struct MealEditor: View {
             save()
         } label: {
             Text(canSave ? L("Sačuvaj ") + Fmt.number(scaled(kcal)) + " kcal" : L("Sačuvaj"))
-                .font(.system(size: 17, weight: .bold))
+                .font(.app(.button))
                 .foregroundStyle(Theme.ground)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(Capsule().fill(Theme.ink))
@@ -331,7 +331,7 @@ struct MealEditor: View {
         }
         .buttonStyle(.plain)
         .disabled(!canSave)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Space.page)
         .padding(.top, 8)
         .padding(.bottom, 10)
         .background(Theme.ground)
@@ -339,7 +339,7 @@ struct MealEditor: View {
 
     private func fieldLabel(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.app(.captionStrong))
             .foregroundStyle(Theme.muted)
     }
 

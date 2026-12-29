@@ -34,15 +34,15 @@ struct AccountView: View {
 
     /// Znak, ime i verzija na dnu Naloga.
     private var brand: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             Image("WorkfreakMark")
                 .resizable()
                 .frame(width: 28, height: 28)
                 .accessibilityHidden(true)
             Text("Workfreak")
-                .font(.system(size: 15, weight: .heavy))
+                .font(.app(.value))
             Text(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
         }
         .foregroundStyle(Theme.ink)
@@ -58,7 +58,7 @@ struct AccountView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.cards) {
                     profile
                     assistant
                     agents
@@ -67,7 +67,7 @@ struct AccountView: View {
                     data
                     brand
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, Space.page)
                 .padding(.top, 8)
                 .padding(.bottom, 20)
             }
@@ -132,7 +132,7 @@ struct AccountView: View {
     // MARK: Ti i cilj
 
     private var profile: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.cards) {
             VStack(spacing: 0) {
                 NavigationLink {
                     editor(L("O tebi")) { ProfileFields() }
@@ -168,9 +168,9 @@ struct AccountView: View {
                     row(symbol: "globe", tint: Theme.lilac, title: L("Jezik"), value: AppLanguage.shared.current.nativeName)
                 }
             }
-            .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
 
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 planTile(Fmt.number(planKcal), L("kcal na dan treninga"))
                 planTile("\(planProtein) g", L("proteina dnevno"))
             }
@@ -180,7 +180,7 @@ struct AccountView: View {
     private func editor<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         ScrollView {
             content()
-                .padding(.horizontal, 18)
+                .padding(.horizontal, Space.page)
                 .padding(.top, 8)
                 .padding(.bottom, 20)
         }
@@ -194,20 +194,20 @@ struct AccountView: View {
     private func row(symbol: String, tint: Color, title: String, value: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.symbol(16))
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(tint))
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 16, weight: .heavy))
+                    .font(.app(.strong))
                 Text(value)
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .bold))
+                .font(.symbol(13, .bold))
                 .foregroundStyle(Theme.navIdle)
         }
         .padding(.horizontal, 14)
@@ -218,16 +218,16 @@ struct AccountView: View {
     private func planTile(_ value: String, _ caption: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(.system(size: 22, weight: .heavy))
+                .font(.app(.title))
                 .monospacedDigit()
             Text(caption)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.app(.captionStrong))
                 .foregroundStyle(Theme.navIdle)
         }
         .foregroundStyle(Theme.ground)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.darkTile))
+        .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(Theme.darkTile))
         .accessibilityElement(children: .combine)
     }
 
@@ -246,7 +246,7 @@ struct AccountView: View {
             )
         }
         .buttonStyle(.plain)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     // MARK: Agenti na računaru
@@ -264,7 +264,7 @@ struct AccountView: View {
             )
         }
         .buttonStyle(.plain)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+        .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
     }
 
     // MARK: Šta asistent zna
@@ -274,17 +274,17 @@ struct AccountView: View {
         let notes = AssistantMemory.shared.notes
         return settingsCard {
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.row) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.symbol(15, .bold))
                         .foregroundStyle(Theme.accent)
                         .frame(width: 36, height: 36)
                         .background(Circle().fill(Theme.ink))
                         .accessibilityHidden(true)
                     Text(L("Asistent zna"))
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                     Text("\(notes.count)")
-                        .font(.system(size: 13, weight: .heavy))
+                        .font(.app(.label))
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .padding(.horizontal, 8)
@@ -312,7 +312,7 @@ struct AccountView: View {
 
                 if showMemoryInfo {
                     Text(L("Kratke beleške iz razgovora. Idu asistentu uz svaku poruku, bez imena, adresa i kontakata. Dodir na belešku je briše."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
@@ -320,7 +320,7 @@ struct AccountView: View {
 
                 if notes.isEmpty {
                     Text(L("Još ništa. Kad u razgovoru kažeš nešto što te opisuje, asistent ponudi da to zapamti."))
-                        .font(.system(size: 13))
+                        .font(.app(.note))
                         .foregroundStyle(Theme.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -336,9 +336,9 @@ struct AccountView: View {
                             } label: {
                                 HStack(spacing: 6) {
                                     Image(systemName: note.symbol)
-                                        .font(.system(size: 12, weight: .bold))
+                                        .font(.symbol(12, .bold))
                                     Text(note.text)
-                                        .font(.system(size: 14, weight: .bold))
+                                        .font(.app(.action))
                                         .lineLimit(1)
                                 }
                                 .padding(.horizontal, 12)
@@ -359,7 +359,7 @@ struct AccountView: View {
     private func memoryButton(symbol: String, label: String, active: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .bold))
+                .font(.symbol(14, .bold))
                 .foregroundStyle(active ? Theme.ground : Theme.ink)
                 .frame(width: 36, height: 36)
                 .background(Circle().fill(active ? Theme.ink : Theme.ground))
@@ -373,8 +373,8 @@ struct AccountView: View {
     private func noteTint(_ note: MemoryNote) -> Color {
         switch note.kind {
         case "hrana": return Theme.peach
-        case "trening": return Theme.sage
-        case "zdravlje": return Theme.sky
+        case "trening": return Theme.sky
+        case "zdravlje": return Theme.sage
         case "ritam": return Theme.lilac
         default: return Theme.butter
         }
@@ -410,9 +410,9 @@ struct AccountView: View {
     private func toggleText(_ title: String, _ note: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
-                .font(.system(size: 16, weight: .heavy))
+                .font(.app(.strong))
             Text(note)
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -424,11 +424,11 @@ struct AccountView: View {
             VStack(alignment: .leading, spacing: 10) {
                 settingsLabel(L("Podaci"))
                 Text(L("Apple Health: koraci, potrošnja, težina, san i puls. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak."))
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(L("Predlozi su procene i ne zamenjuju savet lekara. Workfreak je za osobe od 18 godina i starije."))
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 0) {
@@ -441,12 +441,12 @@ struct AccountView: View {
                     Button(L("Obriši sve podatke"), role: .destructive) {
                         confirmDelete = true
                     }
-                    .foregroundStyle(Color.red)
+                    .foregroundStyle(Theme.bad)
                     .frame(minHeight: 44)
                     .disabled(isErasing)
                     .opacity(isErasing ? 0.35 : 1)
                 }
-                .font(.system(size: 15, weight: .bold))
+                .font(.app(.value))
             }
         }
     }

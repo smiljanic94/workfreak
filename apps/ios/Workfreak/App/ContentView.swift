@@ -43,6 +43,8 @@ struct ContentView: View {
     @State private var assistant = AssistantStore()
     @State private var assistantOpen = false
     @State private var detail: HomeDetail?
+    /// Otvorena je kartica „Napredak“ na stranici Trening.
+    @State private var showProgress = false
     @State private var assistantStart: AssistantStart = .voice
     @State private var swipeLock = SwipeLock()
     @State private var sheetHeight: CGFloat = 0
@@ -73,7 +75,7 @@ struct ContentView: View {
 
     private var sheetShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
-            cornerRadii: RectangleCornerRadii(topLeading: 0, bottomLeading: 40, bottomTrailing: 40, topTrailing: 0),
+            cornerRadii: RectangleCornerRadii(topLeading: 0, bottomLeading: Radius.page, bottomTrailing: Radius.page, topTrailing: 0),
             style: .continuous
         )
     }
@@ -95,7 +97,7 @@ struct ContentView: View {
     }
 
     /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
-    private var dimmed: Bool { detail != nil }
+    private var dimmed: Bool { detail != nil || showProgress }
     private var ground: Color { dimmed ? DetailDim.ground : Theme.ground }
 
     /// Dok prvo pokretanje nije završeno, ništa se ne traži samo od sebe.
@@ -162,10 +164,13 @@ struct ContentView: View {
                         ZStack(alignment: .top) {
                             Pager(page: $page) { item in
                                 switch item {
-                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits)
+                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits) {
+                                    assistantStart = .week
+                                    assistantOpen = true
+                                }
                                 case .schedule: ScheduleView(calendar: calendar)
                                 case .meal: MealView(quick: quick, left: leftMeal)
-                                case .training: TrainingView(quick: quick)
+                                case .training: TrainingView(health: health, quick: quick, showProgress: $showProgress)
                                 }
                             }
 
@@ -226,6 +231,7 @@ struct ContentView: View {
                             }
                         }) { start in
                             detail = nil
+                            showProgress = false
                             assistantStart = start
                             assistantOpen = true
                             // Stranica nastavlja nagore od mesta gde je prst pustio.
@@ -293,15 +299,12 @@ struct ContentView: View {
             await refresh()
         }
         .onOpenURL { url in
-            // Dok prvo pokretanje traje, vidžet samo otvara aplikaciju.
-            guard onboardingDone, !erasing, let target = AppLink(url) else { return }
-            if splashHidden {
-                follow(target)
-            } else {
-                // Stranica se namesti ispod znaka, pa se aplikacija otvori pravo na njoj.
-                link = target
-                if let place = target.page { page = place }
-            }
+            if let target = AppLink(url) { arrive(at: target) }
+        }
+        .onChange(of: LinkInbox.shared.target, initial: true) { _, target in
+            guard let target else { return }
+            LinkInbox.shared.target = nil
+            arrive(at: target)
         }
         .onChange(of: splashHidden) { _, hidden in
             guard hidden, let target = link else { return }
@@ -310,6 +313,7 @@ struct ContentView: View {
         }
         .onChange(of: page) { _, _ in
             detail = nil
+            showProgress = false
             // Stranica nameštena ispod uvodnog ekrana nije dodir.
             if splashHidden { Haptics.select() }
         }
@@ -382,16 +386,29 @@ struct ContentView: View {
             }
     }
 
+    /// Dodir na vidžet ili obaveštenje. Dok prvo pokretanje traje, samo otvara aplikaciju.
+    private func arrive(at target: AppLink) {
+        guard onboardingDone, !erasing else { return }
+        if splashHidden {
+            follow(target)
+        } else {
+            // Stranica se namesti ispod znaka, pa se aplikacija otvori pravo na njoj.
+            link = target
+            if let place = target.page { page = place }
+        }
+    }
+
     /// Dodir na vidžet: skloni ono što je bilo otvoreno, pa ide na traženo mesto.
     private func follow(_ target: AppLink) {
         // Otvoren list navika ostaje samo kad se ide baš na početnu.
         let habits = showHabits && target != .today
-        let covered = showAccount || showWeight || habits || (assistantOpen && target == .camera)
+        let covered = showAccount || showWeight || habits || (assistantOpen && (target == .camera || target == .week))
         if habits { showHabits = false }
         if target != .assistant { assistantOpen = false }
         showAccount = false
         showWeight = false
         detail = nil
+        showProgress = false
         if target != .camera { leftMeal += 1 }
         Task {
             // List mora prvo da se spusti, inače kamera ne može da se otvori.
@@ -400,6 +417,9 @@ struct ContentView: View {
             case .assistant:
                 guard !assistantOpen else { return }
                 assistantStart = .idle
+                assistantOpen = true
+            case .week:
+                assistantStart = .week
                 assistantOpen = true
             case .camera: runQuick(.mealCamera)
             case .training: runQuick(.trainingNext)
@@ -411,6 +431,7 @@ struct ContentView: View {
     /// Brza radnja sa donje trake: prelazi na njenu stranicu i odmah otvara unos.
     private func runQuick(_ action: QuickAction) {
         detail = nil
+        showProgress = false
         withAnimation(.snappy(duration: 0.3)) { page = action.page }
         if action == .weight {
             showWeight = true
@@ -427,7 +448,7 @@ extension AppLink {
         case .camera: return .meal
         case .training: return .training
         case .today: return .today
-        case .assistant: return nil
+        case .assistant, .week: return nil
         }
     }
 }
@@ -435,6 +456,8 @@ extension AppLink {
 /// Kako se asistent otvara: samo razgovor (potez nagore), glasom, kucanjem, kamerom ili slikom iz galerije.
 enum AssistantStart {
     case idle, voice, typing, camera, gallery
+    /// Otvara razgovor sa pregledom nedelje.
+    case week
 }
 
 /// Naslov bez trake: dva staklena komada lebde iznad sadržaja.
@@ -449,15 +472,15 @@ struct PageHeader: View {
     var onAvatar: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.row) {
             // Ikona i ime se pretapaju na mestu, a kapsula mirno menja širinu; ništa se ne preklapa.
-            HStack(spacing: 8) {
+            HStack(spacing: Space.row) {
                 Image(systemName: page.symbol)
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.symbol(16, .bold))
                     .contentTransition(.symbolEffect(.replace))
                     .frame(width: 22)
                 Text(page.title)
-                    .font(.system(size: 19, weight: .heavy))
+                    .font(.app(.heading))
                     .tracking(-0.3)
                     .contentTransition(.interpolate)
             }
@@ -472,7 +495,7 @@ struct PageHeader: View {
 
             Button(action: onAvatar) {
                 Image(systemName: "person.fill")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.symbol(16))
                     .foregroundStyle(Theme.ink)
                     .frame(width: 44, height: 44)
                     .contentShape(Circle())

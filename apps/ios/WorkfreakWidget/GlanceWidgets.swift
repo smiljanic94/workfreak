@@ -141,7 +141,7 @@ struct HabitWidgetRow: View {
                 HStack(spacing: 3) {
                     ForEach(0..<max(1, row.limit), id: \.self) { index in
                         if index < row.used ?? 0 {
-                            Capsule().fill(Theme.ink).frame(height: 6)
+                            Capsule().fill(Theme.good).frame(height: 6)
                         } else {
                             Plate(shape: Capsule(), color: Theme.navIdle.opacity(0.4)).frame(height: 6)
                         }
@@ -178,17 +178,17 @@ struct HabitWidgetRow: View {
     }
 }
 
-/// Oznaka dana. Kad iOS skloni boje, dan po dogovoru i dan preko granice se razlikuju oblikom: pun krug i prsten.
+/// Oznaka dana. Kad iOS skloni boje, dan kad se nije desilo i dan kad jeste razlikuju se oblikom: pun krug i prsten.
 struct MarkDot: View {
     let mark: HabitMark
     @Environment(\.widgetRenderingMode) private var mode
 
     var body: some View {
         switch mark {
-        case .ok: Circle().fill(Theme.ink)
-        case .miss:
+        case .ok: Circle().fill(Theme.good)
+        case .used, .miss:
             if mode == .fullColor {
-                Circle().fill(Theme.accent)
+                Circle().fill(Theme.bad)
             } else {
                 Circle().strokeBorder(Color.white, lineWidth: 1.5)
             }
@@ -197,7 +197,7 @@ struct MarkDot: View {
     }
 }
 
-/// Dugme za današnji odgovor. Svaki dodir ide na sledeći: prazno, „nije“, „jeste“, pa opet prazno.
+/// Dugme za današnji odgovor. Dodir menja „nije“ i „jeste“; dok odgovora nema, podrazumeva se „nije“.
 struct HabitAnswerButton: View {
     let row: HabitGlance.Row
     /// Dan koji vidžet pokazuje.
@@ -209,29 +209,22 @@ struct HabitAnswerButton: View {
     private var next: Bool? {
         // Navika koja se održava ima samo „urađeno“: nije urađena dok se ne uradi.
         if row.keep == true { return row.answer == true ? nil : true }
-        switch row.answer {
-        case nil: return false
-        case false?: return true
-        case true?: return nil
-        }
+        return row.answer != true
     }
 
     private var spoken: String {
         if row.keep == true {
             return (row.answer == true ? L("\(row.name): danas urađeno") : L("\(row.name): danas još nije")) + ", \(row.used ?? 0) / \(row.limit)"
         }
-        switch row.answer {
-        case nil: return L("\(row.name): za danas još nije upisano")
-        case false?: return L("\(row.name): danas nije")
-        case true?: return L("\(row.name): danas jeste") + (over ? ", " + L("preko granice") : "")
-        }
+        guard row.answer == true else { return L("\(row.name): danas nije") }
+        return L("\(row.name): danas jeste") + (over ? ", " + L("preko granice") : "")
     }
 
     var body: some View {
         Button(intent: HabitTapIntent(habit: row.id, answer: next, day: day)) {
             Image(systemName: row.answer == true && row.keep != true ? row.symbol : "checkmark")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(isEmpty ? Theme.navIdle : isDark ? Color.white : Theme.ink)
+                .foregroundStyle(isEmpty ? Theme.navIdle : Color.white)
                 // Bez boja prazan odgovor mora da bude bleđi od datog.
                 .opacity(isEmpty && mode != .fullColor ? 0.4 : 1)
                 .frame(width: 36, height: 36)
@@ -245,23 +238,22 @@ struct HabitAnswerButton: View {
         .accessibilityHint(L("Dodir menja odgovor."))
     }
 
-    private var isEmpty: Bool { row.answer == nil || (row.keep == true && row.answer == false) }
-    /// Tamnoplavo dugme sa kvačicom je dobar dan: „nije“ kod navike koja se smanjuje, „urađeno“ kod one koja se održava.
-    private var isDark: Bool { row.keep == true ? row.answer == true : row.answer == false }
+    private var isEmpty: Bool { row.keep == true && row.answer != true }
+    /// Zeleno dugme sa kvačicom je dobar dan: „nije“ kod navike koja se smanjuje, „urađeno“ kod one koja se održava.
+    private var isGood: Bool { row.keep == true ? row.answer == true : row.answer != true }
 
     @ViewBuilder
     private var plate: some View {
         if isEmpty {
             Circle().strokeBorder(Theme.navIdle, style: StrokeStyle(lineWidth: 1.5, dash: [3.5, 3]))
-        } else if isDark {
-            Plate(shape: Circle(), color: Theme.ink)
+        } else if isGood {
+            Plate(shape: Circle(), color: Theme.good)
         } else {
-            if over {
-                Plate(shape: Circle(), color: Theme.accent)
-            } else {
-                Plate(shape: Circle(), color: row.tint.color)
-                    .overlay(Circle().strokeBorder(Theme.ink, lineWidth: 2))
-            }
+            Plate(shape: Circle(), color: Theme.bad)
+                .overlay {
+                    // Bez boja „jeste“ ima ivicu.
+                    if mode != .fullColor { Circle().strokeBorder(Color.white, lineWidth: 2) }
+                }
         }
     }
 }

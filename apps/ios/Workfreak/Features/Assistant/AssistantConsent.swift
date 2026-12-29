@@ -4,7 +4,7 @@ import SwiftUI
 /// ni kad je asistent povezan. Daje se za svaku firmu posebno i čuva se samo na telefonu.
 enum AssistantConsent {
     /// Povećaj kad se promeni šta se šalje: stari pristanak tada više ne važi i traži se nov.
-    private static let version = 1
+    private static let version = 2
 
     private static var defaults: UserDefaults { .standard }
 
@@ -66,11 +66,11 @@ struct AssistantConsentCard: View {
                     if isOn { AssistantConsent.give(for: company) } else { AssistantConsent.withdraw(for: [company]) }
                 })) {
                     Text(L("Pristajem na slanje podataka"))
-                        .font(.system(size: 16, weight: .heavy))
+                        .font(.app(.strong))
                 }
                 .tint(Theme.accent)
                 Group {
-                    Text(L("Da bi asistent odgovarao, firmi \(company.name) idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls."))
+                    Text(L("Da bi asistent odgovarao, firmi \(company.name) idu tvoje poruke i slike obroka, obroci, treninzi, navike, beleške, ciljevi i sati kad si u obavezama. Idu i podaci o zdravlju: težina, san, koraci, potrošnja i puls. Uz današnje brojeve ide i pregled jedne nedelje."))
                     Text(L("Sa pozivnim kodom poruke prolaze kroz naš server, koji ih ne čuva. Sa svojim ključem idu pravo sa telefona."))
                     if let date = AssistantConsent.date(for: company) {
                         Text(L("Pristanak dat: \(date.formatted(.dateTime.day().month(.wide).year().locale(AppLanguage.shared.current.locale)))"))
@@ -78,21 +78,21 @@ struct AssistantConsentCard: View {
                         Text(L("Pristanak možeš da povučeš kad god hoćeš. Tada slanje odmah prestaje."))
                     }
                 }
-                .font(.system(size: 13))
+                .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 Text(L("Asistent je veštačka inteligencija, a ne lekar ili nutricionista. Može da pogreši."))
-                    .font(.system(size: 13))
+                    .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 20) {
+                HStack(spacing: 16) {
                     Link(L("Politika privatnosti"), destination: LegalLink.privacy)
                     Link(L("Uslovi korišćenja"), destination: LegalLink.terms)
                 }
-                .font(.system(size: 14, weight: .bold))
+                .font(.app(.action))
                 .frame(minHeight: 44)
                 Link(L("Politika privatnosti firme \(company.name)"), destination: company.privacyPolicy)
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.app(.action))
                     .frame(minHeight: 44)
             }
         }
