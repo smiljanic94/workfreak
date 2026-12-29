@@ -1,10 +1,7 @@
 name: MCP
+# checks.yml calls this when the matching files change.
 on:
-  push:
-    branches: [main]
-    paths: [mcp/**, server/src/**, .github/workflows/mcp.yml]
-  pull_request:
-    paths: [mcp/**, server/src/**, .github/workflows/mcp.yml]
+  workflow_call:
 permissions:
   contents: read
 defaults:

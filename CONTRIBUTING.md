@@ -13,7 +13,8 @@ Anyone can contribute. You can write issues and pull requests in Serbian or Engl
 1. Fork the repo and create a branch.
 2. Work in one folder: `apps/ios`, `apps/web`, `server` or `mcp`. Its README has the run and test commands.
 3. Run that folder's checks. The same ones run on your pull request.
-4. In the pull request, say what changed and how you checked it. Add a screenshot if the change is visible.
+4. In the pull request, say what changed, how you checked it and what you didn't check. Add a screenshot if the change is visible.
+5. Wait for the `verified` check. It is green only when every check for the files you changed has passed. If a job was canceled because GitHub had no free Mac, run it again.
 
 ## House rules
 

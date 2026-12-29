@@ -1,0 +1,57 @@
+name: Checks
+# Runs on every pull request, so "verified" always reports and main can require it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.pick.outputs.ios }}
+      mcp: ${{ steps.pick.outputs.mcp }}
+      server: ${{ steps.pick.outputs.server }}
+      web: ${{ steps.pick.outputs.web }}
+    steps:
+      # The checked-out commit is a merge, so its first parent is main before this change.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: pick
+        run: git diff --name-only HEAD^1 HEAD | .github/pick-checks.sh | tee -a "$GITHUB_OUTPUT"
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/ios.yml
+  mcp:
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
+    uses: ./.github/workflows/mcp.yml
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    uses: ./.github/workflows/server.yml
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
+  verified:
+    needs: [changes, ios, mcp, server, web]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A skipped check is fine: nothing it covers has changed. A failed or canceled one is not.
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          PICKED: ${{ needs.changes.result }}
+        run: |
+          echo "changes: $PICKED, all: $RESULTS"
+          [ "$PICKED" = success ] || exit 1
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
