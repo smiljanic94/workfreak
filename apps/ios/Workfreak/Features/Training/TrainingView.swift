@@ -197,8 +197,17 @@ struct TrainingView: View {
                 }
                 .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
                 // Ispod vežbi, da stranica ne skoči kad trening stigne sa sata.
-                ForEach(health.gymSessions.filter { Calendar.current.isDate($0.start, inSameDayAs: day) }) { session in
-                    SessionCard(session: session, total: Lifts.total(logs.filter { $0.day == day }), last: lastTotal, records: records)
+                let sessions = health.gymSessions.filter { Calendar.current.isDate($0.start, inSameDayAs: day) }
+                // Serije se pamte po danu, ne po treningu. Zato zbir i rekordi stoje samo uz najduži.
+                let main = sessions.max { $0.minutes < $1.minutes }?.id
+                ForEach(sessions) { session in
+                    let isMain = session.id == main
+                    SessionCard(
+                        session: session,
+                        total: isMain ? Lifts.total(logs.filter { $0.day == day }) : (sets: 0, lifted: 0),
+                        last: isMain ? lastTotal : nil,
+                        records: isMain ? records : []
+                    )
                         .transition(.opacity)
                 }
             }

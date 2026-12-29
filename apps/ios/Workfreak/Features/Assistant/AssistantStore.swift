@@ -742,6 +742,14 @@ final class AssistantStore {
         persist()
     }
 
+    /// Odustaje od dogovora koji važi za nedelju sa kartice.
+    func dropDeal(_ id: UUID) {
+        guard let review = items.first(where: { $0.id == id })?.week else { return }
+        WeekPacts.shared.remove(week: review.start)
+        Haptics.warning()
+        persist()
+    }
+
     func otherWeekChange(_ id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }), let count = items[index].week?.changes.count, count > 1 else { return }
         items[index].offered = (items[index].offered + 1) % count

@@ -152,7 +152,7 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 | `DayStrip` | Choosing today or one of the seven days before it | `Shared/DayStrip.swift` |
 | `SwipeRow` | A row with shortcuts. Each one also needs a button | `Shared/SwipeRow.swift` |
 | Suggestion card | What the assistant advises now. The only dark card on a main page. It advises and never logs | `Features/Today/TodayView.swift`, `suggestionContent` |
-| `WeekCard` | The weekly review in the chat: the weight, the one thing that held it back and the days it shows on, one deal for next week. All numbers are behind a tap | `Features/Assistant/WeekCard.swift` |
+| `WeekCard` | The weekly review in the chat: the weight, the one thing that held it back and the days it shows on, one deal for next week, or for the days left when the week has already started. While a week runs, its deal can be undone here. All numbers are behind a tap | `Features/Assistant/WeekCard.swift` |
 | `NoticeCard` | Takes the suggestion's place on home when a weekly review is ready or a deal is due today. Tapping it opens the chat | `Features/Assistant/WeekCard.swift` |
 | Assistant card | What the assistant saved or proposes in the chat. Edit on the left, main action on the right | `Features/Assistant/AssistantView.swift`, `cardView` |
 | `settingsCard` | A group of settings in Account and in setup | `Features/Account/ProfileViews.swift` |

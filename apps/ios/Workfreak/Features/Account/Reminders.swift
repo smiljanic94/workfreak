@@ -70,7 +70,7 @@ enum Reminders {
     }
 
     /// Pred veče, ili u podne kad se dogovor odnosi na ceo dan.
-    static func dealMinute(_ change: WeekReview.Change) -> Int { change.kind == .evening ? 17 * 60 : 12 * 60 }
+    nonisolated static func dealMinute(_ change: WeekReview.Change) -> Int { change.kind == .evening ? 17 * 60 : 12 * 60 }
 
     /// Uneto danas, za poruku o dogovoru.
     static var kcalToday = 0
@@ -367,7 +367,8 @@ struct ReminderSync: View {
         Color.clear
             .accessibilityHidden(true)
             .task(id: key) {
-                Reminders.kcalToday = meals.eatenToday.totalKcal
+                // Posle ponoći je to još jučerašnji unos, a dogovor za danas tek počinje.
+                Reminders.kcalToday = FoodDay.isLate(.now) ? 0 : meals.eatenToday.totalKcal
                 await Reminders.plan(mealsToday: loggedToday, weekReady: weekReady)
             }
     }

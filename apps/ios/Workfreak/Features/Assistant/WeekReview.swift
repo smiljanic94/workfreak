@@ -61,6 +61,28 @@ struct WeekReview: Codable, Equatable {
 
         /// Važi za nekoliko dana, pa tih dana ima prednost nad predlogom.
         var isPointed: Bool { kind == .evening || kind == .kcal }
+
+        /// Ista promena za nedelju koja je možda već počela: bez dana koji su prošli. `nil` kad nijedan nije ostao.
+        func remaining(in week: Date, at now: Date) -> Change? {
+            guard now >= week else { return self }
+            let today = Calendar.current.startOfDay(for: now)
+            let isNamed = isPointed && days.count <= 3
+            let left = days.filter { number in
+                let day = WeekReview.day(week, number - 1)
+                guard isNamed else { return day >= today }
+                // Za nekoliko dana stiže podsetnik, pa dan važi samo dok podsetnik još može da stigne.
+                return Calendar.current.date(byAdding: .minute, value: Reminders.dealMinute(self), to: day).map { $0 > now } ?? false
+            }
+            guard !left.isEmpty else { return nil }
+            return Change(key: key, kind: kind, text: isNamed ? Self.limit(kind, left, amount) : text, days: left, amount: amount, was: was)
+        }
+
+        /// „Petak i subota: uveče do 700 kcal.“
+        static func limit(_ kind: Kind, _ days: [Int], _ amount: Double) -> String {
+            kind == .evening
+                ? L("\(WeekReview.names(days)): uveče do \(Fmt.number(amount)) kcal.")
+                : L("\(WeekReview.names(days)): ceo dan do \(Fmt.number(amount)) kcal.")
+        }
     }
 
     /// Kako je prošao dogovor koji je važio za ovu nedelju.
@@ -117,7 +139,7 @@ struct WeekReview: Codable, Equatable {
     }
 
     /// Nedelja se završava u nedelju u 17 h, kad stiže i obaveštenje.
-    private static func isOver(_ start: Date, at date: Date) -> Bool {
+    fileprivate static func isOver(_ start: Date, at date: Date) -> Bool {
         date >= Calendar.current.date(byAdding: .hour, value: 17, to: day(start, 6)) ?? .distantFuture
     }
 
@@ -127,10 +149,10 @@ struct WeekReview: Codable, Equatable {
 
     // MARK: Pregled
 
-    /// `nil` kad se zna premalo: bez bar tri podatka nema pregleda.
+    /// `nil` kad se zna premalo: treba bar tri podatka, ili tri dana sa obrocima. Na to drugo se oslanja i obaveštenje nedeljom.
     static func make(start: Date, health: HealthStore, meals: [Meal], logs: [ExerciseLog], now: Date = .now) -> WeekReview? {
         let this = WeekMeasure(start, health: health, meals: meals, logs: logs, now: now)
-        guard this.items.count >= 3 else { return nil }
+        guard this.items.count >= 3 || this.loggedDays >= 3 else { return nil }
         let last = WeekMeasure(day(start, -7), health: health, meals: meals, logs: logs, now: now)
         let over = isOver(start, at: now)
         let gaps = this.gaps.sorted { $0.weight > $1.weight }
@@ -144,15 +166,8 @@ struct WeekReview: Codable, Equatable {
             },
             weight: weight(start, health: health),
             finding: gaps.first?.finding,
-            changes: over ? gaps.flatMap(\.changes) : [],
-            deal: WeekPacts.shared.pact(for: start).map { pact in
-                let marks = this.marks(pact.change)
-                let done = marks.filter { $0 == true }.count
-                // Za dogovor koji važi svaki dan dva dana mogu da promaknu.
-                let need = pact.change.days.count > 3 ? marks.count - 2 : marks.count
-                let known = marks.contains { $0 != nil }
-                return Deal(text: pact.change.text, done: done, of: marks.count, kept: over && known ? done >= need : nil)
-            }
+            changes: over ? gaps.flatMap(\.changes).compactMap { $0.remaining(in: day(start, 7), at: now) } : [],
+            deal: WeekPacts.shared.pact(for: start).map { this.deal($0.change) }
         )
     }
 
@@ -205,10 +220,16 @@ struct WeekMeasure {
 
     private let days: [Date]
     private let now: Date
+    private let isOver: Bool
+    /// Treninzi se vide i kad ih nema, pa nula nije nepoznato.
+    private let workoutsReadable: Bool
     private let meals: [Date: [Meal]]
     private let trained: Set<Date>
     private let steps: [Date: Double]
     private let sleep: [Date: Double]
+
+    /// Dana sa bar jednim upisanim obrokom.
+    var loggedDays: Int { meals.count }
 
     /// Ono što je pojedeno od 17 h do kraja dana ishrane.
     static func evening(_ meals: [Meal]) -> Int {
@@ -223,6 +244,8 @@ struct WeekMeasure {
         }
         days = (0..<7).map { WeekReview.day(start, $0) }
         self.now = now
+        isOver = WeekReview.isOver(start, at: now)
+        workoutsReadable = health.workoutsReadable
         // Dan bez upisa nije dan sa nula kalorija, pa se računaju samo dani u kojima je nešto upisano.
         self.meals = Dictionary(grouping: meals) { FoodDay.start(of: $0.date) }.filter { inWeek($0.key) }
         // Health i ono što je upisano u aplikaciji, bez duplog brojanja istog dana.
@@ -231,7 +254,7 @@ struct WeekMeasure {
         sleep = values(.sleep)
 
         measureFood()
-        measureTraining(readable: health.workoutsReadable)
+        measureTraining()
         measureSteps()
         measureSleep()
         measureHabits(start: start)
@@ -239,6 +262,16 @@ struct WeekMeasure {
 
     private func bars(_ level: (Date) -> Double?, hit: (Date) -> Bool) -> [WeekReview.Finding.Bar] {
         days.map { .init(level: level($0), hit: hit($0)) }
+    }
+
+    /// Dan ishrane traje do 04:00. Dan koji traje, ili tek dolazi, ne računa se protiv korisnika.
+    private func isDone(_ day: Date) -> Bool {
+        now >= WeekReview.day(day, 1).addingTimeInterval(Double(FoodDay.turn) * 3600)
+    }
+
+    /// Koliko je od nedeljnog cilja do sada trebalo da bude: ceo kad je nedelja gotova, a dok traje srazmerno prošlim danima.
+    private func due(_ goal: Int) -> Int {
+        isOver ? goal : goal * days.filter(isDone).count / 7
     }
 
     private static func round(_ value: Double, to step: Double) -> Double { (value / step).rounded() * step }
@@ -249,7 +282,7 @@ struct WeekMeasure {
 
     private mutating func measureFood() {
         guard !meals.isEmpty else {
-            gap(3, "log", L("Nijedan obrok nije upisan, pa se ne vidi šta koči."), nil, bars({ _ in 0 }, hit: { _ in true }), goal: false, [logChange])
+            gap(3, "log", L("Nijedan obrok nije upisan, pa se ne vidi šta koči."), nil, bars({ isDone($0) ? 0 : nil }, hit: isDone), goal: false, [logChange])
             return
         }
         let goal = Double(Plan.kcalGoal)
@@ -259,12 +292,17 @@ struct WeekMeasure {
         items.append(.init(key: "intake", label: L("Unos u cilju"), value: "\(kcal.count - over.count) / \(kcal.count)", good: (kcal.count - over.count) * 4 >= kcal.count * 3))
         let proteinGoal = Double(Plan.proteinGoal)
         let protein = meals.mapValues { Double($0.totalProtein) }
-        let average = protein.values.reduce(0, +) / Double(protein.count)
+        // Današnji proteini tek stižu, pa ulaze u prosek samo ako drugih dana nema.
+        let closed = protein.filter { isDone($0.key) }
+        let counted = closed.isEmpty ? protein : closed
+        let average = counted.values.reduce(0, +) / Double(counted.count)
         items.append(.init(key: "protein", label: L("Proteini"), value: "\(Fmt.number(average)) g", good: average >= proteinGoal * 0.85))
 
-        if kcal.count < 5 {
-            let title = L("Obroci su upisani \(kcal.count) od 7 dana, pa se ne vidi šta koči.")
-            gap(2.5, "log", title, nil, bars({ kcal[$0] == nil ? 0 : 1 }, hit: { kcal[$0] == nil }), goal: false, [logChange])
+        // Traži se pet od sedam dana, a dok nedelja traje isto toliko od dana koji su prošli.
+        let passed = days.filter { isDone($0) || kcal[$0] != nil }.count
+        if kcal.count * 7 < passed * 5 {
+            let title = L("Obroci su upisani \(kcal.count) od \(passed) dana, pa se ne vidi šta koči.")
+            gap(2.5, "log", title, nil, bars({ kcal[$0] != nil ? 1 : isDone($0) ? 0 : nil }, hit: { kcal[$0] == nil && isDone($0) }), goal: false, [logChange])
         }
         let excess = over.reduce(0) { $0 + (kcal[$1] ?? 0) - goal }
         if kcal.count >= 3, excess >= 400 {
@@ -273,7 +311,7 @@ struct WeekMeasure {
         if average < proteinGoal * 0.85 {
             let amount = min(proteinGoal, Self.round(average + 30, to: 10))
             gap(1.5, "protein", L("Proteina je bilo \(Fmt.number(average)) g dnevno, a cilj je \(Plan.proteinGoal)."), nil,
-                bars({ day in protein[day].map { $0 / proteinGoal } }, hit: { day in protein[day].map { $0 < proteinGoal * 0.85 } ?? false }), goal: true,
+                bars({ day in protein[day].map { $0 / proteinGoal } }, hit: { day in counted[day].map { $0 < proteinGoal * 0.85 } ?? false }), goal: true,
                 [change("protein", .protein, L("Svaki dan: bar \(Fmt.number(amount)) g proteina."), Self.everyDay, amount, was: average)])
         }
     }
@@ -306,25 +344,25 @@ struct WeekMeasure {
             detail = L("Uveče je tada bilo oko \(Fmt.number(Self.round(bad, to: 50))) kcal, ostalim danima \(Fmt.number(Self.round(usual, to: 50))).")
             // Dovoljno malo da dan stane u cilj, ali ne ispod onoga što je ostalim danima uobičajeno, ako i to staje.
             let limit = max(400, Self.round(min(max(usual, bad - average), bad - average + 100), to: 50))
-            changes.append(change("intake", .evening, L("\(WeekReview.names(where_)): uveče do \(Fmt.number(limit)) kcal."), where_, limit, was: Self.round(bad, to: 50)))
+            changes.append(change("intake", .evening, WeekReview.Change.limit(.evening, where_, limit), where_, limit, was: Self.round(bad, to: 50)))
         } else {
             detail = L("Višak nije samo uveče, nego kroz ceo dan.")
         }
-        changes.append(change("intake", .kcal, L("\(WeekReview.names(where_)): ceo dan do \(Fmt.number(goal)) kcal."), where_, goal, was: goal + average))
+        changes.append(change("intake", .kcal, WeekReview.Change.limit(.kcal, where_, goal), where_, goal, was: goal + average))
         gap(1.8 + min(1.4, excess / 1500), "intake", title, detail, bars({ day in kcal[day].map { $0 / goal } }, hit: over.contains), goal: true, changes)
     }
 
     // MARK: Trening, koraci, san
 
-    private mutating func measureTraining(readable: Bool) {
-        guard !trained.isEmpty || readable else { return }
+    private mutating func measureTraining() {
+        guard !trained.isEmpty || workoutsReadable else { return }
         // Ko je trening izabrao kao naviku, ima svoj dogovor; ostali četiri nedeljno.
         let goal = HabitStore.shared.habits.first { $0.kind == .training }?.limit ?? 4
-        items.append(.init(key: "training", label: L("Trening"), value: "\(trained.count) / \(goal)", good: trained.count >= goal))
-        guard trained.count < goal else { return }
+        items.append(.init(key: "training", label: L("Trening"), value: "\(trained.count) / \(goal)", good: trained.count >= due(goal)))
+        guard trained.count < due(goal) else { return }
         let count = trained.count
         gap(count == 0 ? 2.9 : count == 1 ? 2.6 : 1.6, "training", L("Treninga je bilo \(count), a cilj je \(goal)."), nil,
-            bars({ day in trained.contains(day) ? 1 : day > now ? nil : 0 }, hit: { !trained.contains($0) }), goal: false,
+            bars({ trained.contains($0) ? 1 : isDone($0) ? 0 : nil }, hit: { !trained.contains($0) && isDone($0) }), goal: false,
             [change("training", .training, L("Treninga bar \(count + 1), prvi do srede."), Self.everyDay, Double(count + 1), was: Double(count))])
     }
 
@@ -333,13 +371,13 @@ struct WeekMeasure {
     }
 
     private mutating func measureSteps() {
-        guard let value = average(steps) else { return }
-        let steps = steps
+        let steps = steps, closed = steps.filter { isDone($0.key) }
+        guard let value = average(closed) else { return }
         items.append(.init(key: "steps", label: L("Koraci"), value: Fmt.number(value), good: value >= 7000))
         guard value < 7000 else { return }
         let amount = min(7000, Self.round(value + 1000, to: 500))
         gap(1.2, "steps", L("Koraka je bilo \(Fmt.number(value)) dnevno, a cilj je \(Fmt.number(7000))."), nil,
-            bars({ day in steps[day].map { $0 / 7000 } }, hit: { day in steps[day].map { $0 < 7000 } ?? false }), goal: true,
+            bars({ day in steps[day].map { $0 / 7000 } }, hit: { day in closed[day].map { $0 < 7000 } ?? false }), goal: true,
             [change("steps", .steps, L("Svaki dan: bar \(Fmt.number(amount)) koraka."), Self.everyDay, amount, was: value)])
     }
 
@@ -368,8 +406,8 @@ struct WeekMeasure {
                 count = store.used(habit, through: days[6])
                 // Nedelja u kojoj je navika tek dodata ne računa se protiv korisnika.
                 guard store.isKnown(habit), count >= habit.limit || habit.isAuto || habit.start <= start else { continue }
-                items.append(.init(key: key, label: habit.name, value: "\(count) / \(habit.limit)", good: count >= habit.limit))
-                short = habit.limit - count
+                items.append(.init(key: key, label: habit.name, value: "\(count) / \(habit.limit)", good: count >= due(habit.limit)))
+                short = due(habit.limit) - count
             } else {
                 let known = marks.values.filter { $0 != .none }.count
                 guard known >= 3 else { continue }
@@ -401,17 +439,49 @@ struct WeekMeasure {
         gaps.append((weight, .init(key: key, title: title, detail: detail, bars: bars, hasGoal: goal), changes))
     }
 
+    /// Kako je dogovor prošao. Dok može da se stigne ili se ne zna, `kept` je `nil`.
+    func deal(_ change: WeekReview.Change) -> WeekReview.Deal {
+        let marks = marks(change)
+        let done = marks.filter { $0 == true }.count
+        let habit = habit(change)
+        let need: Int, left: Int, known: Bool
+        if change.kind == .training {
+            need = marks.count
+            left = days.filter { !trained.contains($0) && now < WeekReview.day($0, 1) }.count
+            known = workoutsReadable || !trained.isEmpty
+        } else if let habit, habit.isKeep {
+            need = marks.count
+            left = days.filter { !HabitStore.shared.happened(habit, on: $0) && now < WeekReview.day($0, 1) }.count
+            known = HabitStore.shared.isKnown(habit)
+        } else {
+            // Kad dogovor važi svaki dan, dva dana mogu da promaknu, a u već započetoj nedelji jedan. Najviše nedeljno je granica, pa tu ne može nijedan.
+            let isLimit = habit.map { $0.kind != .bed } ?? false
+            need = marks.count - (isLimit || marks.count <= 3 ? 0 : marks.count == 7 ? 2 : 1)
+            left = zip(change.days, marks).filter { $1 == nil && !isDone(days[$0 - 1]) }.count
+            known = marks.contains { $0 != nil }
+        }
+        let kept: Bool? = !isOver ? nil : done >= need ? true : done + left >= need || !known ? nil : false
+        return .init(text: change.text, done: done, of: marks.count, kept: kept)
+    }
+
+    private func habit(_ change: WeekReview.Change) -> Habit? {
+        change.kind == .habit ? HabitStore.shared.habits.first { "habit:" + $0.id.uuidString == change.key } : nil
+    }
+
     /// Kako dogovor stoji po danima za koje važi. `nil` je dan koji još traje, ili za koji se ne zna.
-    /// Kod broja treninga mesta ima koliko i treninga, a ne koliko i dana.
+    /// Trening i navika koja se održava broje se na nedelju, pa mesta ima koliko je dogovoreno puta, a ne koliko i dana.
     func marks(_ change: WeekReview.Change) -> [Bool?] {
         if change.kind == .training {
             return (0..<Int(change.amount)).map { $0 < trained.count ? true : nil }
         }
-        let habit = HabitStore.shared.habits.first { "habit:" + $0.id.uuidString == change.key }
+        let habit = habit(change)
+        if let habit, habit.isKeep {
+            let count = HabitStore.shared.used(habit, through: days[6])
+            return (0..<Int(change.amount)).map { $0 < count ? true : nil }
+        }
         return change.days.map { number in
             let day = days[number - 1]
-            // Dan ishrane traje do 04:00.
-            let isDone = now >= WeekReview.day(day, 1).addingTimeInterval(Double(FoodDay.turn) * 3600)
+            let isDone = isDone(day)
             switch change.kind {
             case .evening, .kcal:
                 guard let eaten = meals[day] else { return nil }

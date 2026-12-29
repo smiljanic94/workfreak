@@ -10,22 +10,28 @@ struct WeekCard: View {
     var onAccept: () -> Void
     var onOther: () -> Void
     var onUndo: () -> Void
+    /// Odustajanje od dogovora koji važi za ovu nedelju.
+    var onDrop: () -> Void
     @State private var expanded = false
 
     private var pact: WeekPacts.Pact? { WeekPacts.shared.pact(for: WeekReview.day(review.start, 7)) }
+    /// Nedelja na koju se ponuda odnosi je već počela.
+    private var hasStarted: Bool { Date.now >= WeekReview.day(review.start, 7) }
+    /// Dok nedelja traje, od dogovora može da se odustane.
+    private var canDrop: Bool { live && !review.isOver }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            if let deal = review.deal { dealRow(deal) }
+            if let deal = review.deal, !canDrop || WeekPacts.shared.pact(for: review.start) != nil { dealRow(deal) }
             head
             if let finding = review.finding {
                 FindingBox(finding: finding)
             } else {
-                Text(L("Ništa nije kočilo. Ponovi istu nedelju."))
+                Text(review.isOver ? L("Ništa nije kočilo. Ponovi istu nedelju.") : L("Za sada ništa ne koči."))
                     .font(.app(.strong))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if live, review.isOver, !review.changes.isEmpty { offer }
+            if live, review.isOver, pact != nil || !review.changes.isEmpty { offer }
             numbers
         }
         .foregroundStyle(Theme.ink)
@@ -65,24 +71,38 @@ struct WeekCard: View {
     private func dealRow(_ deal: WeekReview.Deal) -> some View {
         let title = deal.kept == true ? L("Dogovor je ispunjen: \(deal.done) od \(deal.of)") : L("Dogovor: \(deal.done) od \(deal.of)")
         return HStack(spacing: 10) {
-            Image(systemName: deal.kept == true ? "checkmark" : "flag")
-                .font(.symbol(14, .heavy))
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.app(.value))
-                    .monospacedDigit()
-                Text(deal.text)
-                    .font(.app(.note))
-                    .foregroundStyle(Theme.peachInk)
-                    .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
+                Image(systemName: deal.kept == true ? "checkmark" : "flag")
+                    .font(.symbol(14, .heavy))
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title)
+                        .font(.app(.value))
+                        .monospacedDigit()
+                    Text(deal.text)
+                        .font(.app(.note))
+                        .foregroundStyle(Theme.peachInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .accessibilityElement(children: .combine)
+            if canDrop {
+                Button(action: onDrop) {
+                    Image(systemName: "trash")
+                        .font(.symbol(14, .bold))
+                        .frame(width: 36, height: 36)
+                        .background(Circle().fill(Theme.card))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Poništi") + ": " + deal.text)
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(deal.kept == true ? Theme.sage : deal.kept == false ? Theme.butter : Theme.ground))
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: Dogovor
@@ -90,7 +110,7 @@ struct WeekCard: View {
     private var offer: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(pact.map { Self.when($0.change) } ?? L("Za sledeću nedelju"))
+                Text(pact.map { Self.when($0.change, hasStarted: hasStarted) } ?? (hasStarted ? L("Za ovu nedelju") : L("Za sledeću nedelju")))
                     .font(.app(.label))
                     .foregroundStyle(Theme.muted)
                     .monospacedDigit()
@@ -104,7 +124,7 @@ struct WeekCard: View {
                             .hidden()
                             .accessibilityHidden(true)
                     }
-                    Text(pact?.change.text ?? review.changes[min(offered, review.changes.count - 1)].text)
+                    Text(pact?.change.text ?? (review.changes.indices.contains(offered) ? review.changes[offered] : review.changes.first)?.text ?? "")
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                 }
@@ -129,14 +149,14 @@ struct WeekCard: View {
     }
 
     /// Kad će korisnik ponovo videti dogovor.
-    static func when(_ change: WeekReview.Change) -> String {
+    static func when(_ change: WeekReview.Change, hasStarted: Bool) -> String {
         if change.isPointed, change.days.count <= 3 {
             return Reminders.isOn
                 ? L("Javljam se: \(WeekReview.names(change.days)) u \(Habit.clock(Reminders.dealMinute(change)))")
                 : L("Videćeš ga na početnoj tih dana")
         }
         switch change.kind {
-        case .habit: return L("Važi do kraja sledeće nedelje")
+        case .habit: return hasStarted ? L("Važi do kraja ove nedelje") : L("Važi do kraja sledeće nedelje")
         case .sleep: return L("Videćeš ga na početnoj svake večeri")
         case .evening, .kcal: return L("Videćeš ga na početnoj svakog dana")
         default: return L("Videćeš ga na početnoj svakog jutra")

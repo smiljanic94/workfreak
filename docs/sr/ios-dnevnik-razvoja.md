@@ -800,3 +800,18 @@ Nemanja je pitao zašto pregled nedelje postoji, pa: „možda je to nešto za p
 - Health se čita 17 dana umesto 14, da i u sredu postoji cela nedelja pre one o kojoj se govori.
 
 Provereno u simulatoru sa izmišljenim brojevima, na sedam slučajeva: višak uveče, posle ponoći i kroz ceo dan, pet dana preko cilja, tri upisana dana, malo treninga, sna, proteina i koraka, i nedelja bez propusta; raspored obaveštenja; ponuda, prihvatanje, svi brojevi, dogovor na početnoj, ispunjen i neispunjen dogovor, na srpskom i nemačkom. Nije provereno: isporuka obaveštenja, alat uz pravog asistenta, nedelja koja još traje, ostala tri jezika, mali telefon i telefon.
+
+## Korak 61: pregled nedelje računa pošteno (29. decembar 2026)
+
+Pregled koda je našao devet grešaka, skoro sve u pregledu nedelje iz koraka 60. Pri popravci se videla i deseta.
+
+- **Dogovor o treningu** je važio kao ispunjen već posle jednog treninga od tri. Sada se traži ceo broj, a nedelja bez treninga je neispunjena kad se treninzi vide u Health-u.
+- **Navika koja se održava** broji se do dogovora za nedelju („3 od 3“), a ne po danima. Kod „najviše 1× nedeljno“ više ne mogu da promaknu dva puta preko granice.
+- **Dan koji traje se ne računa.** Dogovor je neispunjen tek kad više ne može da se stigne, pa nedeljno veče ostaje otvoreno do 04:00. Dok nedelja traje, obroci, treninzi i navike se mere prema danima koji su prošli, a budući dani nisu propušteni. Današnji proteini i koraci ne ulaze u prosek.
+- **Ponuda od ponedeljka do srede** važi za tekuću nedelju: dani koji su prošli otpadaju, a dan sa podsetnikom ostaje samo dok podsetnik još može da stigne. Iznad piše „Za ovu nedelju“. Dogovor za svaki dan, sklopljen u toku nedelje, dozvoljava jedan propust, a ne dva.
+- **Od dogovora može da se odustane** i dok njegova nedelja traje: kanta je u redu dogovora. Prvo je tu pisalo „Poništi“, ali je na nemačkom ta reč lomila naslov.
+- **Pregled postoji** i kad ima samo obroka, od tri upisana dana. Na to se već oslanjalo obaveštenje nedeljom.
+- **Podsetnik za dogovor** posle ponoći više ne računa jučerašnji unos kao današnji.
+- **Dva treninga u danu:** serije, kilogrami i rekordi stoje samo uz najduži, jer se pamte po danu, a ne po treningu.
+
+Provereno u simulatoru: 31 izmišljena nedelja kroz stari i novi kod, odustajanje od dogovora, kartice na užem ekranu i dan sa dva treninga. Nije provereno: podsetnik posle ponoći, isporuka obaveštenja, pravi Health i telefon.

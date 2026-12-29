@@ -480,7 +480,8 @@ struct AssistantView: View {
                     live: store.items.contains { $0.id == item.id },
                     onAccept: { withAnimation(.snappy(duration: 0.25)) { store.acceptWeek(item.id) } },
                     onOther: { withAnimation(.snappy(duration: 0.25)) { store.otherWeekChange(item.id) } },
-                    onUndo: { withAnimation(.snappy(duration: 0.25)) { store.undoWeek(item.id) } }
+                    onUndo: { withAnimation(.snappy(duration: 0.25)) { store.undoWeek(item.id) } },
+                    onDrop: { withAnimation(.snappy(duration: 0.25)) { store.dropDeal(item.id) } }
                 )
                 .modifier(holding(item, text: review.plainText))
             }
