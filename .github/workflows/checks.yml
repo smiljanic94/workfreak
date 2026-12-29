@@ -50,11 +50,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # A skipped check is fine: nothing it covers has changed. A failed or canceled one is not.
+      # Each picked check must say "success" and each other one "skipped". Anything else blocks the merge,
+      # because GitHub has more results than "failure": a job that never got a Mac ended as "abandoned".
       - env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-          PICKED: ${{ needs.changes.result }}
+          CHECKS: >-
+            changes=true:${{ needs.changes.result }}
+            ios=${{ needs.changes.outputs.ios }}:${{ needs.ios.result }}
+            mcp=${{ needs.changes.outputs.mcp }}:${{ needs.mcp.result }}
+            server=${{ needs.changes.outputs.server }}:${{ needs.server.result }}
+            web=${{ needs.changes.outputs.web }}:${{ needs.web.result }}
         run: |
-          echo "changes: $PICKED, all: $RESULTS"
-          [ "$PICKED" = success ] || exit 1
-          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac
+          bad=0
+          for check in $CHECKS; do
+            case "${check#*=}" in
+              true:success|false:skipped) echo "ok   $check" ;;
+              *) echo "BAD  $check"; bad=1 ;;
+            esac
+          done
+          exit $bad
