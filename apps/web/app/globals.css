@@ -1191,7 +1191,8 @@ small {
 }
 
 /* Šta asistent zna */
-#beleske {
+#beleske,
+#nedelja {
   padding-bottom: var(--gap);
 }
 
@@ -1288,6 +1289,146 @@ small {
   padding: 0 14px;
   border-radius: 22px;
   font-size: 15px;
+  font-weight: 600;
+}
+
+/* Pregled nedelje */
+.week {
+  background: #fff;
+  color: var(--ink);
+  border-radius: 24px;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+}
+
+.week strong,
+.week small {
+  display: block;
+}
+
+.week small {
+  font-size: 14px;
+}
+
+.week-deal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  background: var(--sage);
+  line-height: 1.4;
+}
+
+.week-deal svg {
+  flex: none;
+}
+
+.week-deal small {
+  color: var(--peach-ink);
+}
+
+.week-finding {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--ground);
+}
+
+.week-finding h3 {
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+/* 72 px za stubiće i 20 px za slova ispod njih. */
+.week-days {
+  position: relative;
+  height: 92px;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+}
+
+.week-days span {
+  display: grid;
+  grid-template-rows: 72px 20px;
+  align-items: end;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.week-days span[data-short="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.week-days i {
+  border-radius: 6px;
+  background: #d5d8e2;
+}
+
+.week-days span[data-short="true"] i {
+  background: var(--ink);
+}
+
+.week-days b {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1.5px dashed #97a1c8;
+}
+
+.week-offer {
+  display: grid;
+  gap: 4px;
+  padding-inline: 4px;
+}
+
+.week-offer div {
+  display: grid;
+}
+
+.week-offer strong {
+  grid-area: 1 / 1;
+  line-height: 1.4;
+}
+
+.week-offer strong[data-shown="false"] {
+  visibility: hidden;
+}
+
+/* Na najužim telefonima dugmad idu jedno ispod drugog. */
+.week-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 8px;
+}
+
+.week-actions .button {
+  padding: 0 12px;
+}
+
+.button.quiet {
+  background: var(--ground);
+  color: var(--ink);
+}
+
+.button.quiet:hover {
+  background: var(--peach-soft);
+}
+
+.week-agreed {
+  min-height: 52px;
+  border-radius: 26px;
+  background: var(--sage);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   font-weight: 600;
 }
 

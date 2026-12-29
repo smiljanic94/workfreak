@@ -278,6 +278,29 @@ export const de: Dict = {
       fish: "Isst keinen Fisch",
     },
   },
+  week: {
+    title: "Ein kleiner Schubs, jede Woche.",
+    lead: "Einmal pro Woche zeigt dir Workfreak, wo es gehakt hat und wie du es änderst. Du nimmst dir eine Sache vor. Klappt es nicht, hilft es dir zurück in die Spur.",
+    demo: {
+      title: "Deine Woche",
+      kept: "Abmachung erfüllt: 2 von 2",
+      last: "Trainings: mindestens 2, das erste bis Mittwoch.",
+      finding: "Du hast {1} h pro Nacht geschlafen. Das Ziel ist 7.",
+      days: ["M", "D", "M", "D", "F", "S", "S"],
+      next: "Für nächste Woche",
+      sleep:
+        "Jede Nacht: mindestens {1} h Schlaf. Geh eine halbe Stunde früher ins Bett.",
+      training: "Trainings: mindestens 3, das erste bis Mittwoch.",
+      when: {
+        sleep: "Du siehst sie jeden Abend auf der Startseite",
+        training: "Du siehst sie jeden Morgen auf der Startseite",
+      },
+      accept: "Mache ich",
+      other: "Etwas anderes",
+      agreed: "Abgemacht",
+      undo: "Rückgängig",
+    },
+  },
   connect: {
     how: "So verbindest du deine KI",
     title: "Verbinde deine eigene KI.",

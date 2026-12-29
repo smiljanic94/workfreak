@@ -268,6 +268,29 @@ export const en: Dict = {
       fish: "Doesn't eat fish",
     },
   },
+  week: {
+    title: "A little push, every week.",
+    lead: "Once a week, Workfreak shows you where you slipped and how to fix it. You pick one thing to work on. If you mess it up, it helps you get back on track.",
+    demo: {
+      title: "Your week",
+      kept: "Deal kept: 2 of 2",
+      last: "Workouts: at least 2, the first by Wednesday.",
+      finding: "You slept {1} h a night. The goal is 7.",
+      days: ["M", "T", "W", "T", "F", "S", "S"],
+      next: "For next week",
+      sleep:
+        "Every night: at least {1} h of sleep. Go to bed half an hour earlier.",
+      training: "Workouts: at least 3, the first by Wednesday.",
+      when: {
+        sleep: "You'll see it on the home page every evening",
+        training: "You'll see it on the home page every morning",
+      },
+      accept: "I'm in",
+      other: "Something else",
+      agreed: "Agreed",
+      undo: "Undo",
+    },
+  },
   connect: {
     how: "How to connect your AI",
     title: "Connect your own AI.",

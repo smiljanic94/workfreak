@@ -271,6 +271,28 @@ export const es: Dict = {
       fish: "No come pescado",
     },
   },
+  week: {
+    title: "Un empujoncito cada semana.",
+    lead: "Una vez por semana, Workfreak te enseña dónde has fallado y cómo arreglarlo. Eliges una sola cosa que mejorar. Si no te sale, te ayuda a retomar el camino.",
+    demo: {
+      title: "Tu semana",
+      kept: "Acuerdo cumplido: 2 de 2",
+      last: "Entrenos: al menos 2, el primero antes del miércoles.",
+      finding: "Dormiste {1} h por noche. El objetivo es 7.",
+      days: ["L", "M", "X", "J", "V", "S", "D"],
+      next: "Para la próxima semana",
+      sleep: "Cada noche: al menos {1} h de sueño. Acuéstate media hora antes.",
+      training: "Entrenos: al menos 3, el primero antes del miércoles.",
+      when: {
+        sleep: "Lo verás en el inicio cada noche",
+        training: "Lo verás en el inicio cada mañana",
+      },
+      accept: "Lo hago",
+      other: "Otra cosa",
+      agreed: "De acuerdo",
+      undo: "Deshacer",
+    },
+  },
   connect: {
     how: "Cómo conectar tu IA",
     title: "Conecta tu propia IA.",
