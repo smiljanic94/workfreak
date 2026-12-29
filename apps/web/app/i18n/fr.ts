@@ -3,11 +3,11 @@ import type { Dict } from "./sr";
 // Ispred „:“, „?“ i „!“ francuski traži razmak; \u00a0 ne dozvoljava prelom reda na tom mestu.
 export const fr: Dict = {
   meta: {
-    title: "Workfreak | Travaille sur toi.",
+    title: "Workfreak | Une journée qui fait du bien.",
     description:
-      "Repas, séances, sommeil et agenda dans une seule app iPhone, avec un assistant qui calcule chaque suggestion à partir de tes chiffres.",
+      "Termine ta journée de travail en sachant que tu as aussi fait quelque chose pour toi. Repas, séances, sommeil et agenda dans une app iPhone gratuite. Ton journal est sur ton iPhone, sans compte.",
     imageAlt:
-      "Workfreak\u00a0: Travaille sur toi. L'écran Aujourd'hui de l'app iPhone.",
+      "Workfreak\u00a0: Une journée qui fait du bien. L'écran Aujourd'hui de l'app iPhone.",
   },
   header: {
     sections: "Sections",
@@ -26,8 +26,8 @@ export const fr: Dict = {
     language: "Langue",
   },
   hero: {
-    title: "Dis-le. C'est noté.",
-    lead: "Repas, séances, sommeil et agenda dans une app iPhone gratuite. Ton journal est sur ton iPhone, sans compte.",
+    title: "Une journée qui fait du bien.",
+    lead: "Termine ta journée de travail en sachant que tu as aussi fait quelque chose pour toi. Repas, séances, sommeil et agenda dans une app iPhone gratuite. Ton journal est sur ton iPhone, sans compte.",
     store: ["Bientôt sur l'", "App Store"],
     star: ["Étoile sur", "GitHub"],
   },
@@ -72,7 +72,7 @@ export const fr: Dict = {
   },
   meal: {
     title: "Prends ton assiette en photo, puis corrige l'estimation.",
-    lead: "À partir de la photo, l'assistant estime les ingrédients, les calories et les macros. C'est une estimation, pas une mesure, donc le dernier mot te revient.",
+    lead: "Profite de ton déjeuner. Prends une photo et l'assistant estime les calories. Il se trompe parfois, alors vérifie avant d'enregistrer. Le plan de calories est fait pour perdre du poids.",
     points: [
       [
         "Portion",
@@ -104,8 +104,8 @@ export const fr: Dict = {
     },
   },
   training: {
-    title: "Matériel occupé\u00a0? Le remplacement est prêt.",
-    lead: "Tu choisis ce que tu travailles aujourd'hui, du bas du corps aux bras. Chaque exercice a une animation, des séries à cocher et un remplacement expliqué.",
+    title: "Matériel occupé\u00a0? Change d'exercice.",
+    lead: "La dernière fois, 70 kg. Aujourd'hui, 72,5. Chaque exercice affiche les chiffres de la dernière fois, une animation et un remplacement si le matériel est occupé.",
     demo: {
       exercises: "Exercices",
       progress: "{1} sur {2}",
@@ -136,7 +136,7 @@ export const fr: Dict = {
   },
   schedule: {
     title: "Vois où ta séance tient entre deux réunions.",
-    lead: "L'app lit le calendrier de ton iPhone et montre les créneaux libres jusqu'à 23:00. L'assistant ne reçoit que les heures occupées et libres, sans le nom des réunions.",
+    lead: "Une heure pour toi, ça fait du bien. L'app trouve les créneaux libres de ton calendrier, et tu vois où la placer. L'assistant ne voit que les heures occupées et libres, jamais le nom des réunions.",
     demo: {
       you: "Toi",
       assistant: "Assistant",
@@ -159,7 +159,7 @@ export const fr: Dict = {
   },
   watch: {
     title: "Coche tes séries au poignet.",
-    lead: "L'iPhone peut rester dans le sac. La montre affiche l'exercice, le poids et le pouls, mesure le repos et enregistre la séance dans Apple Health. Touche la coche de la première montre.",
+    lead: "Dernière série, terminée. La montre la note, mesure le repos et affiche ton pouls, donc l'iPhone peut rester dans le sac. Essaie la coche de la première montre.",
     screens: [
       [
         "Série",
@@ -215,10 +215,7 @@ export const fr: Dict = {
   },
   assistant: {
     title: "Du poulet et du riz\u00a0? Dis-le, c'est tout.",
-    lead: "Tu parles, tu écris ou tu envoies une photo. L'assistant note le repas, la série ou le poids et te dit ce qu'il reste pour aujourd'hui.",
-    languages:
-      "Il écoute et répond dans la langue que tu choisis\u00a0: français, anglais, allemand, espagnol ou serbe.",
-    undo: "Chaque saisie s'annule en un geste. Essaie les exemples.",
+    lead: "Dis-le comme à un ami\u00a0: «\u00a0Squats terminés, 100 kg, quatre séries.\u00a0» L'assistant les note et te dit la suite. Il parle français, anglais, allemand, espagnol et serbe. Chaque saisie s'annule en un geste.",
     demo: {
       eaten: "{1} kcal sur {2} consommées",
       saved: "noté",
@@ -261,11 +258,7 @@ export const fr: Dict = {
   },
   notes: {
     title: "Dis une seule fois que tu ne manges pas de poisson.",
-    offer:
-      "Quand tu parles d'une habitude, d'une blessure ou d'un aliment que tu ne manges pas, l'assistant propose de le retenir. Il n'enregistre une note que si tu la confirmes ou la demandes.",
-    use: "Ensuite, il respecte tes notes dans chaque suggestion. Si tu t'entraînes le matin et que la matinée passe sans séance, il propose le prochain créneau libre.",
-    control:
-      "Tu vois toutes les notes au même endroit et tu les supprimes en un geste.",
+    lead: "Ça fait plaisir quand quelqu'un s'en souvient. Mal au genou\u00a0? Pas de poisson\u00a0? Dis-le une fois. L'assistant n'enregistre une note que si tu la confirmes ou la demandes, et tu la supprimes en un geste.",
     demo: {
       ask: "Je ne mange jamais de poisson. Qu'est-ce que je dîne\u00a0?",
       answer:
@@ -289,7 +282,7 @@ export const fr: Dict = {
   connect: {
     how: "Comment connecter ton IA",
     title: "Connecte ta propre IA.",
-    lead: "Scanne un QR code sur ton ordinateur et c'est connecté.",
+    lead: "Utilise ta propre clé API, ou laisse Claude Code noter repas et séries depuis ton ordinateur. Les deux commencent par un QR code.",
     write: "Peut modifier",
     key: {
       title: "L'assistant de l'app",
@@ -316,9 +309,9 @@ export const fr: Dict = {
   },
   privacy: {
     policy: "Politique de confidentialité",
-    title: "Tu sais ce qui quitte ton iPhone.",
-    lead: "Ton journal est sur ton iPhone et tu n'as pas besoin de compte. L'assistant ne reçoit rien avant ton accord.",
-    how: "Avec un code d'invitation, les messages passent par notre serveur, qui les compte pour la limite quotidienne et ne conserve pas leur contenu. Les réponses viennent alors de Claude, un modèle d'Anthropic. Avec ta propre clé, ils vont directement de l'iPhone à la société de la clé : Anthropic ou OpenAI. Apple transforme la voix en texte. Si tu connectes un ordinateur, il reçoit une copie chiffrée que notre serveur ne peut pas lire.",
+    title: "Ce qui quitte ton iPhone.",
+    lead: "Ta santé ne regarde que toi. Le journal reste sur ton iPhone, il n'y a pas de compte, et l'assistant ne reçoit rien avant ton accord.",
+    how: "Avec un code d'invitation, les messages passent par notre serveur jusqu'à Claude. Nous les comptons sans conserver leur contenu. Avec ta propre clé, ils vont directement chez Anthropic ou OpenAI. Apple transforme la voix en texte. Un ordinateur connecté reçoit une copie chiffrée que notre serveur ne peut pas lire.",
     stays: {
       title: "Reste sur l'iPhone",
       items: [
@@ -343,8 +336,7 @@ export const fr: Dict = {
   },
   story: {
     title: "Tout a commencé sur le web.",
-    lead: "Le premier Workfreak était une app web, créée fin 2025. Elle a gagné un prix de la semaine et a été lancée sur Product Hunt, mais ce n'était pas la bonne plateforme. Nous en avons tiré les leçons pour créer la v2\u00a0: plus simple, avec un code open source que chacun peut vérifier.",
-    own: "Tes données restent à toi. Le journal est sur ton iPhone et nous n'avons aucune copie que nous pourrions lire. Tu peux aussi connecter ton propre agent IA, selon les conditions de confidentialité que tu as déjà avec son éditeur.",
+    lead: "Le premier Workfreak était une app web. Ce n'était pas sa place. Nous avons recommencé sur iPhone. Nous n'avons aucune copie de ton journal que nous pourrions lire. Si tu connectes ton propre agent IA, les conditions de son éditeur s'appliquent.",
     hunt: {
       place: "#12",
       text: "du jour sur Product Hunt, parmi plus de 300 lancements",
@@ -386,8 +378,8 @@ export const fr: Dict = {
     },
   },
   source: {
-    title: "Tu n'as pas à nous croire sur parole.",
-    lead: "Workfreak est gratuit et open source. Le code de l'app, du serveur et de ce site est public, donc chacun peut voir ce qui est envoyé et à qui.",
+    title: "Vérifie le code.",
+    lead: "L'app, le serveur et ce site sont sur GitHub, sous licence MIT. Lis ce qui est envoyé et à qui.",
     button: "Voir le code sur GitHub",
     check: {
       title: "Vérifie",
@@ -401,7 +393,7 @@ export const fr: Dict = {
     },
     contribute: {
       title: "Contribue",
-      text: "Signale un bug, propose un changement ou envoie-le directement. Aucune expérience requise.",
+      text: "Signale un bug, propose un changement ou envoie-le directement.",
       link: "Comment aider",
     },
   },

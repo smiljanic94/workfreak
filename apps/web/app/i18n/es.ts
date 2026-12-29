@@ -2,11 +2,11 @@ import type { Dict } from "./sr";
 
 export const es: Dict = {
   meta: {
-    title: "Workfreak | Trabaja en ti.",
+    title: "Workfreak | Siéntete bien con tu día.",
     description:
-      "Comidas, entreno, sueño y agenda en una sola app para iPhone, con un asistente que calcula cada sugerencia a partir de tus números.",
+      "Termina la jornada sabiendo que también hiciste algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
     imageAlt:
-      "Workfreak: Trabaja en ti. La pantalla Hoy de la app para iPhone.",
+      "Workfreak: Siéntete bien con tu día. La pantalla Hoy de la app para iPhone.",
   },
   header: {
     sections: "Secciones",
@@ -25,8 +25,8 @@ export const es: Dict = {
     language: "Idioma",
   },
   hero: {
-    title: "Dilo. Ya está apuntado.",
-    lead: "Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
+    title: "Siéntete bien con tu día.",
+    lead: "Termina la jornada sabiendo que también hiciste algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
     store: ["Muy pronto en el", "App Store"],
     star: ["Estrella en", "GitHub"],
   },
@@ -71,7 +71,7 @@ export const es: Dict = {
   },
   meal: {
     title: "Haz una foto del plato y corrige la estimación.",
-    lead: "A partir de la foto, el asistente estima ingredientes, calorías y macros. Es una estimación, no una medición, así que la última palabra es tuya.",
+    lead: "Disfruta de la comida. Haz una foto y el asistente estima las calorías. A veces se equivoca, así que revísalo antes de guardar. El plan de calorías está pensado para perder peso.",
     points: [
       ["Ración", "La cambias por cuartos y el total se recalcula al momento."],
       ["Ingredientes", "Quitas lo que no está en el plato antes de guardar."],
@@ -97,8 +97,8 @@ export const es: Dict = {
     },
   },
   training: {
-    title: "¿Máquina ocupada? El cambio está listo.",
-    lead: "Eliges qué toca hoy, desde el tren inferior hasta los brazos. Cada ejercicio tiene animación, series para marcar y un cambio con su motivo.",
+    title: "¿Máquina ocupada? Cambia el ejercicio.",
+    lead: "La última vez fueron 70 kg. Hoy, 72,5. Cada ejercicio muestra los números de la última vez, una animación y un cambio si la máquina está ocupada.",
     demo: {
       exercises: "Ejercicios",
       progress: "{1} de {2}",
@@ -129,7 +129,7 @@ export const es: Dict = {
   },
   schedule: {
     title: "Mira dónde cabe el entreno entre reuniones.",
-    lead: "La app lee el calendario del iPhone y muestra los huecos libres hasta las 23:00. El asistente recibe solo las horas ocupadas y libres, sin el nombre de las reuniones.",
+    lead: "Una hora para ti sienta bien. La app encuentra los huecos libres de tu calendario para que veas dónde cabe. El asistente solo ve horas ocupadas y libres, nunca el nombre de las reuniones.",
     demo: {
       you: "Tú",
       assistant: "Asistente",
@@ -152,7 +152,7 @@ export const es: Dict = {
   },
   watch: {
     title: "Marca las series en la muñeca.",
-    lead: "El iPhone puede quedarse en la bolsa. El reloj muestra el ejercicio, el peso y el pulso, mide el descanso y guarda el entreno en Apple Health. Toca la marca del primer reloj.",
+    lead: "Última serie, hecha. El reloj la apunta, mide el descanso y muestra tu pulso, así que el iPhone puede quedarse en la bolsa. Prueba la marca del primer reloj.",
     screens: [
       [
         "Serie",
@@ -208,10 +208,7 @@ export const es: Dict = {
   },
   assistant: {
     title: "¿Pollo con arroz? Dilo y ya está.",
-    lead: "Hablas, escribes o envías una foto. El asistente apunta la comida, la serie o el peso y te dice qué queda para hoy.",
-    languages:
-      "Escucha y responde en el idioma que elijas: español, inglés, alemán, francés o serbio.",
-    undo: "Cada registro se deshace con un toque. Prueba los ejemplos.",
+    lead: "Cuéntaselo como a un amigo: «Sentadillas hechas, 100 kg, cuatro series». El asistente las apunta y te dice qué toca después. Habla español, inglés, alemán, francés y serbio. Cada registro se deshace con un toque.",
     demo: {
       eaten: "{1} de {2} kcal ingeridas",
       saved: "apuntado",
@@ -254,10 +251,7 @@ export const es: Dict = {
   },
   notes: {
     title: "Di una sola vez que no comes pescado.",
-    offer:
-      "Cuando mencionas un hábito, una lesión o algo que no comes, el asistente te ofrece recordarlo. Solo guarda una nota si la confirmas o la pides.",
-    use: "Desde entonces respeta tus notas en cada sugerencia. Si entrenas por la mañana y la mañana pasa sin entreno, te propone el siguiente hueco libre.",
-    control: "Ves todas las notas en un solo sitio y las borras con un toque.",
+    lead: "Da gusto que alguien se acuerde. ¿Te duele la rodilla? ¿No comes pescado? Dilo una vez. El asistente solo guarda una nota si la confirmas o la pides, y la borras con un toque.",
     demo: {
       ask: "Nunca como pescado. ¿Qué ceno?",
       answer: "Tortilla de queso y ensalada. Es rápido y tiene mucha proteína.",
@@ -280,7 +274,7 @@ export const es: Dict = {
   connect: {
     how: "Cómo conectar tu IA",
     title: "Conecta tu propia IA.",
-    lead: "Escaneas un código QR en el ordenador y ya está conectada.",
+    lead: "Usa tu propia clave de API o deja que Claude Code apunte comidas y series desde tu ordenador. Las dos opciones empiezan con un código QR.",
     write: "Puede hacer cambios",
     key: {
       title: "El asistente de la app",
@@ -307,9 +301,9 @@ export const es: Dict = {
   },
   privacy: {
     policy: "Política de privacidad",
-    title: "Sabes qué sale de tu iPhone.",
-    lead: "Tu diario está en tu iPhone y no necesitas cuenta. El asistente no recibe nada hasta que aceptas.",
-    how: "Con un código de invitación, los mensajes pasan por nuestro servidor, que los cuenta para el límite diario y no guarda el contenido. En ese caso responde Claude, un modelo de Anthropic. Con tu propia clave, van directamente del iPhone a la empresa de la clave: Anthropic u OpenAI. Apple convierte la voz en texto. Si conectas un ordenador, recibe una copia cifrada que nuestro servidor no puede leer.",
+    title: "Qué sale de tu iPhone.",
+    lead: "Tu salud es cosa tuya. El diario se queda en tu iPhone, no hay cuenta y el asistente no recibe nada hasta que aceptas.",
+    how: "Con un código de invitación, los mensajes pasan por nuestro servidor hasta Claude. Los contamos, pero no guardamos lo que dicen. Con tu propia clave, van directos a Anthropic u OpenAI. Apple convierte la voz en texto. Un ordenador conectado recibe una copia cifrada que nuestro servidor no puede leer.",
     stays: {
       title: "Se queda en el iPhone",
       items: [
@@ -334,8 +328,7 @@ export const es: Dict = {
   },
   story: {
     title: "Todo empezó en la web.",
-    lead: "El primer Workfreak fue una app web, creada a finales de 2025. Ganó un premio semanal y se lanzó en Product Hunt, pero no era la plataforma adecuada. Aprendimos de ella y creamos la v2: más sencilla y con código abierto que cualquiera puede revisar.",
-    own: "Tus datos siguen siendo tuyos. El diario está en tu iPhone y no tenemos ninguna copia que podamos leer. También puedes conectar tu propio agente de IA, con las condiciones de privacidad que ya tienes con su empresa.",
+    lead: "El primer Workfreak fue una app web. No era su sitio. Empezamos de nuevo en el iPhone. No tenemos ninguna copia de tu diario que podamos leer. Si conectas tu propio agente de IA, se aplican las condiciones de su empresa.",
     hunt: {
       place: "#12",
       text: "del día en Product Hunt, entre más de 300 lanzamientos",
@@ -377,8 +370,8 @@ export const es: Dict = {
     },
   },
   source: {
-    title: "No hace falta que te fíes de nuestra palabra.",
-    lead: "Workfreak es gratis y open source. El código de la app, del servidor y de esta web es público, así que cualquiera puede ver qué se envía y a quién.",
+    title: "Revisa el código.",
+    lead: "La app, el servidor y esta web están en GitHub, con licencia MIT. Lee qué se envía y a quién.",
     button: "Ver el código en GitHub",
     check: {
       title: "Compruébalo",
@@ -392,7 +385,7 @@ export const es: Dict = {
     },
     contribute: {
       title: "Contribuye",
-      text: "Avisa de un error, propón un cambio o envíalo directamente. No hace falta experiencia.",
+      text: "Avisa de un error, propón un cambio o envíalo directamente.",
       link: "Cómo ayudar",
     },
   },

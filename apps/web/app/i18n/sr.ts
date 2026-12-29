@@ -1,10 +1,11 @@
 /** Izvorni tekst sajta. Ostali jezici imaju isti oblik, pa izgradnja pada ako im nešto nedostaje. */
 export const sr = {
   meta: {
-    title: "Workfreak | Radi na sebi.",
+    title: "Workfreak | Neka ti današnji dan prija.",
     description:
-      "Obroci, trening, san i raspored u jednoj iPhone aplikaciji, sa asistentom koji svaki predlog računa iz tvojih brojeva.",
-    imageAlt: "Workfreak: Radi na sebi. Ekran Danas iz iPhone aplikacije.",
+      "Završi radni dan uz osećaj da je bilo vremena i za tebe. Obroci, trening, san i raspored u jednoj besplatnoj iPhone aplikaciji. Dnevnik je na tvom telefonu, bez naloga.",
+    imageAlt:
+      "Workfreak: Neka ti današnji dan prija. Ekran Danas iz iPhone aplikacije.",
   },
   header: {
     sections: "Odeljci",
@@ -23,8 +24,8 @@ export const sr = {
     language: "Jezik",
   },
   hero: {
-    title: "Reci. Upisano je.",
-    lead: "Obroci, trening, san i raspored u jednoj besplatnoj iPhone aplikaciji. Dnevnik je na tvom telefonu, bez naloga.",
+    title: "Neka ti današnji dan prija.",
+    lead: "Završi radni dan uz osećaj da je bilo vremena i za tebe. Obroci, trening, san i raspored u jednoj besplatnoj iPhone aplikaciji. Dnevnik je na tvom telefonu, bez naloga.",
     store: ["Uskoro na", "App Store-u"],
     star: ["Zvezdica na", "GitHub-u"],
   },
@@ -69,7 +70,7 @@ export const sr = {
   },
   meal: {
     title: "Slikaj tanjir, pa ispravi procenu.",
-    lead: "Asistent sa slike proceni sastojke, kalorije i makrose. To je procena, a ne merenje, zato poslednju reč imaš ti.",
+    lead: "Uživaj u ručku. Slikaj tanjir, a asistent proceni kalorije. Ume da pogreši, zato proveri pre nego što sačuvaš. Plan kalorija je napravljen za mršavljenje.",
     points: [
       ["Porcija", "Menjaš je u četvrtinama, a zbir se odmah računa ponovo."],
       ["Sastojci", "Izbaciš ono čega nema na tanjiru pre nego što sačuvaš."],
@@ -95,8 +96,8 @@ export const sr = {
     },
   },
   training: {
-    title: "Sprava je zauzeta? Zamena je spremna.",
-    lead: "Izabereš šta radiš danas, od donjeg dela do ruku. Svaka vežba ima animaciju, serije koje štikliraš i zamenu sa razlogom.",
+    title: "Sprava je zauzeta? Zameni vežbu.",
+    lead: "Prošli put 70 kg. Danas 72,5. Svaka vežba pokazuje brojeve od prošlog puta, ima animaciju i zamenu ako je sprava zauzeta.",
     demo: {
       exercises: "Vežbe",
       progress: "{1} od {2}",
@@ -126,7 +127,7 @@ export const sr = {
   },
   schedule: {
     title: "Vidi gde trening staje između sastanaka.",
-    lead: "Aplikacija čita kalendar sa telefona i pokazuje slobodne termine do 23:00. Asistent dobija samo zauzete i slobodne sate, bez naziva sastanaka.",
+    lead: "Prija kad imaš sat za sebe. Aplikacija nađe slobodne termine u tvom kalendaru, pa vidiš gde taj sat staje. Asistent vidi samo zauzete i slobodne sate, nikad nazive sastanaka.",
     demo: {
       you: "Ti vidiš",
       assistant: "Asistent vidi",
@@ -149,7 +150,7 @@ export const sr = {
   },
   watch: {
     title: "Serije štikliraš na satu.",
-    lead: "Telefon može da ostane u torbi. Sat pokazuje vežbu, kilažu i puls, meri pauzu i upisuje trening u Apple Health. Dodirni kvačicu na prvom satu.",
+    lead: "Poslednja serija, gotovo. Sat je upiše, meri pauzu i pokazuje puls, pa telefon može da ostane u torbi. Probaj kvačicu na prvom satu.",
     screens: [
       [
         "Serija",
@@ -199,10 +200,7 @@ export const sr = {
   },
   assistant: {
     title: "Piletina sa pirinčem? Samo reci.",
-    lead: "Pričaš, kucaš ili pošalješ sliku. Asistent upiše obrok, seriju ili težinu i kaže šta ostaje za danas.",
-    languages:
-      "Sluša i odgovara na jeziku koji izabereš: srpskom, engleskom, nemačkom, španskom ili francuskom.",
-    undo: "Svaki upis poništavaš jednim dodirom. Probaj na primerima.",
+    lead: "Reci mu kao prijatelju: „Čučanj gotov, 100 kg, četiri serije.“ Upiše ih i kaže šta je sledeće. Govori srpski, engleski, nemački, španski i francuski. Svaki upis poništavaš jednim dodirom.",
     demo: {
       eaten: "Uneto {1} od {2} kcal",
       saved: "upisano",
@@ -245,10 +243,7 @@ export const sr = {
   },
   notes: {
     title: "Jednom kažeš da ne jedeš ribu.",
-    offer:
-      "Kad pomeneš naviku, povredu ili hranu koju ne jedeš, asistent ponudi da to zapamti. Beleška nastaje samo kad je potvrdiš ili zatražiš.",
-    use: "Posle toga beleške poštuje u svakom predlogu. Ako treniraš ujutru, a jutro prođe bez treninga, predloži sledeći slobodan termin.",
-    control: "Sve beleške vidiš na jednom mestu i brišeš dodirom.",
+    lead: "Lepo je kad neko zapamti. Boli te koleno? Ne jedeš ribu? Reci jednom. Asistent sačuva belešku samo ako je potvrdiš ili zatražiš, a brišeš je jednim dodirom.",
     demo: {
       ask: "Nikad ne jedem ribu. Šta da večeram?",
       answer: "Omlet sa sirom i salata. Brzo je gotovo i ima dosta proteina.",
@@ -271,7 +266,7 @@ export const sr = {
   connect: {
     how: "Kako se povezuje AI",
     title: "Poveži svoj AI.",
-    lead: "Skeniraš QR kod sa računara i povezano je.",
+    lead: "Dodaj svoj API ključ ili pusti Claude Code na računaru da upisuje obroke i serije. I jedno i drugo počinje QR kodom.",
     write: "Sme da menja",
     key: {
       title: "Asistent u aplikaciji",
@@ -298,9 +293,9 @@ export const sr = {
   },
   privacy: {
     policy: "Politika privatnosti",
-    title: "Znaš šta izlazi sa telefona.",
-    lead: "Dnevnik je na tvom telefonu i ne treba ti nalog. Asistent ne dobija ništa dok ne daš pristanak.",
-    how: "Sa pozivnim kodom poruke prolaze kroz naš server, koji ih broji zbog dnevnog limita, a sadržaj ne čuva. Tada odgovara Claude, model kompanije Anthropic. Sa svojim ključem idu pravo sa telefona firmi čiji je ključ: Anthropic ili OpenAI. Govor u tekst pretvara Apple. Ako povežeš računar, on dobija zaključanu kopiju koju naš server ne može da pročita.",
+    title: "Šta izlazi sa telefona.",
+    lead: "Tvoje zdravlje je tvoja stvar. Dnevnik ostaje na tvom telefonu, nema naloga, a asistent ne dobija ništa dok ne daš pristanak.",
+    how: "Sa pozivnim kodom poruke idu preko našeg servera do Claude-a. Brojimo ih, ali sadržaj ne čuvamo. Sa svojim ključem idu pravo firmi Anthropic ili OpenAI. Govor u tekst pretvara Apple. Povezan računar dobija zaključanu kopiju koju naš server ne može da pročita.",
     stays: {
       title: "Ostaje na telefonu",
       items: [
@@ -325,8 +320,7 @@ export const sr = {
   },
   story: {
     title: "Počelo je na webu.",
-    lead: "Prvi Workfreak je bio web aplikacija, napravljena krajem 2025. Osvojila je nedeljnu nagradu i izašla na Product Hunt, ali to nije bila prava platforma. Uzeli smo pouke iz nje i napravili v2, jednostavniju i sa javnim kodom koji svako može da proveri.",
-    own: "Tvoji podaci ostaju tvoji. Dnevnik je na tvom telefonu, a mi nemamo kopiju koju bismo mogli da pročitamo. Možeš da povežeš i svog AI agenta, pod uslovima privatnosti koje već imaš sa njegovom firmom.",
+    lead: "Prvi Workfreak je bio web aplikacija. Pogrešno mesto za njega. Krenuli smo ispočetka, na telefonu. Nemamo kopiju tvog dnevnika koju možemo da pročitamo. Ako povežeš svog AI agenta, važe uslovi njegove firme.",
     hunt: {
       place: "12.",
       text: "mesto dana na Product Huntu, od preko 300 lansiranja",
@@ -368,8 +362,8 @@ export const sr = {
     },
   },
   source: {
-    title: "Ne moraš da nam veruješ na reč.",
-    lead: "Workfreak je besplatan i open source. Kod aplikacije, servera i ovog sajta je javan, pa svako može da vidi šta se šalje i kome.",
+    title: "Proveri kod.",
+    lead: "Aplikacija, server i ovaj sajt su na GitHub-u, pod MIT licencom. Pročitaj šta se šalje i kome.",
     button: "Pogledaj kod na GitHub-u",
     check: {
       title: "Proveri",
@@ -383,7 +377,7 @@ export const sr = {
     },
     contribute: {
       title: "Doprinesi",
-      text: "Prijavi grešku, predloži izmenu ili je odmah pošalji. Iskustvo nije uslov.",
+      text: "Prijavi grešku, predloži izmenu ili je odmah pošalji.",
       link: "Kako da pomogneš",
     },
   },

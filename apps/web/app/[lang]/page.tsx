@@ -251,8 +251,6 @@ export default async function Home({
                 <h2>{t.assistant.title}</h2>
               </div>
               <p className="lead">{t.assistant.lead}</p>
-              <p className="lead">{t.assistant.languages}</p>
-              <p className="lead">{t.assistant.undo}</p>
             </div>
             <ChatDemo lang={lang} t={t.assistant.demo} />
           </div>
@@ -262,9 +260,7 @@ export default async function Home({
           <div className="wrap split">
             <div className="copy">
               <h2>{t.notes.title}</h2>
-              <p className="lead">{t.notes.offer}</p>
-              <p className="lead">{t.notes.use}</p>
-              <p className="lead">{t.notes.control}</p>
+              <p className="lead">{t.notes.lead}</p>
             </div>
             <NotesDemo t={t.notes.demo} />
           </div>
@@ -308,10 +304,7 @@ export default async function Home({
           <div className="wrap">
             <div className="section-head">
               <h2>{t.story.title}</h2>
-              <div className="copy">
-                <p className="lead">{t.story.lead}</p>
-                <p className="lead">{t.story.own}</p>
-              </div>
+              <p className="lead">{t.story.lead}</p>
             </div>
             <ul className="awards">
               {awards.map((a) => (
