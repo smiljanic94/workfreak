@@ -68,10 +68,10 @@ open Workfreak.xcodeproj
 
 Press Run. Logging by hand works right away. For the assistant, open Account and add your own API key, or move it from your computer with [workfreak.me/key](https://www.workfreak.me/en/key). The simulator has no camera or Health data, so use a phone for those.
 
-**An agent with your day.** This demo needs only Node 20 and Claude Code, no phone:
+**An agent with your day.** This demo needs only Node 20 or later and Claude Code, no phone. Start in the `workfreak` folder:
 
 ```bash
-cd workfreak/mcp
+cd mcp
 npm ci
 claude mcp add workfreak-demo -- node "$PWD/bin/workfreak-mcp.js" demo
 ```
@@ -130,7 +130,7 @@ The encryption and the routes are described in [docs/mailbox.md](docs/mailbox.md
 | --- | --- |
 | Stays on your phone | The meal and workout database, raw Apple Health data, meeting names |
 | Goes to the assistant, after you agree | Your messages and plate photos, meals, workouts, habits, notes about you, goals, the weekly review, busy and free hours, and weight, calories burned, sleep, steps and resting heart rate as numbers |
-| Never goes to the assistant | Your name, email, date of birth and location |
+| Never sent by the app | Your name, email, date of birth and location. If you type them in a message, they go with it |
 
 You don't have to trust this table. `AssistantContext` in [AssistantStore.swift](apps/ios/Workfreak/Features/Assistant/AssistantStore.swift) builds the text the assistant gets about you. The full version is the [privacy policy](https://www.workfreak.me/en/privacy).
 
