@@ -1,34 +1,14 @@
 "use client";
 
-import qrcode from "qrcode-generator";
 import { useEffect, useId, useState } from "react";
 import { flushSync } from "react-dom";
 
 import type { Dict } from "../i18n";
+import { drawQr } from "./qr";
 
 /** Oblik ključa. Isti uslov je u aplikaciji, u AssistantCompany.swift. */
 const looksLikeKey = /^sk-[A-Za-z0-9_-]{20,300}$/;
 const isAdmin = /^sk-(ant-admin|admin-)/;
-
-/** Mirna ivica oko koda, u poljima. Bez nje kamera teže nalazi kod. */
-const quiet = 4;
-
-/** QR kod kao jedna putanja. Nastaje ovde, u pregledaču. */
-function draw(text: string) {
-  const code = qrcode(0, "M");
-  code.addData(text, "Byte");
-  code.make();
-  const count = code.getModuleCount();
-  let path = "";
-  for (let row = 0; row < count; row++) {
-    for (let column = 0; column < count; column++) {
-      if (code.isDark(row, column)) {
-        path += `M${column + quiet} ${row + quiet}h1v1h-1z`;
-      }
-    }
-  }
-  return { path, size: count + 2 * quiet };
-}
 
 /**
  * Pretvara API ključ u QR kod za telefon. Ključ živi samo u memoriji ove strane: ne šalje se, ne pamti i ne ide u adresu.
@@ -50,7 +30,7 @@ export function KeyCode({ t }: { t: Dict["key"] }) {
   const valid = !admin && looksLikeKey.test(key);
   const problem = admin ? t.admin : key && !valid ? t.bad : "";
   const company = key.startsWith("sk-ant-") ? "anthropic" : "openai";
-  const code = valid ? draw(`workfreak-key:1:${company}:${key}`) : null;
+  const code = valid ? drawQr(`workfreak-key:1:${company}:${key}`) : null;
 
   return (
     <div className="key-tool">

@@ -286,6 +286,34 @@ export const fr: Dict = {
       fish: "Ne mange pas de poisson",
     },
   },
+  connect: {
+    how: "Comment connecter ton IA",
+    title: "Connecte ta propre IA.",
+    lead: "Scanne un QR code sur ton ordinateur et c'est connecté.",
+    write: "Peut modifier",
+    key: {
+      title: "L'assistant de l'app",
+      lead: "Il te répond sur l'iPhone, avec ta propre clé.",
+      steps: [
+        "Crée une clé API chez Anthropic ou OpenAI.",
+        "Sur l'ordinateur, colle-la sur workfreak.me/key.",
+        "Scanne le code dans l'app\u00a0: Compte, puis Assistant.",
+      ],
+      note: "Tu ne paies que ce que tu utilises, en dehors d'un abonnement Claude ou ChatGPT. Avec un code d'invitation, tu n'as pas besoin de clé.",
+      link: "Créer le QR code",
+    },
+    agent: {
+      title: "Ton agent sur l'ordinateur",
+      lead: "Claude Code voit ta journée et note repas et séries.",
+      steps: [
+        "Installe Workfreak MCP sur l'ordinateur.",
+        "Lance la connexion et scanne le code dans l'app\u00a0: Compte, puis Agents.",
+        "Demande\u00a0: «\u00a0Il me reste combien pour aujourd'hui\u00a0?\u00a0»",
+      ],
+      note: "Il te faut un code d'invitation. La copie passe chiffrée par notre serveur, donc nous ne pouvons pas la lire.",
+      link: "Guide sur GitHub",
+    },
+  },
   privacy: {
     policy: "Politique de confidentialité",
     title: "Tu sais ce qui quitte ton iPhone.",

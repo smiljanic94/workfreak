@@ -285,6 +285,34 @@ export const de: Dict = {
       fish: "Isst keinen Fisch",
     },
   },
+  connect: {
+    how: "So verbindest du deine KI",
+    title: "Verbinde deine eigene KI.",
+    lead: "QR-Code am Computer scannen, und du bist verbunden.",
+    write: "Darf ändern",
+    key: {
+      title: "Der Assistent in der App",
+      lead: "Er antwortet dir auf dem iPhone, über deinen eigenen Schlüssel.",
+      steps: [
+        "Erstelle einen API-Schlüssel bei Anthropic oder OpenAI.",
+        "Füge ihn am Computer auf workfreak.me/key ein.",
+        "Scanne den Code in der App: Konto, dann Assistent.",
+      ],
+      note: "Du zahlst nur, was du verbrauchst, getrennt von einem Abo für Claude oder ChatGPT. Mit einem Einladungscode brauchst du keinen Schlüssel.",
+      link: "QR-Code erstellen",
+    },
+    agent: {
+      title: "Dein Agent am Computer",
+      lead: "Claude Code sieht deinen Tag und trägt Mahlzeiten und Sätze ein.",
+      steps: [
+        "Installiere Workfreak MCP am Computer.",
+        "Starte die Verbindung und scanne den Code in der App: Konto, dann Agenten.",
+        "Frag: „Wie viel bleibt mir heute noch?“",
+      ],
+      note: "Du brauchst einen Einladungscode. Die Kopie läuft verschlüsselt über unseren Server, also können wir sie nicht lesen.",
+      link: "Anleitung auf GitHub",
+    },
+  },
   privacy: {
     policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Fragment } from "react";
 import { ChatDemo } from "../components/ChatDemo";
+import { Connect } from "../components/Connect";
 import { DayTimeline } from "../components/DayTimeline";
 import { Download } from "../components/Download";
 import { numbers } from "../components/format";
@@ -128,7 +129,10 @@ export default async function Home({
                     </b>
                   </a>
                 </div>
-                {!appStoreUrl && <p className="note">{t.download.note}</p>}
+                <p className="note">
+                  {!appStoreUrl && `${t.download.note} `}
+                  <a href="#povezivanje">{t.connect.how}</a>
+                </p>
               </div>
               <HeroStage
                 lang={lang}
@@ -263,6 +267,16 @@ export default async function Home({
               <p className="lead">{t.notes.control}</p>
             </div>
             <NotesDemo t={t.notes.demo} />
+          </div>
+        </section>
+
+        <section id="povezivanje" className="under">
+          <div className="wrap">
+            <div className="section-head">
+              <h2>{t.connect.title}</h2>
+              <p className="lead">{t.connect.lead}</p>
+            </div>
+            <Connect lang={lang} t={t} />
           </div>
         </section>
 

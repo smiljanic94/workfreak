@@ -1338,6 +1338,223 @@ small {
   }
 }
 
+/* Povezivanje svog AI-ja */
+#povezivanje {
+  padding-bottom: var(--gap);
+}
+
+.connect {
+  display: grid;
+  gap: 24px;
+}
+
+.connect article {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+  padding: clamp(16px, 2vw, 28px);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: inset 0 0 0 1px var(--line-dark);
+}
+
+.connect-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 20px 16px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #f9dfca, #f5d2b6);
+  color: var(--ink);
+}
+
+.connect-screen {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 10px 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.connect-screen[data-kind="agent"] {
+  background: var(--deep);
+  color: #fff;
+}
+
+.connect-screen span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.connect-screen svg {
+  width: min(100%, 132px);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.connect-scan {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: grid;
+  place-items: center;
+}
+
+.connect-phone {
+  justify-self: center;
+  width: min(100%, 150px);
+  min-height: 190px;
+  display: grid;
+  gap: 8px;
+  align-content: center;
+  padding: 14px 10px;
+  border: 5px solid var(--ink);
+  border-radius: 26px;
+  background: var(--ground);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.connect-phone b {
+  font-size: 14px;
+}
+
+.connect-said,
+.connect-saved,
+.connect-switch {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.connect-said {
+  background: #24408f;
+  color: #fff;
+}
+
+.connect-saved {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--sage);
+}
+
+.connect-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.connect-switch i {
+  flex: none;
+  width: 26px;
+  height: 16px;
+  border-radius: 8px;
+  background: radial-gradient(circle at 8px 50%, #fff 5.5px, #c9c5bd 6px);
+}
+
+.connect-switch[data-on="true"] i {
+  background: radial-gradient(
+    circle at 18px 50%,
+    #fff 5.5px,
+    var(--accent) 6px
+  );
+}
+
+.connect-head {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.connect h3 {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.connect-head p,
+.connect-note {
+  color: var(--on-dark);
+}
+
+.connect ol {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.connect li {
+  position: relative;
+  min-height: 30px;
+  padding: 3px 0 0 44px;
+  counter-increment: step;
+}
+
+.connect li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--tile);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 30px;
+  text-align: center;
+}
+
+.connect-note {
+  padding-top: 16px;
+  border-top: 1px solid var(--line-dark);
+  font-size: 15px;
+}
+
+/* Na uskom ekranu računar je iznad telefona, da tekst u njima ne bude odsečen. */
+@media (max-width: 519px) {
+  .connect-scene {
+    grid-template-columns: minmax(0, 200px);
+    justify-content: center;
+    justify-items: center;
+  }
+
+  .connect-screen,
+  .connect-phone {
+    width: 100%;
+  }
+
+  .connect-phone {
+    min-height: 0;
+  }
+}
+
+/* Naslovi, koraci i dugmad stoje u istim redovima u obe kartice. */
+@media (min-width: 900px) {
+  .connect {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .connect article {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+  }
+}
+
 /* Privatnost */
 #privatnost,
 #prica,

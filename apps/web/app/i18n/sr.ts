@@ -268,6 +268,34 @@ export const sr = {
       fish: "Ne jede ribu",
     },
   },
+  connect: {
+    how: "Kako se povezuje AI",
+    title: "Poveži svoj AI.",
+    lead: "Skeniraš QR kod sa računara i povezano je.",
+    write: "Sme da menja",
+    key: {
+      title: "Asistent u aplikaciji",
+      lead: "Odgovara ti na telefonu, preko tvog ključa.",
+      steps: [
+        "Napravi API ključ kod firme Anthropic ili OpenAI.",
+        "Na računaru ga nalepi na workfreak.me/key.",
+        "Skeniraj kod u aplikaciji: Nalog, pa Asistent.",
+      ],
+      note: "Plaćaš samo ono što potrošiš, odvojeno od pretplate na Claude ili ChatGPT. Uz pozivni kod ključ ti ne treba.",
+      link: "Napravi QR kod",
+    },
+    agent: {
+      title: "Tvoj agent na računaru",
+      lead: "Claude Code vidi tvoj dan i upisuje obroke i serije.",
+      steps: [
+        "Na računaru instaliraj Workfreak MCP.",
+        "Pokreni povezivanje i skeniraj kod u aplikaciji: Nalog, pa Agenti.",
+        "Pitaj: „Koliko mi je ostalo za danas?“",
+      ],
+      note: "Treba ti pozivni kod. Kopija ide preko našeg servera zaključana, pa ne možemo da je pročitamo.",
+      link: "Uputstvo na GitHub-u",
+    },
+  },
   privacy: {
     policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",

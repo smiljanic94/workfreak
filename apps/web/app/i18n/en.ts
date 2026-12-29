@@ -274,6 +274,34 @@ export const en: Dict = {
       fish: "Doesn't eat fish",
     },
   },
+  connect: {
+    how: "How to connect your AI",
+    title: "Connect your own AI.",
+    lead: "Scan a QR code on your computer and you're connected.",
+    write: "Can make changes",
+    key: {
+      title: "The assistant in the app",
+      lead: "It answers on your phone, through your own key.",
+      steps: [
+        "Create an API key at Anthropic or OpenAI.",
+        "On your computer, paste it at workfreak.me/key.",
+        "Scan the code in the app: Account, then Assistant.",
+      ],
+      note: "You pay only for what you use, separately from a Claude or ChatGPT subscription. With an invite code, you don't need a key.",
+      link: "Make the QR code",
+    },
+    agent: {
+      title: "Your agent on your computer",
+      lead: "Claude Code sees your day and logs meals and sets.",
+      steps: [
+        "Install Workfreak MCP on your computer.",
+        "Start pairing and scan the code in the app: Account, then Agents.",
+        "Ask “How much do I have left for today?”",
+      ],
+      note: "You need an invite code. The copy goes through our server encrypted, so we can't read it.",
+      link: "Setup guide on GitHub",
+    },
+  },
   privacy: {
     policy: "Privacy policy",
     title: "You know what leaves your phone.",
