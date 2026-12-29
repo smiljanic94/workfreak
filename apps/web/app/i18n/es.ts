@@ -4,7 +4,7 @@ export const es: Dict = {
   meta: {
     title: "Workfreak | Siéntete bien con tu día.",
     description:
-      "Termina la jornada sabiendo que también hiciste algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
+      "Termina la jornada sabiendo que también has hecho algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
     imageAlt:
       "Workfreak: Siéntete bien con tu día. La pantalla Hoy de la app para iPhone.",
   },
@@ -26,7 +26,7 @@ export const es: Dict = {
   },
   hero: {
     title: "Siéntete bien con tu día.",
-    lead: "Termina la jornada sabiendo que también hiciste algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
+    lead: "Termina la jornada sabiendo que también has hecho algo por ti. Comidas, entreno, sueño y agenda en una app gratis para iPhone. Tu diario está en tu iPhone, sin cuenta.",
     store: ["Muy pronto en el", "App Store"],
     star: ["Estrella en", "GitHub"],
   },
