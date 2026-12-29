@@ -53,15 +53,16 @@ Then ask it "What do I have left today?"
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     phone["<b>iPhone</b><br/>your log"]
-    ai["Claude or OpenAI"]
-    server["Workfreak server<br/>optional"]
+    ai["Claude or<br/>OpenAI"]
+    server["Our server<br/>optional"]
+    claude["Claude"]
     agent["Agent on<br/>your computer"]
 
     phone <-->|your own key| ai
     phone <-->|invite code| server
-    server <-->|Claude only| ai
+    server <-->|messages| claude
     server <-->|encrypted copy| agent
 ```
 

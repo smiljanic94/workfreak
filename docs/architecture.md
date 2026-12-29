@@ -9,7 +9,7 @@ flowchart TD
     watch["Apple Watch<br/>logs sets"]
     health["Apple Health<br/>and Calendar"]
     phone["<b>iPhone app</b><br/>original data"]
-    server["Workfreak server<br/>adds the API key,<br/>stores no messages"]
+    server["Our server<br/>adds the key"]
     own["Claude or OpenAI"]
     claude["Claude"]
 
@@ -34,22 +34,22 @@ The iPhone app only reads Apple Health. The watch app saves the workouts you do 
 ```mermaid
 flowchart TD
     phone["<b>iPhone app</b><br/>original data"]
-    mailbox["Mailbox on our server<br/>can't open the copy"]
+    mailbox["Our server<br/>can't open it"]
 
     subgraph computer["Your computer"]
         mcp["Workfreak MCP<br/>has the shared key"]
-        agent["Claude Code or<br/>another MCP agent"]
+        agent["Claude Code or<br/>another agent"]
     end
 
-    model["The company that<br/>runs the agent's model"]
+    model["The company<br/>behind its model"]
 
-    phone <-->|encrypted| mailbox
-    mailbox <-->|encrypted| mcp
+    phone <-->|encrypted copy| mailbox
+    mailbox <-->|encrypted copy| mcp
     mcp <--> agent
     agent <--> model
 ```
 
-You scan a QR code once, which gives the phone and your computer a shared key. The phone leaves an encrypted copy of your day in the mailbox, and the MCP program on your computer decrypts it for your agent. A meal the agent logs goes back the same way and reaches the app the next time you open it. The server never gets the key.
+You scan a QR code once, which gives the phone and your computer a shared key. The phone leaves an encrypted copy of your day in a mailbox on our server, and the MCP program on your computer decrypts it for your agent, Claude Code or another one that supports MCP. A meal the agent logs goes back the same way and reaches the app the next time you open it. The server never gets the key.
 
 ## Who can read it
 
