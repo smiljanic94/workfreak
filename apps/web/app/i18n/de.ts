@@ -285,6 +285,40 @@ export const de: Dict = {
       fish: "Isst keinen Fisch",
     },
   },
+  connect: {
+    how: "So verbindest du deine KI",
+    title: "Verbinde deine eigene KI.",
+    lead: "Es gibt zwei Wege, und sie funktionieren auch zusammen. Beide richtest du ein, indem du mit dem Telefon einen QR-Code auf deinem Computer scannst. Ohne KI trägst du alles von Hand ein.",
+    needs: "Was du brauchst",
+    data: "Wohin deine Daten gehen",
+    write: "Darf ändern",
+    key: {
+      title: "Der Assistent in der App, mit deinem Schlüssel",
+      lead: "Du sprichst, tippst und fotografierst Mahlzeiten auf dem iPhone. Anthropic oder OpenAI antwortet, über deinen API-Schlüssel.",
+      steps: [
+        "Erstelle einen API-Schlüssel bei Anthropic oder OpenAI.",
+        "Öffne am Computer workfreak.me/key und füge den Schlüssel ein. Die Seite macht daraus einen QR-Code.",
+        "Öffne auf dem iPhone Konto und dann Assistent. Wähle „Eigener Schlüssel“ und tippe auf „Vom Computer scannen“.",
+      ],
+      needs:
+        "Einen API-Schlüssel. Den Verbrauch zahlst du direkt an die Firma, getrennt von einem Abo für Claude oder ChatGPT. Mit einem Einladungscode brauchst du keinen Schlüssel.",
+      data: "Direkt vom iPhone an die Firma, von der der Schlüssel ist. Sie laufen nicht über unseren Server.",
+      link: "QR-Code erstellen",
+    },
+    agent: {
+      title: "Dein eigener Agent am Computer",
+      lead: "Claude Code oder ein anderer Agent, der MCP unterstützt, sieht deinen Tag und trägt Mahlzeiten und Sätze ein. Frag ihn: „Wie viel bleibt mir heute noch?“",
+      steps: [
+        "Installiere am Computer das Programm Workfreak MCP und starte die Verbindung. Im Terminal erscheint ein QR-Code.",
+        "Öffne auf dem iPhone Konto und dann Agenten. Tippe auf „Computer verbinden“ und scanne den Code.",
+        "Wähle, ob der Agent Einträge ändern darf und ob er Apple Health sieht.",
+      ],
+      needs:
+        "Einen Einladungscode und einen Computer mit Node 20 oder neuer. Du nutzt den Agenten, den du schon hast, ohne API-Schlüssel für Workfreak.",
+      data: "Eine verschlüsselte Kopie läuft über unseren Server, der sie nicht lesen kann. Was der Agent liest, geht an die Firma, deren Modell er nutzt.",
+      link: "Anleitung auf GitHub",
+    },
+  },
   privacy: {
     policy: "Datenschutzerklärung",
     title: "Du weißt, was dein iPhone verlässt.",

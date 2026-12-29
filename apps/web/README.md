@@ -24,6 +24,8 @@ Change the policy whenever the app sends something new to the assistant (`Assist
 
 The code holds `workfreak-key:1:<company>:<key>`, where the company is `anthropic` or `openai`. `KeyScanner.swift` in the app reads the same format, so change both together.
 
+The "Connect your own AI" section on the home page (`Connect.tsx`) explains this and the agent connection from [`mcp`](../../mcp/README.md). Its steps name buttons in the iPhone app, so change them together with the app and use the app's own translations. The QR codes in its pictures are samples that open the home page.
+
 ## Adding a language
 
 Add it to `app/i18n/langs.ts`, `app/i18n/index.ts`, `app/i18n/privacy`, `app/i18n/terms` and `app/components/format.ts`, and add its share image to `public/og`. Use the app's own translations in `apps/ios/Common/Lang` for exercise names and other terms.

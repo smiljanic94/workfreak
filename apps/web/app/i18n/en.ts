@@ -274,6 +274,40 @@ export const en: Dict = {
       fish: "Doesn't eat fish",
     },
   },
+  connect: {
+    how: "How to connect your AI",
+    title: "Connect your own AI.",
+    lead: "There are two ways, and they work together. You set up both by scanning a QR code on your computer with your phone. Without AI, you log everything by hand.",
+    needs: "What you need",
+    data: "Where your data goes",
+    write: "Can make changes",
+    key: {
+      title: "The assistant in the app, with your key",
+      lead: "Talk, type and take photos of meals on your phone. Anthropic or OpenAI answers, through your API key.",
+      steps: [
+        "Create an API key at Anthropic or OpenAI.",
+        "On your computer, open workfreak.me/key and paste the key. The page turns it into a QR code.",
+        "On your phone, open Account, then Assistant. Choose “Own key” and tap “Scan from computer”.",
+      ],
+      needs:
+        "An API key. You pay that company for what you use, separately from a Claude or ChatGPT subscription. With an invite code, you don't need a key.",
+      data: "Straight from your phone to the company the key is from. It doesn't pass through our server.",
+      link: "Make the QR code",
+    },
+    agent: {
+      title: "Your own agent on your computer",
+      lead: "Claude Code, or another agent that supports MCP, sees your day and logs meals and sets. Ask it “How much do I have left for today?”",
+      steps: [
+        "On your computer, install the Workfreak MCP program and start pairing. A QR code appears in the terminal.",
+        "On your phone, open Account, then Agents. Tap “Connect a computer” and scan the code.",
+        "Choose whether the agent can change entries and whether it sees Apple Health.",
+      ],
+      needs:
+        "An invite code and a computer with Node 20 or later. You use the agent you already have, with no API key for Workfreak.",
+      data: "An encrypted copy goes through our server, which can't read it. What the agent reads goes to the company whose model it uses.",
+      link: "Setup guide on GitHub",
+    },
+  },
   privacy: {
     policy: "Privacy policy",
     title: "You know what leaves your phone.",

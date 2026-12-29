@@ -268,6 +268,40 @@ export const sr = {
       fish: "Ne jede ribu",
     },
   },
+  connect: {
+    how: "Kako se povezuje AI",
+    title: "Poveži svoj AI.",
+    lead: "Možeš na dva načina, a rade i zajedno. Oba povezuješ tako što telefonom skeniraš QR kod sa svog računara. Bez AI-ja sve upisuješ ručno.",
+    needs: "Šta ti treba",
+    data: "Kuda idu podaci",
+    write: "Sme da menja",
+    key: {
+      title: "Asistent u aplikaciji, sa tvojim ključem",
+      lead: "Pričaš, kucaš i slikaš obroke na telefonu. Odgovara Anthropic ili OpenAI, preko tvog API ključa.",
+      steps: [
+        "Napravi API ključ kod firme Anthropic ili OpenAI.",
+        "Na računaru otvori workfreak.me/key i nalepi ključ. Strana od njega napravi QR kod.",
+        "Na telefonu otvori Nalog, pa Asistent. Izaberi „Svoj ključ“ i dodirni „Skeniraj sa računara“.",
+      ],
+      needs:
+        "API ključ. Potrošnju plaćaš pravo toj firmi, odvojeno od pretplate na Claude ili ChatGPT. Uz pozivni kod ključ ti ne treba.",
+      data: "Sa telefona pravo firmi čiji je ključ. Ne prolaze kroz naš server.",
+      link: "Napravi QR kod",
+    },
+    agent: {
+      title: "Tvoj agent na računaru",
+      lead: "Claude Code ili drugi agent koji podržava MCP vidi tvoj dan i upisuje obroke i serije. Pitaj ga: „Koliko mi je ostalo za danas?“",
+      steps: [
+        "Na računaru instaliraj program Workfreak MCP i pokreni povezivanje. U terminalu se pojavi QR kod.",
+        "Na telefonu otvori Nalog, pa Agenti. Dodirni „Poveži računar“ i skeniraj kod.",
+        "Izaberi da li agent sme da menja unose i da li vidi Apple Health.",
+      ],
+      needs:
+        "Pozivni kod i računar sa programom Node 20 ili novijim. Koristiš agenta kog već imaš, bez API ključa za Workfreak.",
+      data: "Zaključana kopija ide preko našeg servera, koji ne može da je pročita. Ono što agent pročita dobija firma čiji model koristi.",
+      link: "Uputstvo na GitHub-u",
+    },
+  },
   privacy: {
     policy: "Politika privatnosti",
     title: "Znaš šta izlazi sa telefona.",

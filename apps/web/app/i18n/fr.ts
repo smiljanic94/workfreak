@@ -286,6 +286,40 @@ export const fr: Dict = {
       fish: "Ne mange pas de poisson",
     },
   },
+  connect: {
+    how: "Comment connecter ton IA",
+    title: "Connecte ta propre IA.",
+    lead: "Il y a deux façons, et elles marchent aussi ensemble. Dans les deux cas, tu scannes avec ton téléphone un QR code affiché sur ton ordinateur. Sans IA, tu notes tout à la main.",
+    needs: "Ce qu'il te faut",
+    data: "Où vont tes données",
+    write: "Peut modifier",
+    key: {
+      title: "L'assistant de l'app, avec ta clé",
+      lead: "Tu parles, tu écris et tu prends tes repas en photo sur l'iPhone. Anthropic ou OpenAI répond, avec ta clé API.",
+      steps: [
+        "Crée une clé API chez Anthropic ou OpenAI.",
+        "Sur l'ordinateur, ouvre workfreak.me/key et colle la clé. La page en fait un QR code.",
+        "Sur l'iPhone, ouvre Compte, puis Assistant. Choisis «\u00a0Clé personnelle\u00a0» et touche «\u00a0Scanner depuis l'ordinateur\u00a0».",
+      ],
+      needs:
+        "Une clé API. Tu paies ta consommation directement à cette société, en dehors d'un abonnement Claude ou ChatGPT. Avec un code d'invitation, tu n'as pas besoin de clé.",
+      data: "Directement de l'iPhone à la société de la clé. Elles ne passent pas par notre serveur.",
+      link: "Créer le QR code",
+    },
+    agent: {
+      title: "Ton propre agent sur l'ordinateur",
+      lead: "Claude Code, ou un autre agent compatible MCP, voit ta journée et note repas et séries. Demande-lui\u00a0: «\u00a0Il me reste combien pour aujourd'hui\u00a0?\u00a0»",
+      steps: [
+        "Sur l'ordinateur, installe le programme Workfreak MCP et lance la connexion. Un QR code apparaît dans le terminal.",
+        "Sur l'iPhone, ouvre Compte, puis Agents. Touche «\u00a0Connecter un ordinateur\u00a0» et scanne le code.",
+        "Choisis si l'agent peut modifier des entrées et s'il voit Apple Health.",
+      ],
+      needs:
+        "Un code d'invitation et un ordinateur avec Node 20 ou plus récent. Tu utilises l'agent que tu as déjà, sans clé API pour Workfreak.",
+      data: "Une copie chiffrée passe par notre serveur, qui ne peut pas la lire. Ce que l'agent lit va à la société dont il utilise le modèle.",
+      link: "Guide sur GitHub",
+    },
+  },
   privacy: {
     policy: "Politique de confidentialité",
     title: "Tu sais ce qui quitte ton iPhone.",

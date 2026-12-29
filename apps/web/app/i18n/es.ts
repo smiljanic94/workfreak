@@ -277,6 +277,40 @@ export const es: Dict = {
       fish: "No come pescado",
     },
   },
+  connect: {
+    how: "Cómo conectar tu IA",
+    title: "Conecta tu propia IA.",
+    lead: "Hay dos formas y puedes usar las dos a la vez. Ambas se configuran escaneando con el teléfono un código QR en tu ordenador. Sin IA, lo apuntas todo a mano.",
+    needs: "Qué necesitas",
+    data: "Adónde van tus datos",
+    write: "Puede hacer cambios",
+    key: {
+      title: "El asistente de la app, con tu clave",
+      lead: "Hablas, escribes y haces fotos de tus comidas en el iPhone. Responde Anthropic u OpenAI, a través de tu clave API.",
+      steps: [
+        "Crea una clave API en Anthropic u OpenAI.",
+        "En el ordenador, abre workfreak.me/key y pega la clave. La página la convierte en un código QR.",
+        "En el iPhone, abre Cuenta y luego Asistente. Elige «Clave propia» y toca «Escanear desde el ordenador».",
+      ],
+      needs:
+        "Una clave API. Pagas el consumo directamente a esa empresa, aparte de una suscripción a Claude o ChatGPT. Con un código de invitación no necesitas clave.",
+      data: "Directamente del iPhone a la empresa de la clave. No pasan por nuestro servidor.",
+      link: "Crear el código QR",
+    },
+    agent: {
+      title: "Tu propio agente en el ordenador",
+      lead: "Claude Code, u otro agente compatible con MCP, ve tu día y apunta comidas y series. Pregúntale: «¿Cuánto me queda para hoy?»",
+      steps: [
+        "En el ordenador, instala el programa Workfreak MCP e inicia la conexión. En la terminal aparece un código QR.",
+        "En el iPhone, abre Cuenta y luego Agentes. Toca «Conectar un ordenador» y escanea el código.",
+        "Elige si el agente puede cambiar entradas y si ve Apple Health.",
+      ],
+      needs:
+        "Un código de invitación y un ordenador con Node 20 o posterior. Usas el agente que ya tienes, sin clave API para Workfreak.",
+      data: "Una copia cifrada pasa por nuestro servidor, que no puede leerla. Lo que lee el agente va a la empresa cuyo modelo usa.",
+      link: "Guía en GitHub",
+    },
+  },
   privacy: {
     policy: "Política de privacidad",
     title: "Sabes qué sale de tu iPhone.",
