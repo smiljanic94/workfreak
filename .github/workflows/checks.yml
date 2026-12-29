@@ -24,7 +24,10 @@ jobs:
         with:
           fetch-depth: 2
       - id: pick
-        run: git diff --name-only HEAD^1 HEAD | .github/pick-checks.sh | tee -a "$GITHUB_OUTPUT"
+        # "shell: bash" turns on pipefail. Without it a failed git diff would skip every check and still pass.
+        shell: bash
+        # A moved file must count for its old folder too, and names with letters like "š" must not be quoted.
+        run: git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD | .github/pick-checks.sh | tee -a "$GITHUB_OUTPUT"
   ios:
     needs: changes
     if: needs.changes.outputs.ios == 'true'
