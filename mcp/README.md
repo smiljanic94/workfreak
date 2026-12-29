@@ -4,7 +4,7 @@ Lets an agent on your computer, such as Claude Code, read your day from Workfrea
 
 The iPhone keeps the original data and shares an encrypted copy through the [server](../server/README.md), which has no key for it. This program holds the key and decrypts the copy here. [docs/mailbox.md](../docs/mailbox.md) describes how.
 
-Pairing needs an iPhone app version with Account, Agents, and an invite code for the server.
+Pairing needs an iPhone app version with Account, Agents, and an invite code for the server. Whoever runs the server gives you its address together with the code.
 
 ## Try it with made-up data
 
