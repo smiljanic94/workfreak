@@ -2,11 +2,11 @@ import type { Dict } from "./sr";
 
 export const en: Dict = {
   meta: {
-    title: "Workfreak | Work on yourself.",
+    title: "Workfreak | Feel good about today.",
     description:
-      "Meals, workouts, sleep and schedule in one iPhone app, with an assistant that bases every suggestion on your own numbers.",
+      "End your workday knowing you did something for yourself too. Meals, workouts, sleep and schedule in one free iPhone app. Your log lives on your phone, with no account.",
     imageAlt:
-      "Workfreak: Work on yourself. The Today screen of the iPhone app.",
+      "Workfreak: Feel good about today. The Today screen of the iPhone app.",
   },
   header: {
     sections: "Sections",
@@ -25,8 +25,8 @@ export const en: Dict = {
     language: "Language",
   },
   hero: {
-    title: "Say it. It's logged.",
-    lead: "Meals, workouts, sleep and schedule in one free iPhone app. Your log lives on your phone, with no account.",
+    title: "Feel good about today.",
+    lead: "End your workday knowing you did something for yourself too. Meals, workouts, sleep and schedule in one free iPhone app. Your log lives on your phone, with no account.",
     store: ["Coming soon to the", "App Store"],
     star: ["Star on", "GitHub"],
   },
@@ -71,7 +71,7 @@ export const en: Dict = {
   },
   meal: {
     title: "Take a photo of your plate, then fix the estimate.",
-    lead: "From the photo, the assistant estimates ingredients, calories and macros. It is an estimate, not a measurement, so you have the last word.",
+    lead: "Enjoy your lunch. Take a photo and the assistant estimates the calories. It gets things wrong, so check before you save. The calorie plan is made for losing weight.",
     points: [
       ["Portion", "Change it in quarters and the total updates right away."],
       ["Ingredients", "Remove what isn't on your plate before you save."],
@@ -94,8 +94,8 @@ export const en: Dict = {
     },
   },
   training: {
-    title: "Equipment taken? The swap is ready.",
-    lead: "Choose what you train today, from lower body to arms. Every exercise has an animation, sets to tick off and a swap with a reason.",
+    title: "Equipment taken? Swap the exercise.",
+    lead: "Last time it was 70 kg. Today it's 72.5. Every exercise shows last time's numbers, with an animation and a swap if the equipment is taken.",
     demo: {
       exercises: "Exercises",
       progress: "{1} of {2}",
@@ -126,7 +126,7 @@ export const en: Dict = {
   },
   schedule: {
     title: "See where a workout fits between meetings.",
-    lead: "The app reads your phone's calendar and shows free slots until 23:00. The assistant gets only busy and free hours, without meeting names.",
+    lead: "An hour for yourself feels good. The app finds the free slots in your calendar, so you can see where it fits. The assistant sees only busy and free hours, never meeting names.",
     demo: {
       you: "You",
       assistant: "Assistant",
@@ -149,7 +149,7 @@ export const en: Dict = {
   },
   watch: {
     title: "Tick off sets on your wrist.",
-    lead: "Your phone can stay in your bag. The watch shows the exercise, weight and heart rate, times your rest and saves the workout to Apple Health. Tap the check mark on the first watch.",
+    lead: "Last set, done. Your watch logs it, times your rest and shows your heart rate, so your phone can stay in the bag. Try the check mark on the first watch.",
     screens: [
       [
         "Set",
@@ -205,10 +205,7 @@ export const en: Dict = {
   },
   assistant: {
     title: "Chicken and rice? Just say so.",
-    lead: "Talk, type or send a photo. The assistant logs the meal, set or weight and tells you what is left for today.",
-    languages:
-      "It listens and answers in the language you choose: English, German, Spanish, French or Serbian.",
-    undo: "You can undo every entry with one tap. Try the examples.",
+    lead: "Tell it like you'd tell a friend: “Finished squats, 100 kg, four sets.” It logs them and tells you what's next. It speaks English, German, Spanish, French and Serbian. Undo any entry with one tap.",
     demo: {
       eaten: "{1} of {2} kcal eaten",
       saved: "logged",
@@ -251,10 +248,7 @@ export const en: Dict = {
   },
   notes: {
     title: "Say once that you don't eat fish.",
-    offer:
-      "When you mention a habit, an injury or a food you don't eat, the assistant offers to remember it. It saves a note only when you confirm it or ask for it.",
-    use: "From then on it follows your notes in every suggestion. If you train in the morning and the morning passes without a workout, it suggests the next free slot.",
-    control: "You see all notes in one place and delete them with a tap.",
+    lead: "It's nice when someone remembers. Bad knee? No fish? Say it once. The assistant saves a note only if you confirm or ask, and you can delete it with a tap.",
     demo: {
       ask: "I never eat fish. What should I have for dinner?",
       answer: "A cheese omelet and salad. It's quick and high in protein.",
@@ -277,7 +271,7 @@ export const en: Dict = {
   connect: {
     how: "How to connect your AI",
     title: "Connect your own AI.",
-    lead: "Scan a QR code on your computer and you're connected.",
+    lead: "Bring your own API key, or let Claude Code on your computer log meals and sets. Both start with a QR code.",
     write: "Can make changes",
     key: {
       title: "The assistant in the app",
@@ -304,9 +298,9 @@ export const en: Dict = {
   },
   privacy: {
     policy: "Privacy policy",
-    title: "You know what leaves your phone.",
-    lead: "Your log lives on your phone and you don't need an account. The assistant gets nothing until you agree.",
-    how: "With an invite code, messages pass through our server, which counts them for the daily limit and does not store their content. The answers then come from Claude, a model by Anthropic. With your own key, they go straight from your phone to the company the key is from, Anthropic or OpenAI. Apple turns speech into text. If you connect a computer, it gets an encrypted copy that our server can't read.",
+    title: "What leaves your phone.",
+    lead: "Your health is your business. The log stays on your phone, there's no account, and the assistant gets nothing until you agree.",
+    how: "With an invite code, messages pass through our server to Claude. We count them but don't store what they say. With your own key, they go straight to Anthropic or OpenAI. Apple turns speech into text. A connected computer gets an encrypted copy that our server can't read.",
     stays: {
       title: "Stays on your phone",
       items: [
@@ -331,8 +325,7 @@ export const en: Dict = {
   },
   story: {
     title: "It started on the web.",
-    lead: "The first Workfreak was a web app, built at the end of 2025. It won a weekly award and launched on Product Hunt, but it wasn't the right platform. We took the lessons and built v2: simpler, with open source code that anyone can check.",
-    own: "Your data stays yours. The log lives on your phone, and we have no copy that we can read. You can also connect your own AI agent, under the privacy terms you already have with its company.",
+    lead: "The first Workfreak was a web app. Wrong place for it. We started again on the phone. We have no copy of your log that we can read. If you connect your own AI agent, its company's terms apply.",
     hunt: {
       place: "#12",
       text: "of the day on Product Hunt, out of more than 300 launches",
@@ -374,8 +367,8 @@ export const en: Dict = {
     },
   },
   source: {
-    title: "You don't have to take our word for it.",
-    lead: "Workfreak is free and open source. The code of the app, the server and this site is public, so anyone can see what is sent and to whom.",
+    title: "Check the code yourself.",
+    lead: "The app, the server and this website are all on GitHub, under the MIT license. Read what gets sent and to whom.",
     button: "See the code on GitHub",
     check: {
       title: "Check",
@@ -389,7 +382,7 @@ export const en: Dict = {
     },
     contribute: {
       title: "Contribute",
-      text: "Report a bug, suggest a change or send one right away. No experience needed.",
+      text: "Report a bug, suggest a change or send one yourself.",
       link: "How to help",
     },
   },
