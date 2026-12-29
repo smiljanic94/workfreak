@@ -26,7 +26,7 @@ export const de: Policy = {
     title: "Was auf deinem iPhone liegt",
     text: [
       "Mahlzeiten, Trainings, Gewohnheiten, Notizen, Gespräche, Größe, Geschlecht, Geburtsjahr und Ziele liegen auf deinem iPhone. Sie können auch im Backup deines iPhones sein, wenn du eines machst.",
-      "Wenn du es erlaubst, liest die App Schritte, Verbrauch, Gewicht, Schlaf, Puls, Fitness und Trainings aus Apple Health. Die Watch-App schreibt dein Training dorthin. Wir verkaufen diese Daten nicht und nutzen sie nicht für Werbung.",
+      "Wenn du es erlaubst, liest die App Schritte, Verbrauch, Gewicht, Schlaf, Puls, Herzfrequenzvariabilität, Fitness und Trainings aus Apple Health. Die Watch-App schreibt dein Training dorthin. Wir verkaufen diese Daten nicht und nutzen sie nicht für Werbung.",
       "Deinen Kalender lesen wir nur mit Erlaubnis, um freie Zeiten zu finden. Sprache wandelt Apple in Text um, deshalb kann die Aufnahme auf Apples Server gelangen.",
     ],
   },

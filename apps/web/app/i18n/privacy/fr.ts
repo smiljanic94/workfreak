@@ -26,7 +26,7 @@ export const fr: Policy = {
     title: "Ce qui est gardé sur ton iPhone",
     text: [
       "Les repas, les séances, les habitudes, les notes, les conversations, la taille, le sexe, l'année de naissance et les objectifs sont gardés sur ton iPhone. Ils peuvent aussi se trouver dans sa sauvegarde, si tu en fais une.",
-      "Si tu l'autorises, l'app lit dans Apple Health les pas, la dépense, le poids, le sommeil, le pouls, la forme physique et les séances. L'app de la montre y écrit ta séance. Nous ne vendons pas ces données et ne les utilisons pas pour la publicité.",
+      "Si tu l'autorises, l'app lit dans Apple Health les pas, la dépense, le poids, le sommeil, le pouls, la variabilité de la fréquence cardiaque, la forme physique et les séances. L'app de la montre y écrit ta séance. Nous ne vendons pas ces données et ne les utilisons pas pour la publicité.",
       "Nous lisons ton calendrier seulement avec ta permission, pour trouver des moments libres. Apple transforme la voix en texte, donc l'enregistrement peut passer par ses serveurs.",
     ],
   },
