@@ -37,11 +37,11 @@ flowchart TD
     mailbox["Our server<br/>can't open it"]
 
     subgraph computer["Your computer"]
-        mcp["Workfreak MCP<br/>has the shared key"]
+        mcp["Workfreak MCP<br/>can open it"]
         agent["Claude Code or<br/>another agent"]
     end
 
-    model["The company<br/>behind its model"]
+    model["The AI<br/>company"]
 
     phone <-->|encrypted copy| mailbox
     mailbox <-->|encrypted copy| mcp

@@ -55,15 +55,15 @@ Then ask it "What do I have left today?"
 ```mermaid
 flowchart TD
     phone["<b>iPhone</b><br/>your log"]
-    ai["Claude or<br/>OpenAI"]
     server["Our server<br/>optional"]
-    claude["Claude"]
+    ai["Claude or<br/>OpenAI"]
     agent["Agent on<br/>your computer"]
+    claude["Claude"]
 
-    phone <-->|your own key| ai
     phone <-->|invite code| server
-    server <-->|messages| claude
+    phone <-->|your own key| ai
     server <-->|encrypted copy| agent
+    server <-->|messages| claude
 ```
 
 With your own key, the phone talks straight to the AI company. With an invite code, messages pass through the server, which counts them but doesn't store them. An agent such as Claude Code gets an encrypted copy that the server can't open.
