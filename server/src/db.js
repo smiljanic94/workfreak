@@ -142,13 +142,14 @@ export function createStore(pool, { dayTimeZone }) {
     },
 
     // Zahtev se broji pre slanja, pa ni istovremeni zahtevi ne mogu da preskoče limit.
-    async takeRequest(memberId, limit) {
+    // Tokeni se znaju tek posle odgovora, pa zahtevi koji su već u toku mogu malo da ih prebace.
+    async takeRequest(memberId, limit, tokenLimit) {
       const result = await pool.query(
         `insert into usage (member_id, day, requests) values ($2, ${today}, 1)
          on conflict (member_id, day) do update set requests = usage.requests + 1
-         where usage.requests < $3
+         where usage.requests < $3 and usage.input_tokens + usage.output_tokens < $4
          returning requests`,
-        [dayTimeZone, memberId, limit],
+        [dayTimeZone, memberId, limit, tokenLimit],
       );
       return result.rowCount > 0;
     },

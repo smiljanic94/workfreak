@@ -239,6 +239,75 @@ test('neuspeo poziv Claudea ne troši limit', { skip }, async () => {
   }
 });
 
+test('zahtev koji je predugo trajao troši limit', { skip }, async () => {
+  const { token } = await memberToken('Mama', 1);
+  const fetchImpl = async () => {
+    throw new DOMException('isteklo', 'TimeoutError');
+  };
+  const slow = createApp({ config, store: createStore(pool, config), fetchImpl });
+  await new Promise((resolve) => slow.listen(0, '127.0.0.1', resolve));
+  const fast = base;
+  base = `http://127.0.0.1:${slow.address().port}`;
+  try {
+    assert.equal((await call('POST', '/v1/messages', { token, body: message() })).status, 502);
+  } finally {
+    base = fast;
+    slow.closeAllConnections();
+    await new Promise((resolve) => slow.close(resolve));
+  }
+  assert.equal((await call('POST', '/v1/messages', { token, body: message() })).status, 429);
+});
+
+test('dnevni limit tokena zaustavlja i pre limita poruka, a broji se i keširan ulaz', { skip }, async () => {
+  const { token } = await memberToken();
+  reply.body.usage = { input_tokens: 1, cache_creation_input_tokens: config.dailyTokens, cache_read_input_tokens: 2, output_tokens: 3 };
+  assert.equal((await call('POST', '/v1/messages', { token, body: message() })).status, 200);
+  assert.equal((await call('POST', '/v1/messages', { token, body: message() })).status, 429);
+  assert.equal(seen.length, 1);
+
+  const list = await call('GET', '/admin/members', { token: ADMIN });
+  assert.deepEqual(list.json.members[0].today, { requests: 1, input_tokens: config.dailyTokens + 3, output_tokens: 3 });
+});
+
+test('skupi zahtevi se odbijaju pre slanja i ne troše limit', { skip }, async () => {
+  const { token } = await memberToken();
+  const user = (content) => message({ messages: [{ role: 'user', content }] });
+  const image = (source) => ({ type: 'image', source });
+  const photo = image({ type: 'base64', media_type: 'image/jpeg', data: 'A'.repeat(400) });
+  const paper = { type: 'document', source: { type: 'url', url: 'https://example.com/knjiga.pdf' } };
+  const refused = [
+    [400, message({ tools: [{ type: 'web_search_20250305', name: 'web_search' }] })],
+    [400, message({ tools: 'web_search' })],
+    [400, user([paper])],
+    [400, user([{ type: 'tool_result', tool_use_id: 'a', content: [paper] }])],
+    [400, user([image({ type: 'url', url: 'https://example.com/slika.jpg' })])],
+    [413, user('a'.repeat(config.maxTextBytes))],
+    [413, user(Array(5).fill(photo))],
+  ];
+  for (const [status, body] of refused) {
+    assert.equal((await call('POST', '/v1/messages', { token, body })).status, status);
+  }
+  assert.equal(seen.length, 0);
+  const list = await call('GET', '/admin/members', { token: ADMIN });
+  assert.equal(list.json.members[0].today.requests, 0);
+});
+
+test('razgovor sa slikom i alatima aplikacije prolazi nepromenjen', { skip }, async () => {
+  const { token } = await memberToken();
+  // Slika je veća od granice za tekst: ona se ne računa u tekst.
+  const data = 'A'.repeat(config.maxTextBytes * 2);
+  const body = message({
+    tools: [{ name: 'upisi_obrok', description: 'Upisuje obrok.', input_schema: { type: 'object', properties: {} } }],
+    messages: [
+      { role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } }, { type: 'text', text: 'Upiši.' }] },
+      { role: 'assistant', content: [{ type: 'thinking', thinking: '', signature: 'x' }, { type: 'tool_use', id: 'a', name: 'upisi_obrok', input: { source: 'slika' } }] },
+      { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'a', content: 'Upisano.' }] },
+    ],
+  });
+  assert.equal((await call('POST', '/v1/messages', { token, body })).status, 200);
+  assert.deepEqual(seen[0].body, body);
+});
+
 test('greška ključa na serveru se ne prosleđuje članu', { skip }, async () => {
   const { token } = await memberToken();
   reply = { status: 401, body: { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } } };
