@@ -76,16 +76,7 @@ export function Connect({ lang, t }: { lang: Lang; t: Dict }) {
                 <li key={step}>{step}</li>
               ))}
             </ol>
-            <dl>
-              <div>
-                <dt>{connect.needs}</dt>
-                <dd>{text.needs}</dd>
-              </div>
-              <div>
-                <dt>{connect.data}</dt>
-                <dd>{text.data}</dd>
-              </div>
-            </dl>
+            <p className="connect-note">{text.note}</p>
             <a className="button light" href={way.href}>
               {text.link}
             </a>

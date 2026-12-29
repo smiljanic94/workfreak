@@ -1483,7 +1483,7 @@ small {
 }
 
 .connect-head p,
-.connect dd {
+.connect-note {
   color: var(--on-dark);
 }
 
@@ -1519,18 +1519,10 @@ small {
   text-align: center;
 }
 
-.connect dl {
-  display: grid;
-  align-content: start;
-}
-
-.connect dl div {
-  padding-block: 14px;
+.connect-note {
+  padding-top: 16px;
   border-top: 1px solid var(--line-dark);
-}
-
-.connect dt {
-  font-weight: 700;
+  font-size: 15px;
 }
 
 /* Na uskom ekranu računar je iznad telefona, da tekst u njima ne bude odsečen. */
