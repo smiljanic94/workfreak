@@ -1,0 +1,53 @@
+{
+  "name": "Claire",
+  "about": "Weight loss, goal reached and deadline passed. Withdraws consent, exports, deletes everything and starts over.",
+  "language": "fr",
+  "profile": {
+    "weight": 61.8,
+    "target": 62,
+    "weeks": 12,
+    "height": 169,
+    "sex": "z",
+    "age": 46,
+    "startWeight": 68,
+    "started": 90,
+    "weighed": 1
+  },
+  "meals": [
+    {
+      "days": "0-34",
+      "time": "08:00",
+      "name": "Tartine et café",
+      "kcal": 290,
+      "protein": 8,
+      "carbs": 40,
+      "fat": 10
+    },
+    {
+      "days": "0-34",
+      "time": "12:45",
+      "name": "Salade niçoise",
+      "kcal": 520,
+      "protein": 32,
+      "carbs": 24,
+      "fat": 32
+    },
+    {
+      "days": "0-34",
+      "time": "20:00",
+      "name": "Poulet rôti et haricots verts",
+      "kcal": 560,
+      "protein": 44,
+      "carbs": 24,
+      "fat": 30
+    }
+  ],
+  "habits": [
+    {
+      "kind": "stretch",
+      "limit": 3,
+      "yes": "1-27/3"
+    }
+  ],
+  "assistant": true
+}

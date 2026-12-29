@@ -37,6 +37,9 @@ final class CalendarStore {
 
     func load(askIfNeeded: Bool) async {
         defer { publish() }
+        #if DEBUG
+        await TestUser.ready()
+        #endif
         let current = EKEventStore.authorizationStatus(for: .event)
         if current == .notDetermined {
             guard askIfNeeded else {

@@ -26,6 +26,13 @@
 			remoteGlobalIDString = D11700000000000000000050;
 			remoteInfo = WorkfreakWidget;
 		};
+		D11800000000000000000070 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D11500000000000000000070 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D11500000000000000000050;
+			remoteInfo = Workfreak;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -58,6 +65,7 @@
 		D11500000000000000000011 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		D11600000000000000000010 /* WorkfreakWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WorkfreakWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D11700000000000000000010 /* WorkfreakWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = WorkfreakWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D11800000000000000000010 /* WorkfreakUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WorkfreakUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -79,6 +87,11 @@
 		D11700000000000000000020 /* WorkfreakWidget */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = WorkfreakWidget;
+			sourceTree = "<group>";
+		};
+		D11800000000000000000020 /* WorkfreakUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WorkfreakUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -105,6 +118,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D11800000000000000000030 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -116,6 +136,7 @@
 				D11600000000000000000021 /* Common */,
 				D11600000000000000000020 /* WorkfreakWatch */,
 				D11700000000000000000020 /* WorkfreakWidget */,
+				D11800000000000000000020 /* WorkfreakUITests */,
 				D11500000000000000000041 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -126,6 +147,7 @@
 				D11500000000000000000010 /* Workfreak.app */,
 				D11600000000000000000010 /* WorkfreakWatch.app */,
 				D11700000000000000000010 /* WorkfreakWidget.appex */,
+				D11800000000000000000010 /* WorkfreakUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -206,6 +228,29 @@
 			productReference = D11700000000000000000010 /* WorkfreakWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		D11800000000000000000050 /* WorkfreakUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D11800000000000000000080 /* Build configuration list for PBXNativeTarget "WorkfreakUITests" */;
+			buildPhases = (
+				D11800000000000000000060 /* Sources */,
+				D11800000000000000000030 /* Frameworks */,
+				D11800000000000000000061 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D11800000000000000000071 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D11800000000000000000020 /* WorkfreakUITests */,
+			);
+			name = WorkfreakUITests;
+			packageProductDependencies = (
+			);
+			productName = WorkfreakUITests;
+			productReference = D11800000000000000000010 /* WorkfreakUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -224,6 +269,10 @@
 					};
 					D11700000000000000000050 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					D11800000000000000000050 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = D11500000000000000000050;
 					};
 				};
 			};
@@ -248,6 +297,7 @@
 				D11500000000000000000050 /* Workfreak */,
 				D11600000000000000000050 /* WorkfreakWatch */,
 				D11700000000000000000050 /* WorkfreakWidget */,
+				D11800000000000000000050 /* WorkfreakUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -268,6 +318,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		D11700000000000000000061 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D11800000000000000000061 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -298,6 +355,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D11800000000000000000060 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -310,6 +374,11 @@
 			isa = PBXTargetDependency;
 			target = D11700000000000000000050 /* WorkfreakWidget */;
 			targetProxy = D11700000000000000000070 /* PBXContainerItemProxy */;
+		};
+		D11800000000000000000071 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D11500000000000000000050 /* Workfreak */;
+			targetProxy = D11800000000000000000070 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -388,6 +457,7 @@
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita QR kodove sa tvog računara.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Telefon ništa ne upisuje u Health. Trening upisuje aplikacija na satu.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -421,6 +491,7 @@
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita QR kodove sa tvog računara.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Telefon ništa ne upisuje u Health. Trening upisuje aplikacija na satu.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -551,6 +622,36 @@
 			};
 			name = Release;
 		};
+		D11800000000000000000092 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Workfreak;
+			};
+			name = Debug;
+		};
+		D11800000000000000000093 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Workfreak;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -586,6 +687,15 @@
 			buildConfigurations = (
 				D11700000000000000000092 /* Debug */,
 				D11700000000000000000093 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D11800000000000000000080 /* Build configuration list for PBXNativeTarget "WorkfreakUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D11800000000000000000092 /* Debug */,
+				D11800000000000000000093 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -1,0 +1,89 @@
+{
+  "name": "Klaus",
+  "about": "Weight loss from 128 kg, behind plan, last weighed 12 days ago. Long German words; run him on the smallest phone.",
+  "language": "de",
+  "profile": {
+    "weight": 126.5,
+    "target": 100,
+    "weeks": 40,
+    "height": 178,
+    "sex": "m",
+    "age": 52,
+    "lifting": "new",
+    "startWeight": 128,
+    "started": 42,
+    "weighed": 12
+  },
+  "meals": [
+    {
+      "days": "0-34",
+      "time": "07:00",
+      "name": "Vollkornbrötchen mit Käse und Schinken",
+      "kcal": 520,
+      "protein": 28,
+      "carbs": 48,
+      "fat": 22
+    },
+    {
+      "days": "0-34",
+      "time": "12:15",
+      "name": "Kantine: Hähnchengeschnetzeltes mit Reis",
+      "kcal": 980,
+      "protein": 52,
+      "carbs": 98,
+      "fat": 38
+    },
+    {
+      "days": "0-34",
+      "time": "18:45",
+      "name": "Kartoffelsuppe mit Würstchen",
+      "kcal": 890,
+      "protein": 32,
+      "carbs": 70,
+      "fat": 50
+    },
+    {
+      "days": "0-34",
+      "time": "22:30",
+      "name": "Schokolade und Erdnüsse",
+      "kcal": 640,
+      "protein": 14,
+      "carbs": 52,
+      "fat": 42
+    }
+  ],
+  "habits": [
+    {
+      "kind": "custom",
+      "title": "Süßigkeiten nach 20 Uhr",
+      "limit": 1,
+      "yes": "1-27/2"
+    },
+    {
+      "kind": "walk",
+      "limit": 4
+    }
+  ],
+  "health": {
+    "steps": [
+      {
+        "days": "0-29",
+        "count": 3900
+      }
+    ],
+    "weight": {
+      "days": "12-42/6",
+      "from": 128,
+      "to": 126.5
+    },
+    "sleep": [
+      {
+        "days": "1-29",
+        "from": "00:20",
+        "hours": 5.9
+      }
+    ],
+    "restingPulse": 74
+  },
+  "assistant": true
+}

@@ -137,6 +137,9 @@ final class HealthStore {
             return
         }
         status = .loading
+        #if DEBUG
+        await TestUser.ready()
+        #endif
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
         } catch {
