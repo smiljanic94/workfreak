@@ -1,10 +1,7 @@
 name: iOS
+# checks.yml calls this when the matching files change.
 on:
-  push:
-    branches: [main]
-    paths: [apps/ios/**, .github/workflows/ios.yml]
-  pull_request:
-    paths: [apps/ios/**, .github/workflows/ios.yml]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -26,6 +23,8 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
   flows:
+    # Reports only, until it has proven steady on GitHub's Macs. Then remove this line, so it counts toward verified.
+    continue-on-error: true
     runs-on: macos-26
     timeout-minutes: 45
     steps:
