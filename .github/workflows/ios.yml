@@ -22,3 +22,19 @@ jobs:
           -scheme Workfreak
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
+  flows:
+    # Only after a merge: GitHub is short of Macs, and on a pull request this took the one the build was waiting for.
+    if: github.event_name == 'push'
+    # Reports only, until it has proven steady on GitHub's Macs.
+    continue-on-error: true
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 apps/ios/testlab.py test --jobs 1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: flows
+          path: apps/ios/DerivedData/testlab
+          retention-days: 7

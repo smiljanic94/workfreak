@@ -7,12 +7,18 @@ struct WorkfreakApp: App {
     private let container: ModelContainer
 
     init() {
+        #if DEBUG
+        TestUser.prepare()
+        #endif
         PlanProgress.restoreProfile()
         do {
             container = try Database.open()
         } catch {
             fatalError("Baza obroka i treninga nije mogla da se otvori: \(error)")
         }
+        #if DEBUG
+        TestUser.fill(container)
+        #endif
         // Privremeno, samo u probnim verzijama: ključ iz Local.xcconfig povezuje asistenta.
         DevAccess.connect()
         WatchLink.shared.start(container: container)

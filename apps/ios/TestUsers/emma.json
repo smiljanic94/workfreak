@@ -1,0 +1,42 @@
+{
+  "name": "Emma",
+  "about": "Weight loss, 58 to 52 kg in 8 weeks. Gets the low-calorie warning; at 4 weeks she hits the 800 kcal stop.",
+  "language": "en",
+  "profile": {
+    "weight": 58,
+    "target": 52,
+    "weeks": 8,
+    "height": 165,
+    "sex": "z",
+    "age": 29,
+    "lifting": "new",
+    "started": 0
+  },
+  "meals": [
+    {
+      "days": "0",
+      "time": "07:45",
+      "name": "Greek yogurt and berries",
+      "kcal": 240,
+      "protein": 20,
+      "carbs": 24,
+      "fat": 7
+    },
+    {
+      "days": "0",
+      "time": "12:30",
+      "name": "Tomato soup",
+      "kcal": 210,
+      "protein": 7,
+      "carbs": 30,
+      "fat": 7
+    }
+  ],
+  "habits": [
+    {
+      "kind": "snacks",
+      "limit": 2,
+      "started": 0
+    }
+  ]
+}
