@@ -12,7 +12,7 @@ Reads steps, workouts, weight, pulse and sleep from Apple Health, and keeps meal
 
 If you publish your own build, change the bundle ID `me.workfreak.app` in the project first.
 
-The simulator has no Health data and no camera, so check those on a phone.
+The simulator has no Health data of its own and no camera. `python3 testlab.py open marko` fills it with a made-up user, Health included. [docs/testing.md](../../docs/testing.md) has the rest.
 
 Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfig` and Debug builds connect the assistant with that key on launch, with no invite code. The key is readable inside the Debug app, so use it only on your own devices. Release builds do not carry it. `Shared/DevAccess.swift` lists what to delete when this is no longer needed.
 
@@ -24,6 +24,7 @@ Temporary, while testing: add `DEV_ANTHROPIC_KEY = sk-ant-...` to `Local.xcconfi
 - `Common`: code the iPhone app and the watch app both compile, such as the training plan, exercise figures and colors
 - `WorkfreakWatch`: the Apple Watch app
 - `WorkfreakWidget`: the Home Screen and Lock Screen widgets
+- `WorkfreakUITests` and `TestUsers`: the tests and the made-up users they start from
 
 Swift files placed in these folders show up in Xcode without editing the project.
 

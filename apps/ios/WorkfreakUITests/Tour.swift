@@ -21,7 +21,7 @@ final class Tour: Lab {
             look("05 setup end")
             tap(skip)
         }
-        see(any(prefix: t("Uneto {1} od {2} kcal. Prikaži detalje.").components(separatedBy: "{1}")[0]), "početna")
+        see(like("Uneto {1} od {2} kcal. Prikaži detalje."), "početna")
         sleep(1)
         look("10 today")
         app.swipeUp()
@@ -45,9 +45,14 @@ final class Tour: Lab {
         app.swipeDown()
         tap(button("Napredak"))
         look("42 progress")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.1)).tap()
+        tap(button("Zatvori"))
+        sleep(1)
 
         tap(button("Nalog"))
+        if !button("Gotovo").waitForExistence(timeout: 3) {
+            left.append("First tap on the profile button did nothing after closing Progress")
+            tap(button("Nalog"))
+        }
         look("50 account")
         for (index, name) in ["O tebi", "Cilj i plan", "Navike", "Asistent"].enumerated() {
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t(name) + ",")).firstMatch
@@ -72,7 +77,12 @@ final class Tour: Lab {
             sleep(2)
             look("61 chat week")
             send("#suggest")
-            see(any(prefix: "Test omelet"), "predlog obroka")
+            let suggestion = any(prefix: "Test omelet")
+            if !suggestion.waitForExistence(timeout: 5), button("Pošalji").exists {
+                left.append("First tap on Send did nothing after the weekly review")
+                tap(button("Pošalji"))
+            }
+            see(suggestion, "predlog obroka")
             look("62 chat meal suggestion")
         }
         note("findings", left.joined(separator: "\n"))
@@ -82,7 +92,14 @@ final class Tour: Lab {
         usleep(700_000)
         shot(name)
         let serbian = untranslated
-        let shown = Set(app.staticTexts.allElementsBoundByIndex.map(\.label) + app.buttons.allElementsBoundByIndex.map(\.label))
+        // Jedan snimak celog ekrana: pojedinačno čitanje natpisa traje i po nekoliko sekundi.
+        guard let screen = try? app.snapshot() else { return }
+        var shown: Set<String> = []
+        func read(_ part: XCUIElementSnapshot) {
+            shown.insert(part.label)
+            part.children.forEach(read)
+        }
+        read(screen)
         for text in shown.intersection(serbian).sorted() { left.append("\(name): still in Serbian: \(text)") }
     }
 }

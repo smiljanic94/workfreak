@@ -9,6 +9,7 @@ class Lab: XCTestCase {
     var app = XCUIApplication()
     private(set) var language = "sr"
     private var recording = false
+    private var problems = 0
     private var table: [String: String] = [:]
 
     override func setUp() {
@@ -20,8 +21,9 @@ class Lab: XCTestCase {
         // I samo slikanje ume da prijavi grešku, pa se ovo ne sme zvati iz sebe.
         if !recording {
             recording = true
-            shot("fail")
-            if app.state == .runningForeground { note("fail screen", app.debugDescription) }
+            problems += 1
+            shot("fail \(problems)")
+            if app.state == .runningForeground { note("fail \(problems) screen", app.debugDescription) }
             recording = false
         }
         super.record(issue)
@@ -152,6 +154,14 @@ class Lab: XCTestCase {
 
     func any(prefix: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
+    }
+
+    /// Tekst čije vrednosti nisu poznate unapred. Red reči zavisi od jezika, pa na mestu svake vrednosti može da bude bilo šta.
+    func like(_ serbian: String, _ values: String...) -> XCUIElement {
+        var text = t(serbian)
+        for (index, value) in values.enumerated() { text = text.replacingOccurrences(of: "{\(index + 1)}", with: value) }
+        for index in 1...4 { text = text.replacingOccurrences(of: "{\(index)}", with: "*") }
+        return app.descendants(matching: .any).matching(NSPredicate(format: "label LIKE %@", text)).firstMatch
     }
 
     func any(suffix: String) -> XCUIElement {

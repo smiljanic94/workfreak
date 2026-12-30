@@ -38,7 +38,7 @@ final class Flows: Lab {
         try open("sofia")
         tap(button("Trening"))
         tap(button("Upiši seriju {1}", "1"))
-        let done = any(prefix: t("Urađeno {1} od {2} serija").replacingOccurrences(of: "{1}", with: "1").components(separatedBy: "{2}")[0])
+        let done = like("Urađeno {1} od {2} serija", "1")
         see(done, "jedna urađena serija")
         reopen()
         tap(button("Trening"))

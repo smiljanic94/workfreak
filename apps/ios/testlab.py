@@ -122,8 +122,12 @@ def xctest(plan: Path, device: str, test: str, folder: Path, env: dict) -> tuple
                     file.rename(folder / name)
         manifest.unlink()
     lines = [line.split("error: ")[-1] for line in text.splitlines() if ": error: " in line]
+    # Upozorenja koja je aplikacija izazvala u toku rada, na primer neispravna veličina prikaza.
+    lines += sorted({"Warning: " + line.split("] : ")[-1] for line in text.splitlines() if ": warning: -[Workfreak" in line})
     passed = done.returncode == 0 and "Executed 0 tests" not in text
-    return passed, lines or ([] if passed else [f"See {folder / 'log.txt'}"])
+    if not passed and not lines:
+        lines = [f"See {folder / 'log.txt'}"]
+    return passed, lines
 
 
 def spread(plan: Path, work: list, phone: str, jobs: int, action):
