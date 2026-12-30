@@ -82,7 +82,7 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Skip Next.js internals, static files in /public and robots.txt
-    "/((?!_next/|robots.txt|sw.js|sw-push.js|manifest.json|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|txt)$).*)",
+    // Skip Next.js internals, static files in /public, robots.txt, sitemap.xml and llms.txt
+    "/((?!_next/|robots.txt|sitemap.xml|sw.js|sw-push.js|manifest.json|.*\.(?:svg|png|jpg|jpeg|gif|webp|ico|mp4|webm|txt)$).*)",
   ],
 };

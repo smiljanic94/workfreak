@@ -427,7 +427,7 @@ struct AccountView: View {
             VStack(alignment: .leading, spacing: 10) {
                 settingsLabel(L("Podaci"))
                 if health.status == .notAsked { ConnectHealth(health: health) }
-                Text(L("Apple Health: koraci, potrošnja, težina, san i puls. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak."))
+                Text(L("Apple Health: koraci, potrošnja, treninzi, težina, san, puls, HRV i kondicija. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak."))
                     .font(.app(.note))
                     .foregroundStyle(Theme.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -437,6 +437,9 @@ struct AccountView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 0) {
                     ShareLink(L("Izvezi podatke"), item: DataExport(container: context.container), preview: SharePreview("workfreak.json"))
+                        .frame(minHeight: 44)
+                    // Adresa se vidi i kad telefon nema aplikaciju za poštu.
+                    Link(L("Podrška: \(LegalLink.email)"), destination: LegalLink.support)
                         .frame(minHeight: 44)
                     Link(L("Politika privatnosti"), destination: LegalLink.privacy)
                         .frame(minHeight: 44)

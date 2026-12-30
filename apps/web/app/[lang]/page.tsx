@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Fragment } from "react";
+import { AppData } from "../components/AppData";
 import { ChatDemo } from "../components/ChatDemo";
 import { Connect } from "../components/Connect";
 import { DayTimeline } from "../components/DayTimeline";
@@ -89,6 +90,7 @@ export default async function Home({
 
   return (
     <>
+      <AppData lang={lang} />
       <SiteHeader lang={lang} t={t.header} signup={Boolean(serverUrl)} />
       <main>
         <div className="sheet">

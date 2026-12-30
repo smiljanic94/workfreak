@@ -63,7 +63,7 @@ enum AppLang: String, CaseIterable, Identifiable {
 }
 
 /// Jezik na kom aplikacija radi: onaj koji korisnik izabere, a dok ne izabere, jezik telefona.
-/// Ako jezik telefona nije podržan, važi srpski. Izbor se čuva tek kad ga korisnik napravi.
+/// Ako jezik telefona nije podržan, važi engleski. Izbor se čuva tek kad ga korisnik napravi.
 @Observable
 final class AppLanguage {
     static let shared = AppLanguage()
@@ -89,14 +89,17 @@ final class AppLanguage {
         chosen ?? Self.phone
     }
 
-    /// Prvi podržan jezik sa spiska jezika telefona, inače srpski.
+    /// Jezici na kojima se srpski razume bez prevoda.
+    private static let nearSerbian: Set<String> = ["hr", "bs", "sh", "cnr"]
+
+    /// Prvi jezik sa spiska jezika telefona koji aplikacija zna, inače engleski.
     static let phone: AppLang = {
         for identifier in Locale.preferredLanguages {
-            if let code = Locale(identifier: identifier).language.languageCode?.identifier, let lang = AppLang(rawValue: code) {
-                return lang
-            }
+            guard let code = Locale(identifier: identifier).language.languageCode?.identifier else { continue }
+            if let lang = AppLang(rawValue: code) { return lang }
+            if nearSerbian.contains(code) { return .sr }
         }
-        return .sr
+        return .en
     }()
 }
 

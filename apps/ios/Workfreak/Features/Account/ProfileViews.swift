@@ -287,6 +287,7 @@ struct GoalFields: View {
     /// Nula dok plan nije počeo.
     @AppStorage(PlanProgress.beganKgKey) private var beganKg = 0.0
     @AppStorage(Plan.maintainKey) private var maintain = false
+    @AppStorage(Plan.doctorKey) private var withDoctor = false
     /// Cilj koji je važio pre prelaska na čuvanje težine, da se vrati ako se korisnik predomisli.
     @State private var lastTarget: Double?
 
@@ -294,13 +295,14 @@ struct GoalFields: View {
     private var reached: Bool { !maintain && weight <= target && beganKg > target }
 
     private var plan: Plan.Numbers {
-        Plan.compute(start: beganKg > 0 ? beganKg : weight, now: weight, target: target, weeks: weeks, height: height, sex: Plan.sex, age: Plan.age, maintain: maintain)
+        Plan.compute(start: beganKg > 0 ? beganKg : weight, now: weight, target: target, weeks: weeks, height: height, sex: Plan.sex, age: Plan.age, maintain: maintain, doctor: withDoctor)
     }
 
     var body: some View {
         goal
             .onChange(of: target) { _, _ in Plan.refresh() }
             .onChange(of: weeks) { _, _ in Plan.refresh() }
+            .onChange(of: withDoctor) { _, _ in Plan.refresh() }
     }
 
     private var goal: some View {
@@ -342,6 +344,20 @@ struct GoalFields: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.app(.action))
+                if asksForDoctor {
+                    Toggle(isOn: $withDoctor) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("Radim ovo uz lekara"))
+                                .font(.app(.strong))
+                            Text(L("Bez toga plan ne ide ispod \(Fmt.number(plan.safe)) kcal na dan odmora."))
+                                .font(.app(.note))
+                                .foregroundStyle(Theme.navIdle)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .tint(Theme.accent)
+                    .frame(minHeight: 44)
+                }
                 if reached, weight >= Plan.healthyKg(height: height) {
                     Button {
                         choose(true)
@@ -423,7 +439,10 @@ struct GoalFields: View {
     }
 
     /// Ko čuva težinu ili je stigao do cilja nema ni manjak ni rok, pa mu ostaje samo upozorenje na premalu težinu.
-    private var warns: Bool { tooLight || (!maintain && !reached && (plan.capped || plan.low || plan.rate > weight * 0.01)) }
+    private var warns: Bool { tooLight || (!maintain && !reached && (plan.held || plan.capped || plan.low || plan.rate > weight * 0.01)) }
+
+    /// Potvrda se traži tek kad rok vodi ispod granice. Data ostaje na ekranu, da može i da se povuče.
+    private var asksForDoctor: Bool { !maintain && !reached && (plan.held || withDoctor && plan.low) }
 
     private var tooLight: Bool { target < Plan.healthyKg(height: height) }
 
@@ -435,6 +454,7 @@ struct GoalFields: View {
         }
         if tooLight { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
         if reached { return L("Cilj je dostignut. Manjka više nema, sada se težina čuva.") }
+        if plan.held { return L("Rok traži manje od \(Fmt.number(plan.safe)) kcal na dan odmora. Toliko malo se jede samo uz lekara, pa je plan stao tu. Produži rok.") }
         if plan.capped { return L("Rok traži manje od \(Plan.lowest) kcal na dan odmora, a to se radi samo uz lekara. Plan je stao tu. Produži rok.") }
         if plan.low { return L("Malo je: na dan odmora ispod \(Fmt.number(Plan.least(sex: Plan.sex))) kcal. Teže ćeš sačuvati mišiće i snagu. Duži rok je lakši.") }
         if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
