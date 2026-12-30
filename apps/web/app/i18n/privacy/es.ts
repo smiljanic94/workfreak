@@ -26,7 +26,7 @@ export const es: Policy = {
     title: "Qué se guarda en tu iPhone",
     text: [
       "Las comidas, los entrenos, los hábitos, las notas, las conversaciones, la altura, el sexo, el año de nacimiento y los objetivos se guardan en tu iPhone. También pueden estar en su copia de seguridad, si la haces.",
-      "Si lo permites, la app lee de Apple Health los pasos, el gasto, el peso, el sueño, el pulso, la forma física y los entrenos. La app del reloj escribe allí tu entreno. No vendemos estos datos ni los usamos para anuncios.",
+      "Si lo permites, la app lee de Apple Health los pasos, el gasto, el peso, el sueño, el pulso, la variabilidad de la frecuencia cardíaca, la forma física y los entrenos. La app del reloj escribe allí tu entreno. No vendemos estos datos ni los usamos para anuncios.",
       "Leemos tu calendario solo con permiso, para encontrar huecos libres. Apple convierte la voz en texto, así que la grabación puede llegar a sus servidores.",
     ],
   },
@@ -34,7 +34,7 @@ export const es: Policy = {
     title: "Qué va al asistente",
     text: [
       "El asistente es opcional. Cuando lo conectas, los datos van a la empresa cuyo modelo responde. Con un código de invitación es Anthropic, que hace Claude. Con tu propia clave es la empresa que elijas: Anthropic u OpenAI. Van cuando le escribes y cuando la app pide por su cuenta una sugerencia para ti.",
-      "Van tus mensajes y fotos de comidas, las comidas y los entrenos registrados, los hábitos, las notas, los objetivos, el peso, el sueño, los pasos, el gasto, el pulso en reposo y las horas en que tienes compromisos. Junto a los números de hoy van también el resumen de una semana con comparación y el cambio que aceptaste para la siguiente.",
+      "Van tus mensajes y fotos de comidas, las comidas y los entrenos registrados, los hábitos, las notas, los objetivos, la hora de levantarte y de entrenar que indiques, el peso, el sueño, los pasos, el gasto, el pulso en reposo y las horas en que tienes compromisos. Junto a los números de hoy van también el resumen de una semana con comparación y el cambio que aceptaste para la siguiente.",
       "La app no envía tu nombre, correo, fecha de nacimiento, altura, sexo, ubicación ni los nombres de las reuniones. Si los escribes en un mensaje, van con él.",
       "Algunos de estos datos son sobre tu salud, así que solo los enviamos con tu consentimiento, que das para cada empresa por separado. Lo retiras al desconectar el asistente en Cuenta.",
       "Según sus condiciones, Anthropic no entrena modelos con estos datos y normalmente los borra en un plazo de 30 días. Los guarda más tiempo cuando lo exige la ley o la protección contra abusos.",

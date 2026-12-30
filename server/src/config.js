@@ -20,10 +20,12 @@ export function loadConfig(env = process.env) {
     upstreamUrl: (env.UPSTREAM_URL ?? 'https://api.anthropic.com').replace(/\/+$/, ''),
     allowedModels: list(env.ALLOWED_MODELS, 'claude-sonnet-5-6'),
     dailyRequests: number(env.DAILY_REQUESTS, 150),
+    dailyTokens: number(env.DAILY_TOKENS, 2_000_000),
     maxTokensCap: number(env.MAX_TOKENS_CAP, 4096),
     dayTimeZone: env.DAY_TZ ?? 'Europe/Belgrade',
     inviteDays: number(env.INVITE_DAYS, 7),
     maxBodyBytes: number(env.MAX_BODY_BYTES, 6 * 1024 * 1024),
+    maxTextBytes: number(env.MAX_TEXT_BYTES, 128 * 1024),
   };
 }
 

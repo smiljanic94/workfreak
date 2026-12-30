@@ -4,7 +4,9 @@ Sits between the iPhone app and the Anthropic API, so people can use the assista
 
 - The Anthropic key exists only here.
 - Each person redeems a one-time invite code, and their phone gets its own token. The database stores codes and tokens as SHA-256 hashes.
-- Each person has a daily message limit, 150 by default, and you can switch one person off without affecting the others.
+- Each person has a daily limit of 150 messages and 2 million tokens by default, and you can switch one person off without affecting the others.
+- One request can carry up to 128 KB of text and four photos. The server refuses documents and tools that Anthropic runs and charges for, such as web search.
+- These limits don't cap the total bill. Set a monthly spend limit in the Anthropic Console too.
 - The database holds names, message counts, token counts and the emails left on the website. The server never stores or logs message content or photos.
 - It can also hold [encrypted mailboxes](../docs/mailbox.md) that it can't open and that aren't linked to a person in the database.
 

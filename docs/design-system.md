@@ -156,6 +156,9 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 | `NoticeCard` | Takes the suggestion's place on home when a weekly review is ready or a deal is due today. Tapping it opens the chat | `Features/Assistant/WeekCard.swift` |
 | Assistant card | What the assistant saved or proposes in the chat. Edit on the left, main action on the right | `Features/Assistant/AssistantView.swift`, `cardView` |
 | `settingsCard` | A group of settings in Account and in setup | `Features/Account/ProfileViews.swift` |
+| `settingsChoice` | One of two to four options. The chosen one is `ink` | `Features/Account/ProfileViews.swift` |
+| `DayPlanSheet` | Wake-up and workout time. Opens from the tiles on Schedule. Empty means the app assumes nothing | `Features/Schedule/DayPlanSheet.swift` |
+| `ConnectHealth` | Asks for Apple Health. Shown in an open tile and in Account, only to people who haven't been asked. The app never opens Apple's sheet on its own | `Shared/ConnectHealth.swift` |
 
 ### Icons
 

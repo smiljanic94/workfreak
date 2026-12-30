@@ -6,6 +6,8 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 8;
 // Šta aplikacija sme da pošalje Claudeu. Sve ostalo se odbacuje.
 const FORWARDED_FIELDS = ['model', 'max_tokens', 'system', 'messages', 'tools', 'tool_choice', 'output_config'];
+// Aplikacija šalje najviše jednu sliku; ostalo je rezerva.
+const MAX_IMAGES = 4;
 
 // Gruba provera: da li adresa zaista postoji, pokaže tek poslat mejl.
 const EMAIL = /^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[^\s@<>,;:".]{2,}$/;
@@ -106,6 +108,38 @@ function sealedData(value, blocks) {
     throw new HttpError(400, 'invalid_request_error', 'Podaci nisu zaključani kako treba ili su preveliki.');
   }
   return data;
+}
+
+/**
+ * Telo za Claudea, ili greška kad bi zahtev koštao mnogo više od običnog. Limit broji poruke, pa jedna ne sme da bude ogromna:
+ * alati koje izvršava Anthropic (pretraga weba) naplaćuju se posebno, a dokument sa adrese ne vidi se u veličini zahteva.
+ */
+function affordableBody(forwarded, maxTextBytes) {
+  const tools = forwarded.tools ?? [];
+  if (!Array.isArray(tools) || !tools.every((tool) => tool && (tool.type === undefined || tool.type === 'custom'))) {
+    throw new HttpError(400, 'invalid_request_error', 'Ovaj alat nije dozvoljen na serveru.');
+  }
+  let images = 0;
+  let imageBytes = 0;
+  const check = (content) => {
+    if (!Array.isArray(content)) return;
+    for (const block of content) {
+      if (block?.type === 'tool_result') check(block.content);
+      if (block?.source === undefined) continue;
+      if (block.type !== 'image' || block.source?.type !== 'base64' || typeof block.source.data !== 'string') {
+        throw new HttpError(400, 'invalid_request_error', 'Uz poruku može da ide samo slika.');
+      }
+      images += 1;
+      imageBytes += Buffer.byteLength(block.source.data);
+    }
+  };
+  check(forwarded.system);
+  for (const message of forwarded.messages) check(message?.content);
+  const text = JSON.stringify(forwarded);
+  if (images > MAX_IMAGES || Buffer.byteLength(text) - imageBytes > maxTextBytes) {
+    throw new HttpError(413, 'request_too_large', 'Zahtev je prevelik.');
+  }
+  return text;
 }
 
 function bearer(request) {
@@ -301,10 +335,11 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
     }
     const wanted = Number.isInteger(body.max_tokens) && body.max_tokens > 0 ? body.max_tokens : 700;
     forwarded.max_tokens = Math.min(wanted, config.maxTokensCap);
+    const text = affordableBody(forwarded, config.maxTextBytes);
 
     const limit = member.daily_limit ?? config.dailyRequests;
-    if (!(await store.takeRequest(member.id, limit))) {
-      throw new HttpError(429, 'rate_limit_error', `Dnevni limit od ${limit} poruka je potrošen. Sutra kreće iznova.`);
+    if (!(await store.takeRequest(member.id, limit, config.dailyTokens))) {
+      throw new HttpError(429, 'rate_limit_error', 'Dnevni limit je potrošen. Sutra kreće iznova.');
     }
 
     let upstream;
@@ -317,19 +352,21 @@ export function createApp({ config, store, fetchImpl = fetch, now = () => Date.n
           'x-api-key': config.anthropicKey,
           'anthropic-version': '2023-06-01',
         },
-        body: JSON.stringify(forwarded),
+        body: text,
         signal: AbortSignal.timeout(90_000),
       });
       payload = await upstream.json();
-    } catch {
-      // Zahtev koji nije stigao do Claudea ne troši dnevni limit.
-      await store.returnRequest(member.id);
+    } catch (error) {
+      // Zahtev koji nije stigao do Claudea ne troši dnevni limit. Kad odgovor predugo traje, Claude je možda već radio, pa se broji.
+      if (error?.name !== 'TimeoutError') await store.returnRequest(member.id);
       throw new HttpError(502, 'api_error', 'Claude trenutno nije dostupan. Pokušaj ponovo.');
     }
 
     if (upstream.status === 200) {
       const usage = payload?.usage ?? {};
-      await store.addTokens(member.id, Number(usage.input_tokens) || 0, Number(usage.output_tokens) || 0);
+      // Keširan ulaz se javlja odvojeno, a i on se plaća.
+      const input = [usage.input_tokens, usage.cache_creation_input_tokens, usage.cache_read_input_tokens];
+      await store.addTokens(member.id, input.reduce((sum, count) => sum + (Number(count) || 0), 0), Number(usage.output_tokens) || 0);
       send(response, 200, payload);
       return;
     }

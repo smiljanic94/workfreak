@@ -4,6 +4,10 @@ import SwiftUI
 struct ScheduleView: View {
     let calendar: CalendarStore
 
+    @AppStorage(DayPlan.wakeKey) private var wake = 0
+    @AppStorage(DayPlan.trainingKey) private var training = ""
+    @State private var editing = false
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.cards) {
@@ -20,16 +24,29 @@ struct ScheduleView: View {
         .scrollIndicators(.hidden)
         .underFloatingHeader()
         .refreshable { await calendar.load(askIfNeeded: false) }
+        .sheet(isPresented: $editing) { DayPlanSheet() }
     }
 
     // MARK: Okvir dana
 
+    /// Ustajanje i trening unosi korisnik, pa se te dve pločice dodiruju. Ekrani prate naviku leganja.
     private var frame: some View {
         HStack(spacing: 6) {
-            anchor(symbol: "sunrise", title: L("Ustajanje"), value: "08:00–09:30", tint: Theme.butter)
-            anchor(symbol: "dumbbell", title: L("Trening"), value: L("pre posla"), tint: Theme.sky)
+            Button { edit() } label: {
+                anchor(symbol: "sunrise", title: L("Ustajanje"), value: wake > 0 ? Habit.clock(wake) : L("izaberi"), tint: Theme.butter)
+            }
+            .buttonStyle(.plain)
+            Button { edit() } label: {
+                anchor(symbol: "dumbbell", title: L("Trening"), value: DayPlan.Training(rawValue: training)?.name ?? L("izaberi"), tint: Theme.sky)
+            }
+            .buttonStyle(.plain)
             anchor(symbol: "moon", title: L("Ekrani"), value: L("do \(Evening.clock)"), tint: Theme.lilac)
         }
+    }
+
+    private func edit() {
+        Haptics.tap()
+        editing = true
     }
 
     private func anchor(symbol: String, title: String, value: String, tint: Color) -> some View {

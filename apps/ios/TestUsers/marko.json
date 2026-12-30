@@ -1,0 +1,147 @@
+{
+  "name": "Marko",
+  "about": "Wants energy and routine: walks and three workouts a week between meetings. Weight is fine. Everything is connected.",
+  "language": "sr",
+  "wake": "07:00",
+  "trains": "afterWork",
+  "profile": {
+    "weight": 81,
+    "target": 81,
+    "maintain": true,
+    "weeks": 26,
+    "height": 184,
+    "sex": "m",
+    "age": 36,
+    "lifting": "some",
+    "startWeight": 81.5,
+    "started": 33,
+    "weighed": 1
+  },
+  "trainingType": "celo",
+  "meals": [
+    {
+      "days": "0-34",
+      "time": "08:10",
+      "name": "Ovsena kaša i banana",
+      "kcal": 430,
+      "protein": 18,
+      "carbs": 68,
+      "fat": 10
+    },
+    {
+      "days": "0-34",
+      "time": "13:00",
+      "name": "Piletina, pirinač i salata",
+      "kcal": 690,
+      "protein": 48,
+      "carbs": 72,
+      "fat": 20
+    },
+    {
+      "days": "0-34",
+      "time": "19:30",
+      "name": "Losos i povrće",
+      "kcal": 620,
+      "protein": 42,
+      "carbs": 30,
+      "fat": 34
+    },
+    {
+      "days": "1-34/2",
+      "time": "16:30",
+      "name": "Jogurt i orasi",
+      "kcal": 310,
+      "protein": 16,
+      "carbs": 18,
+      "fat": 20
+    }
+  ],
+  "training": [
+    {
+      "days": "2,4,7,9,11,14,16,18,21,23,25,28",
+      "type": "celo",
+      "lifts": {
+        "cucanj": {
+          "kg": 80,
+          "reps": 5,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "kosi": {
+          "kg": 20,
+          "reps": 8,
+          "sets": 4
+        },
+        "veslanjeG": {
+          "kg": 18,
+          "reps": 8,
+          "sets": 4
+        }
+      }
+    }
+  ],
+  "habits": [
+    {
+      "kind": "walk",
+      "limit": 5
+    },
+    {
+      "kind": "training",
+      "limit": 3
+    },
+    {
+      "kind": "bed",
+      "bed": "23:30"
+    }
+  ],
+  "health": {
+    "steps": [
+      {
+        "days": "0-29",
+        "count": 8200,
+        "walk": "17:30",
+        "walkMinutes": 30
+      }
+    ],
+    "weight": {
+      "days": "1-50/7",
+      "from": 81.8,
+      "to": 81
+    },
+    "sleep": [
+      {
+        "days": "1-29",
+        "from": "23:10",
+        "hours": 7.4
+      }
+    ],
+    "workouts": [
+      {
+        "days": "2,4,7,9,11,14,16,18,21,23,25,28",
+        "time": "18:30",
+        "minutes": 55,
+        "kcal": 380
+      }
+    ],
+    "restingPulse": 58
+  },
+  "calendar": [
+    {
+      "title": "Standup",
+      "from": "09:00",
+      "to": "09:30"
+    },
+    {
+      "title": "Planiranje",
+      "from": "11:00",
+      "to": "12:30"
+    },
+    {
+      "title": "1 na 1",
+      "from": "15:00",
+      "to": "15:45"
+    }
+  ],
+  "reminders": true,
+  "assistant": true
+}

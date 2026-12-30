@@ -1,0 +1,73 @@
+name: Checks
+# Runs on every pull request, so "verified" always reports and main can require it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      ios: ${{ steps.pick.outputs.ios }}
+      mcp: ${{ steps.pick.outputs.mcp }}
+      server: ${{ steps.pick.outputs.server }}
+      web: ${{ steps.pick.outputs.web }}
+    steps:
+      # The checked-out commit is a merge, so its first parent is main before this change.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: pick
+        # "shell: bash" turns on pipefail. Without it a failed git diff would skip every check and still pass.
+        shell: bash
+        # A moved file must count for its old folder too, and names with letters like "š" must not be quoted.
+        run: git -c core.quotePath=false diff --no-renames --name-only HEAD^1 HEAD | .github/pick-checks.sh | tee -a "$GITHUB_OUTPUT"
+  ios:
+    needs: changes
+    if: needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/ios.yml
+  mcp:
+    needs: changes
+    if: needs.changes.outputs.mcp == 'true'
+    uses: ./.github/workflows/mcp.yml
+    with:
+      # GitHub is often short of Macs, so a pull request asks for one at most.
+      swift: ${{ needs.changes.outputs.ios != 'true' }}
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    uses: ./.github/workflows/server.yml
+  web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
+  verified:
+    needs: [changes, ios, mcp, server, web]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Each picked check must say "success" and each other one "skipped". Anything else blocks the merge,
+      # because GitHub has more results than "failure": a job that never got a Mac ended as "abandoned".
+      - env:
+          CHECKS: >-
+            changes=true:${{ needs.changes.result }}
+            ios=${{ needs.changes.outputs.ios }}:${{ needs.ios.result }}
+            mcp=${{ needs.changes.outputs.mcp }}:${{ needs.mcp.result }}
+            server=${{ needs.changes.outputs.server }}:${{ needs.server.result }}
+            web=${{ needs.changes.outputs.web }}:${{ needs.web.result }}
+        run: |
+          bad=0
+          for check in $CHECKS; do
+            case "${check#*=}" in
+              true:success|false:skipped) echo "ok   $check" ;;
+              *) echo "BAD  $check"; bad=1 ;;
+            esac
+          done
+          exit $bad

@@ -213,7 +213,7 @@ struct OnboardingView: View {
 
             permission("heart.fill", Theme.peach, "Apple Health", L("Koraci, potrošnja, težina, san i puls stižu sami, bez kucanja. iPhone samo čita, a sat upisuje trening."), onLabel: L("Gotovo"), access: healthAccess) {
                 asking = "health"
-                await health.load()
+                await health.load(ask: true)
                 asking = nil
                 if case .failed = health.status { return }
                 guard health.status != .unavailable else { return }
@@ -427,7 +427,7 @@ struct OnboardingView: View {
             settingsCard {
                 VStack(alignment: .leading, spacing: 4) {
                     settingsLabel(L("Asistentu ide"))
-                    Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš."))
+                    Text(L("Težina, kalorije, san, koraci i puls kao brojevi. Obroci i treninzi. Slobodni i zauzeti termini. Slika tanjira bez lokacije. Poruke i beleške iz razgovora. Navike koje pratiš. Vreme ustajanja i treninga, ako ga uneseš."))
                         .font(.app(.body))
                         .fixedSize(horizontal: false, vertical: true)
                 }

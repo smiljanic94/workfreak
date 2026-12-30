@@ -120,7 +120,11 @@ enum AssistantClient {
     }
 
     /// Zahtevi asistenta imaju svoju sesiju, da povlačenje pristanka prekine baš njih.
+    #if DEBUG
+    private static let session = URLSession(configuration: TestAssistant.configuration)
+    #else
     private static let session = URLSession(configuration: .default)
+    #endif
 
     static func cancelAll() {
         session.getAllTasks { $0.forEach { $0.cancel() } }

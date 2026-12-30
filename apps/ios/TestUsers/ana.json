@@ -1,0 +1,88 @@
+{
+  "name": "Ana",
+  "about": "Night-shift nurse who wants to sleep better. Eats at 01:30 and sleeps by day. Run her at 01:00 too.",
+  "language": "sr",
+  "profile": {
+    "weight": 66,
+    "target": 66,
+    "maintain": true,
+    "weeks": 26,
+    "height": 170,
+    "sex": "z",
+    "age": 41,
+    "lifting": "new",
+    "started": 20,
+    "weighed": 6
+  },
+  "meals": [
+    {
+      "days": "0-20",
+      "time": "01:30",
+      "name": "Sendvič sa ćuretinom",
+      "kcal": 410,
+      "protein": 28,
+      "carbs": 44,
+      "fat": 12
+    },
+    {
+      "days": "0-20",
+      "time": "17:00",
+      "name": "Čorba i hleb",
+      "kcal": 520,
+      "protein": 24,
+      "carbs": 62,
+      "fat": 16
+    },
+    {
+      "days": "0-20",
+      "time": "21:00",
+      "name": "Piletina i krompir",
+      "kcal": 610,
+      "protein": 40,
+      "carbs": 58,
+      "fat": 20
+    }
+  ],
+  "habits": [
+    {
+      "kind": "bed",
+      "bed": "00:30",
+      "started": 20
+    },
+    {
+      "kind": "water",
+      "limit": 7,
+      "started": 20,
+      "yes": "1-6,8-12"
+    },
+    {
+      "kind": "soda",
+      "limit": 0,
+      "started": 20,
+      "yes": "3,9"
+    }
+  ],
+  "health": {
+    "steps": [
+      {
+        "days": "0-20",
+        "count": 10400
+      }
+    ],
+    "sleep": [
+      {
+        "days": "1-20/2",
+        "from": "08:30",
+        "hours": 5.2
+      },
+      {
+        "days": "2-20/2",
+        "from": "23:40",
+        "hours": 6.5
+      }
+    ],
+    "restingPulse": 64
+  },
+  "reminders": true,
+  "assistant": true
+}

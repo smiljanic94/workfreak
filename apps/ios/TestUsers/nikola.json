@@ -1,0 +1,188 @@
+{
+  "name": "Nikola",
+  "about": "Wants to lift more at the same weight. Own workout, eight weeks of sets.",
+  "language": "en",
+  "wake": "06:30",
+  "trains": "evening",
+  "profile": {
+    "weight": 84,
+    "target": 84,
+    "maintain": true,
+    "weeks": 40,
+    "height": 181,
+    "sex": "m",
+    "age": 29,
+    "lifting": "regular",
+    "started": 56,
+    "weighed": 2
+  },
+  "trainingType": "gornji",
+  "meals": [
+    {
+      "days": "0-34",
+      "time": "09:00",
+      "name": "Eggs, toast and avocado",
+      "kcal": 640,
+      "protein": 34,
+      "carbs": 48,
+      "fat": 34
+    },
+    {
+      "days": "0-34",
+      "time": "13:30",
+      "name": "Beef, potatoes and salad",
+      "kcal": 860,
+      "protein": 56,
+      "carbs": 78,
+      "fat": 34
+    },
+    {
+      "days": "0-34",
+      "time": "18:00",
+      "name": "Whey and banana",
+      "kcal": 280,
+      "protein": 30,
+      "carbs": 34,
+      "fat": 3
+    },
+    {
+      "days": "1-34",
+      "time": "20:30",
+      "name": "Pasta with tuna",
+      "kcal": 760,
+      "protein": 48,
+      "carbs": 96,
+      "fat": 18
+    }
+  ],
+  "training": [
+    {
+      "days": "1-56/7",
+      "type": "gornji",
+      "lifts": {
+        "klupa": {
+          "kg": 92.5,
+          "reps": 5,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "lat": {
+          "kg": 75,
+          "reps": 8,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "ramena": {
+          "kg": 24,
+          "reps": 10,
+          "sets": 3
+        },
+        "veslanjeK": {
+          "kg": 60,
+          "reps": 10,
+          "sets": 3
+        }
+      }
+    },
+    {
+      "days": "3-56/7",
+      "type": "donji",
+      "lifts": {
+        "cucanj": {
+          "kg": 130,
+          "reps": 5,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "rdlB": {
+          "kg": 32,
+          "reps": 8,
+          "sets": 4
+        },
+        "pregib": {
+          "kg": 50,
+          "reps": 10,
+          "sets": 3
+        }
+      }
+    },
+    {
+      "days": "5-56/7",
+      "type": "gornji",
+      "lifts": {
+        "klupa": {
+          "kg": 92.5,
+          "reps": 5,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "lat": {
+          "kg": 75,
+          "reps": 8,
+          "sets": 4,
+          "gain": 2.5
+        },
+        "ramena": {
+          "kg": 24,
+          "reps": 10,
+          "sets": 3
+        },
+        "veslanjeK": {
+          "kg": 60,
+          "reps": 10,
+          "sets": 3
+        }
+      }
+    }
+  ],
+  "ownWorkouts": [
+    {
+      "name": "Push day, garage",
+      "list": [
+        "klupa",
+        "ohp",
+        "triceps"
+      ]
+    }
+  ],
+  "habits": [
+    {
+      "kind": "training",
+      "limit": 4
+    },
+    {
+      "kind": "prep",
+      "limit": 1,
+      "yes": "2,9,16"
+    }
+  ],
+  "health": {
+    "weight": {
+      "days": "2-55/7",
+      "from": 84.4,
+      "to": 84
+    },
+    "workouts": [
+      {
+        "days": "1,3,5,8,10,12,15,17,19,22,24,26",
+        "time": "17:45",
+        "minutes": 70,
+        "kcal": 510
+      }
+    ],
+    "steps": [
+      {
+        "days": "0-29",
+        "count": 7000
+      }
+    ],
+    "sleep": [
+      {
+        "days": "1-29",
+        "from": "23:00",
+        "hours": 7.8
+      }
+    ],
+    "restingPulse": 54
+  }
+}

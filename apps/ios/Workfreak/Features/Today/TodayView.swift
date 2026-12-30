@@ -60,6 +60,8 @@ struct TodayView: View {
     // Čitaju se da se ekran osveži kad se plan promeni u Nalogu.
     @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
     @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
+    @AppStorage(DayPlan.wakeKey) private var wake = 0
+    @AppStorage(DayPlan.trainingKey) private var trainingTime = ""
     @AppStorage("today.showBurn") private var showBurn = true
     @AppStorage(WeightSync.weightKey) private var profileWeight = Plan.Defaults.weight
     @AppStorage(WeightSync.dateKey) private var weightSetAt = 0.0
@@ -833,7 +835,7 @@ struct TodayView: View {
         // Nova beleška ili započet trening menjaju ono što asistent ima da kaže, pa traže nov predlog.
         let today = Calendar.current.startOfDay(for: Date.now)
         // I svaka promena cilja ili dogovora oko navika: predlog mora da važi za ono što korisnik sada hoće.
-        let goal = "\(Plan.targetWeight)/\(Plan.weeks)/\(PlanProgress.began?.timeIntervalSince1970 ?? 0)"
+        let goal = "\(Plan.maintains)/\(wake)/\(trainingTime)/\(Plan.targetWeight)/\(Plan.weeks)/\(PlanProgress.began?.timeIntervalSince1970 ?? 0)"
         let trained = !health.workoutsToday.isEmpty || logs.contains { $0.day == today && $0.setsDone > 0 }
         return "\(Int(day))|\(moment.rawValue)|\(meals.eatenToday.count)|\(AssistantLink.isReady)|\(linkVersion)|\(AssistantMemory.shared.notes.count)|\(trained)|\((HabitStore.shared.atRisk() ?? HabitStore.shared.due())?.id.uuidString ?? "")|\(minimalReason != nil)|\(AppLanguage.shared.current.rawValue)|\(HabitStore.shared.fingerprint)|\(WeekPacts.shared.pact(for: HabitStore.weekStart(.now))?.change.text ?? "")|\(goal)"
     }
@@ -1161,10 +1163,14 @@ struct MetricCard: View {
                 }
 
                 if values.isEmpty {
-                    Label(L("Nema podataka za sedam dana"), systemImage: "chart.bar.xaxis")
-                        .font(.app(.label))
-                        .foregroundStyle(Theme.muted)
-                        .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                    if health.status == .notAsked {
+                        ConnectHealth(health: health)
+                    } else {
+                        Label(L("Nema podataka za sedam dana"), systemImage: "chart.bar.xaxis")
+                            .font(.app(.label))
+                            .foregroundStyle(Theme.muted)
+                            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
+                    }
                 } else {
                     WeekBars(week: week, metric: metric, barColor: barFill)
                 }

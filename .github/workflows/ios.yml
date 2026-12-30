@@ -1,10 +1,7 @@
 name: iOS
+# checks.yml calls this when the matching files change.
 on:
-  push:
-    branches: [main]
-    paths: [apps/ios/**, .github/workflows/ios.yml]
-  pull_request:
-    paths: [apps/ios/**, .github/workflows/ios.yml]
+  workflow_call:
 permissions:
   contents: read
 jobs:
@@ -19,9 +16,28 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Runs here because the job already has a Mac. mcp.yml runs it when this job does not.
+      - run: swift test/vectors.swift
+        working-directory: mcp
       - run: >
           xcodebuild build
           -project apps/ios/Workfreak.xcodeproj
           -scheme Workfreak
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
+  flows:
+    # Only after a merge: GitHub is short of Macs, and on a pull request this took the one the build was waiting for.
+    if: github.event_name == 'push'
+    # Reports only, until it has proven steady on GitHub's Macs.
+    continue-on-error: true
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 apps/ios/testlab.py test --jobs 1
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: flows
+          path: apps/ios/DerivedData/testlab
+          retention-days: 7

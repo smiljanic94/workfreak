@@ -26,7 +26,7 @@ export const de: Policy = {
     title: "Was auf deinem iPhone liegt",
     text: [
       "Mahlzeiten, Trainings, Gewohnheiten, Notizen, Gespräche, Größe, Geschlecht, Geburtsjahr und Ziele liegen auf deinem iPhone. Sie können auch im Backup deines iPhones sein, wenn du eines machst.",
-      "Wenn du es erlaubst, liest die App Schritte, Verbrauch, Gewicht, Schlaf, Puls, Fitness und Trainings aus Apple Health. Die Watch-App schreibt dein Training dorthin. Wir verkaufen diese Daten nicht und nutzen sie nicht für Werbung.",
+      "Wenn du es erlaubst, liest die App Schritte, Verbrauch, Gewicht, Schlaf, Puls, Herzfrequenzvariabilität, Fitness und Trainings aus Apple Health. Die Watch-App schreibt dein Training dorthin. Wir verkaufen diese Daten nicht und nutzen sie nicht für Werbung.",
       "Deinen Kalender lesen wir nur mit Erlaubnis, um freie Zeiten zu finden. Sprache wandelt Apple in Text um, deshalb kann die Aufnahme auf Apples Server gelangen.",
     ],
   },
@@ -34,7 +34,7 @@ export const de: Policy = {
     title: "Was an den Assistenten geht",
     text: [
       "Der Assistent ist freiwillig. Sobald du ihn verbindest, gehen Daten an die Firma, deren Modell antwortet. Mit einem Einladungscode ist das Anthropic, die Firma hinter Claude. Mit eigenem Schlüssel ist es die Firma, die du wählst: Anthropic oder OpenAI. Das passiert, wenn du ihm schreibst und wenn die App selbst einen Vorschlag für dich holt.",
-      "Dazu gehören deine Nachrichten und Fotos von Mahlzeiten, eingetragene Mahlzeiten und Trainings, Gewohnheiten, Notizen, Ziele, Gewicht, Schlaf, Schritte, Verbrauch, Ruhepuls und die Stunden, in denen du beschäftigt bist. Zu den Zahlen von heute gehen auch der Rückblick auf eine Woche mit Vergleich und die Änderung, die du für die nächste Woche angenommen hast.",
+      "Dazu gehören deine Nachrichten und Fotos von Mahlzeiten, eingetragene Mahlzeiten und Trainings, Gewohnheiten, Notizen, Ziele, die Aufsteh- und Trainingszeit, die du einträgst, Gewicht, Schlaf, Schritte, Verbrauch, Ruhepuls und die Stunden, in denen du beschäftigt bist. Zu den Zahlen von heute gehen auch der Rückblick auf eine Woche mit Vergleich und die Änderung, die du für die nächste Woche angenommen hast.",
       "Name, E-Mail, Geburtsdatum, Größe, Geschlecht, Standort und Namen von Terminen schickt die App nicht. Wenn du sie in eine Nachricht schreibst, gehen sie mit.",
       "Einige dieser Daten betreffen deine Gesundheit, deshalb schicken wir sie nur mit deiner Einwilligung, für jede Firma einzeln. Du widerrufst sie, indem du den Assistenten im Konto trennst.",
       "Nach den Bedingungen von Anthropic werden mit diesen Daten keine Modelle trainiert, und sie werden meist innerhalb von 30 Tagen gelöscht. Länger bleiben sie, wenn das Gesetz oder der Schutz vor Missbrauch es verlangt.",

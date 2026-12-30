@@ -26,7 +26,7 @@ export const fr: Policy = {
     title: "Ce qui est gardé sur ton iPhone",
     text: [
       "Les repas, les séances, les habitudes, les notes, les conversations, la taille, le sexe, l'année de naissance et les objectifs sont gardés sur ton iPhone. Ils peuvent aussi se trouver dans sa sauvegarde, si tu en fais une.",
-      "Si tu l'autorises, l'app lit dans Apple Health les pas, la dépense, le poids, le sommeil, le pouls, la forme physique et les séances. L'app de la montre y écrit ta séance. Nous ne vendons pas ces données et ne les utilisons pas pour la publicité.",
+      "Si tu l'autorises, l'app lit dans Apple Health les pas, la dépense, le poids, le sommeil, le pouls, la variabilité de la fréquence cardiaque, la forme physique et les séances. L'app de la montre y écrit ta séance. Nous ne vendons pas ces données et ne les utilisons pas pour la publicité.",
       "Nous lisons ton calendrier seulement avec ta permission, pour trouver des moments libres. Apple transforme la voix en texte, donc l'enregistrement peut passer par ses serveurs.",
     ],
   },
@@ -34,7 +34,7 @@ export const fr: Policy = {
     title: "Ce qui va à l'assistant",
     text: [
       "L'assistant est facultatif. Une fois connecté, il envoie des données à la société dont le modèle répond. Avec un code d'invitation, c'est Anthropic, qui crée Claude. Avec ta propre clé, c'est la société que tu choisis : Anthropic ou OpenAI. Cela arrive quand tu lui écris et quand l'app demande elle-même une suggestion pour toi.",
-      "Il s'agit de tes messages et photos de repas, des repas et séances saisis, des habitudes, des notes, des objectifs, du poids, du sommeil, des pas, de la dépense, du pouls au repos et des heures où tu es pris. Avec les chiffres du jour partent aussi le bilan d'une semaine avec comparaison et le changement que tu as accepté pour la suivante.",
+      "Il s'agit de tes messages et photos de repas, des repas et séances saisis, des habitudes, des notes, des objectifs, des heures de lever et de séance que tu indiques, du poids, du sommeil, des pas, de la dépense, du pouls au repos et des heures où tu es pris. Avec les chiffres du jour partent aussi le bilan d'une semaine avec comparaison et le changement que tu as accepté pour la suivante.",
       "L'app n'envoie pas ton nom, ton e-mail, ta date de naissance, ta taille, ton sexe, ta position ni les noms des réunions. Si tu les écris dans un message, ils partent avec lui.",
       "Certaines de ces données concernent ta santé, nous les envoyons donc seulement avec ton consentement, donné pour chaque société séparément. Tu le retires en déconnectant l'assistant dans Compte.",
       "Selon ses conditions, Anthropic n'entraîne pas de modèles avec ces données et les efface en général sous 30 jours. Elle les garde plus longtemps quand la loi ou la protection contre les abus l'exige.",

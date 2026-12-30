@@ -17,6 +17,9 @@ enum Reminders {
     private static var round = 0
     static var isOn: Bool { UserDefaults.standard.bool(forKey: "reminders.on") }
 
+    /// Kad korisnik trenira: ono što je izabrao na stranici Raspored, a bez toga beleška asistenta.
+    static var trainingTime: DayPart? { DayPlan.training?.part ?? AssistantMemory.shared.trainingTime }
+
     /// Traži dozvolu i uključuje podsetnike. Vraća false ako dozvola nije data.
     static func enable() async -> Bool {
         let center = UNUserNotificationCenter.current()
@@ -181,7 +184,7 @@ enum Reminders {
 
     struct TrainingFacts {
         var now: Date
-        /// Doba dana u koje korisnik trenira, iz beleške.
+        /// Doba dana u koje korisnik trenira.
         var habit: DayPart
         var trainedDays: Set<Date>
         var readable: Bool
@@ -221,10 +224,10 @@ enum Reminders {
         return (L("Trening još nije odrađen"), L("Odvoji 45 minuta danas, ili sutra u isto vreme kao obično."))
     }
 
-    /// Kada sledeći put proveriti: na kraju doba u kom korisnik trenira. Bez takve beleške nema ni provere.
+    /// Kada sledeći put proveriti: na kraju doba u kom korisnik trenira. Dok se to ne zna, nema ni provere.
     private static func scheduleCheck(after: Date = .now) {
         BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: checkID)
-        guard isOn, let habit = AssistantMemory.shared.trainingTime else { return }
+        guard isOn, let habit = trainingTime else { return }
         let calendar = Calendar.current
         let end = habit.endMinute
         var date = calendar.date(bySettingHour: end / 60, minute: end % 60, second: 0, of: after) ?? after
@@ -246,7 +249,7 @@ enum Reminders {
     /// Provera u pozadini. iOS bira tačan trenutak; ako dođe prekasno ili je telefon zaključan, ništa se ne šalje.
     static func check(container: ModelContainer) async {
         defer { scheduleCheck() }
-        guard isOn, !sentToday, let habit = AssistantMemory.shared.trainingTime, let state = await HealthStore().trainingState() else { return }
+        guard isOn, !sentToday, let habit = trainingTime, let state = await HealthStore().trainingState() else { return }
         let calendar = CalendarStore()
         await calendar.load(askIfNeeded: false)
         // I serije upisane u aplikaciji su trening.
@@ -362,6 +365,8 @@ final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
 struct ReminderSync: View {
     @Query(filter: Meal.recent) private var meals: [Meal]
     @Environment(\.scenePhase) private var phase
+    /// Samo da se raspored napravi iznova kad se promeni; čita ga `Reminders.trainingTime`.
+    @AppStorage(DayPlan.trainingKey) private var training = ""
 
     var body: some View {
         Color.clear
@@ -391,6 +396,6 @@ struct ReminderSync: View {
         let store = HabitStore.shared
         let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.bedMinute)\($0.limit)\($0.title)\($0.isKeep ? store.used($0) : 0)\(String(describing: store.answer($0.id)))" }.joined()
         let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
-        return "\(day)|\(deals)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(AssistantMemory.shared.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
+        return "\(day)|\(training)|\(deals)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(Reminders.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }
 }

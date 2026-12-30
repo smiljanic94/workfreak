@@ -1,0 +1,66 @@
+{
+  "name": "Sofía",
+  "about": "Wants less alcohol and fewer sweets. Back after three weeks away.",
+  "language": "es",
+  "profile": {
+    "weight": 70,
+    "target": 70,
+    "maintain": true,
+    "weeks": 8,
+    "height": 168,
+    "sex": "z",
+    "age": 38,
+    "started": 63,
+    "weighed": 24
+  },
+  "meals": [
+    {
+      "days": "22-34",
+      "time": "09:30",
+      "name": "Tostada con tomate",
+      "kcal": 320,
+      "protein": 9,
+      "carbs": 46,
+      "fat": 11
+    },
+    {
+      "days": "22-34",
+      "time": "14:30",
+      "name": "Lentejas",
+      "kcal": 560,
+      "protein": 30,
+      "carbs": 72,
+      "fat": 14
+    },
+    {
+      "days": "22-34",
+      "time": "21:30",
+      "name": "Tortilla y ensalada",
+      "kcal": 540,
+      "protein": 26,
+      "carbs": 30,
+      "fat": 34
+    }
+  ],
+  "habits": [
+    {
+      "kind": "alcohol",
+      "limit": 1,
+      "started": 60,
+      "yes": "22,25,27"
+    },
+    {
+      "kind": "sweets",
+      "limit": 2,
+      "started": 60,
+      "yes": "23,26"
+    },
+    {
+      "kind": "greens",
+      "limit": 5,
+      "started": 60,
+      "yes": "22-27"
+    }
+  ],
+  "assistant": true
+}
