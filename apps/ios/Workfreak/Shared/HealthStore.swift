@@ -66,6 +66,8 @@ enum Metric: String, CaseIterable, Identifiable {
 final class HealthStore {
     enum Status: Equatable {
         case idle
+        /// Korisnik nije dozvolio čitanje ni pitan, jer je taj korak preskočio.
+        case notAsked
         case unavailable
         case loading
         case loaded
@@ -130,8 +132,12 @@ final class HealthStore {
         series[metric] ?? []
     }
 
+    private static let askedKey = "health.asked"
+
+    /// Sistemski upit se otvara samo kad korisnik dodirne dugme (`ask`). Ko je već jednom odgovorio, dobija ga sam
+    /// samo ako nova verzija čita još nešto.
     @MainActor
-    func load() async {
+    func load(ask: Bool = false) async {
         guard HKHealthStore.isHealthDataAvailable() else {
             status = .unavailable
             return
@@ -140,8 +146,17 @@ final class HealthStore {
         #if DEBUG
         await TestUser.ready()
         #endif
+        let defaults = UserDefaults.standard
+        if !ask, !defaults.bool(forKey: Self.askedKey) {
+            // Ko je na starijoj verziji već odgovorio, ovde se prepozna po tome što upit više nije potreban.
+            guard (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) == .unnecessary else {
+                status = .notAsked
+                return
+            }
+        }
         do {
             try await store.requestAuthorization(toShare: [], read: readTypes)
+            defaults.set(true, forKey: Self.askedKey)
         } catch {
             status = .failed(error.localizedDescription)
             return

@@ -29,6 +29,10 @@ final class Tour: Lab {
 
         tap(button("Raspored"))
         look("20 schedule")
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Ustajanje"))).firstMatch)
+        look("21 your day")
+        tap(button("Zatvori"))
+        sleep(1)
         tap(button("Obrok"))
         look("30 meals")
         tap(button("Unesi ručno"))

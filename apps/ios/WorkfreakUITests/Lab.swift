@@ -108,36 +108,47 @@ class Lab: XCTestCase {
     /// Odobrava Apple Health na listu koji crta drugi proces. Natpisi zavise od verzije iOS-a.
     /// List se pojavi jednom po simulatoru; posle toga odobrenje ostaje i kad se aplikacija instalira ponovo.
     func allowHealth() {
-        let sheet = XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")
-        let all = NSPredicate(format: "label BEGINSWITH 'Select All' OR label BEGINSWITH 'Turn On All'")
         let pulse = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@ AND NOT label BEGINSWITH %@", t("Puls u mirovanju") + ": ", t("Puls u mirovanju") + ": –")).firstMatch
         let limit = Date().addingTimeInterval(40)
         while Date() < limit {
             // Puls je stigao, pa je dozvola data ranije i list neće doći.
             if pulse.exists { return }
-            for place in [app, sheet] {
-                let button = place.descendants(matching: .any).matching(all).firstMatch
-                guard button.exists else { continue }
-                button.tap()
-                // Na iOS-u 27 je na dnu liste, a ranije na vrhu.
-                let allow = place.buttons.matching(NSPredicate(format: "identifier == 'UIA.Health.Allow.Button' OR label == 'Allow'")).firstMatch
-                // List se još pomera kad se pojavi, pa se gleda samo gde je dugme, a ne da li može da se dodirne.
-                for _ in 0..<8 where !(allow.exists && allow.frame.maxY < app.frame.maxY && allow.frame.minY > 100) { place.swipeUp() }
-                sleep(1)
-                allow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                // iOS 27 na drugoj strani pita i koliko unazad.
-                let whole = place.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'All Recorded Data'")).firstMatch
-                if whole.waitForExistence(timeout: 4) {
-                    whole.tap()
-                    sleep(1)
-                    allow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                }
-                see(pulse, "puls iz Apple Health-a", timeout: 30)
-                return
-            }
+            if approveHealthSheet() { return see(pulse, "puls iz Apple Health-a", timeout: 30) }
             usleep(300_000)
         }
         XCTFail("Ni list za Apple Health ni puls se nisu pojavili.")
+    }
+
+    private var healthPlaces: [XCUIElement] { [app, XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")] }
+
+    private func selectAll(in place: XCUIElement) -> XCUIElement {
+        place.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Select All' OR label BEGINSWITH 'Turn On All'")).firstMatch
+    }
+
+    var healthSheetIsOpen: Bool { healthPlaces.contains { selectAll(in: $0).exists } }
+
+    /// Uključuje sve na otvorenom listu. Vraća `false` ako lista nema.
+    func approveHealthSheet() -> Bool {
+        for place in healthPlaces {
+            let button = selectAll(in: place)
+            guard button.exists else { continue }
+            button.tap()
+            // Na iOS-u 27 je na dnu liste, a ranije na vrhu.
+            let allow = place.buttons.matching(NSPredicate(format: "identifier == 'UIA.Health.Allow.Button' OR label == 'Allow'")).firstMatch
+            // List se još pomera kad se pojavi, pa se gleda samo gde je dugme, a ne da li može da se dodirne.
+            for _ in 0..<8 where !(allow.exists && allow.frame.maxY < app.frame.maxY && allow.frame.minY > 100) { place.swipeUp() }
+            sleep(1)
+            allow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            // iOS 27 na drugoj strani pita i koliko unazad.
+            let whole = place.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'All Recorded Data'")).firstMatch
+            if whole.waitForExistence(timeout: 4) {
+                whole.tap()
+                sleep(1)
+                allow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+            return true
+        }
+        return false
     }
 
     // MARK: Pomoć
@@ -203,9 +214,11 @@ class Lab: XCTestCase {
         for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
     }
 
+    /// Dodiruje mesto na ekranu, kao prst. `element.tap()` ume da promaši dugme koje je vidljivo i radi.
     func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "Nema: \(element)", file: file, line: line)
-        element.tap()
+        guard element.isHittable else { return element.tap() }
+        element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     }
 
     func shot(_ name: String) {

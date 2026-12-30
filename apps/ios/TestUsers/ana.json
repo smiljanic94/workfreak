@@ -4,7 +4,8 @@
   "language": "sr",
   "profile": {
     "weight": 66,
-    "target": 65,
+    "target": 66,
+    "maintain": true,
     "weeks": 26,
     "height": 170,
     "sex": "z",

@@ -356,7 +356,7 @@ struct ContentView: View {
             erased = false
             onboardingDone = false
         }) {
-            AccountView(onErase: {
+            AccountView(health: health, onErase: {
                 assistant.forget()
                 erased = true
             }, busy: $erasing)

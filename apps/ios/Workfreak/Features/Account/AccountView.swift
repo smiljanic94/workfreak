@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Nalog iza avatara: ista podešavanja kao pri prvom pokretanju, asistent, prekidači i podaci.
 struct AccountView: View {
+    let health: HealthStore
     /// Prazni otvoreni razgovor i posle zatvaranja Naloga vraća prvo pokretanje. Poziva se pre brisanja baze, da kartice ne drže obrisane obroke.
     var onErase: () -> Void = {}
     /// Brisanje traje ili čeka odluku. Dotle dodir na vidžet ne sme da skloni Nalog.
@@ -15,6 +16,7 @@ struct AccountView: View {
     @AppStorage("profile.height") private var height = Plan.Defaults.height
     @AppStorage("profile.target") private var target = Plan.Defaults.target
     @AppStorage("profile.weeks") private var weeks = Plan.Defaults.weeks
+    @AppStorage(Plan.maintainKey) private var maintain = false
     @AppStorage("plan.kcal") private var planKcal = Plan.Defaults.kcal
     @AppStorage("plan.protein") private var planProtein = Plan.Defaults.protein
     @AppStorage("reminders.on") private var remindersOn = false
@@ -147,7 +149,7 @@ struct AccountView: View {
                 NavigationLink {
                     editor(L("Cilj i plan")) { GoalFields() }
                 } label: {
-                    row(symbol: "flag.fill", tint: Theme.peach, title: L("Cilj i plan"), value: L("\(short(target)) kg za \(weeks) nedelja"))
+                    row(symbol: "flag.fill", tint: Theme.peach, title: L("Cilj i plan"), value: maintain ? L("čuvam \(short(target)) kg") : L("\(short(target)) kg za \(weeks) nedelja"))
                 }
                 .buttonStyle(.plain)
                 Rectangle()
@@ -423,6 +425,7 @@ struct AccountView: View {
         settingsCard {
             VStack(alignment: .leading, spacing: 10) {
                 settingsLabel(L("Podaci"))
+                if health.status == .notAsked { ConnectHealth(health: health) }
                 Text(L("Apple Health: koraci, potrošnja, težina, san i puls. Dozvole menjaš u Settings → Health → Data Access & Devices → Workfreak."))
                     .font(.app(.note))
                     .foregroundStyle(Theme.muted)

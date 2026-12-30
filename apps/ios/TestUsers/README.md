@@ -6,7 +6,8 @@ Only `name` and `about` are required.
 
 - `language`: `sr`, `en`, `de`, `es` or `fr`
 - `onboarded`: `false` starts at first setup. Leave out the rest then.
-- `profile`: `weight`, `target`, `weeks` and `height`, plus optional `sex` (`m` or `z`), `age`, `lifting` (`new`, `some`, `regular`), `startWeight`, `started` and `weighed`. The last two are days ago.
+- `profile`: `weight`, `target`, `weeks` and `height`, plus optional `sex` (`m` or `z`), `age`, `lifting` (`new`, `some`, `regular`), `startWeight`, `started`, `weighed` and `maintain`. `started` and `weighed` are days ago. With `maintain` set to `true` the user keeps `target` instead of losing weight.
+- `wake`, `trains`: a wake-up time such as `07:00`, and `beforeWork`, `afterWork`, `morning` or `evening`. Leave them out for someone who hasn't said.
 - `meals`: `days`, `time`, `name`, `kcal`, `protein`, and optional `carbs` and `fat`
 - `training`: `days`, `type`, and `lifts` by exercise key, each with `kg`, `reps`, `sets` and an optional weekly `gain`. The keys are in `Common/TrainingPlan.swift`. An exercise must belong to that workout type at normal energy.
 - `ownWorkouts`: `name` and `list` of exercise keys

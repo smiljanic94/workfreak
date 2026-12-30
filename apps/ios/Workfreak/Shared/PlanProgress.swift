@@ -15,6 +15,10 @@ struct PlanProgress: Equatable {
         case expired
         /// Cilj nije ispod težine sa kojom je plan počeo, pa nema šta da se skida.
         case noGoal
+        /// Korisnik čuva težinu i ona stoji.
+        case holding
+        /// Čuva težinu, a za toliko je teži, odnosno lakši kad je broj manji od nule.
+        case drifted(Double)
     }
 
     var startKg: Double
@@ -25,9 +29,13 @@ struct PlanProgress: Equatable {
     var currentKg: Double
     /// Dana od poslednjeg merenja; `nil` kad se ne zna kad je mereno.
     var measuredAgo: Int?
+    /// Težina se čuva; `targetKg` je onda ta težina.
+    var maintain = false
 
     /// Težina od jutra do jutra šeta i po kilogram, pa se manja razlika ne računa.
     static let tolerance = 1.0
+    /// Kad se težina čuva, tek ovolika razlika nešto znači.
+    static let drift = 2.0
 
     var week: Int { min(weeks, day / 7 + 1) }
 
@@ -40,6 +48,11 @@ struct PlanProgress: Equatable {
     }
 
     var state: State {
+        if maintain {
+            if let measuredAgo, measuredAgo > 30 { return .unmeasured(days: measuredAgo) }
+            let gap = currentKg - targetKg
+            return abs(gap) > Self.drift ? .drifted(gap) : .holding
+        }
         if startKg <= targetKg { return .noGoal }
         if currentKg <= targetKg { return .reached }
         if day > weeks * 7 { return .expired }
@@ -55,10 +68,14 @@ struct PlanProgress: Equatable {
     /// Red za asistenta.
     var line: String {
         let kg = { (value: Double) in Fmt.number(value, digits: 1) }
-        var text = "Cilj: sa \(kg(startKg)) na \(kg(targetKg)) kg. Nedelja \(week) od \(weeks), sada \(kg(currentKg)) kg"
+        var text = maintain
+            ? "Cilj: čuva težinu oko \(kg(targetKg)) kg. Sada \(kg(currentKg)) kg"
+            : "Cilj: sa \(kg(startKg)) na \(kg(targetKg)) kg. Nedelja \(week) od \(weeks), sada \(kg(currentKg)) kg"
         if let measuredAgo { text += measuredAgo == 0 ? " (mereno danas)" : " (mereno pre \(measuredAgo) dana)" }
         text += ". "
         switch state {
+        case .holding: return text + "Težina stoji."
+        case .drifted(let gap): return text + "Od težine koju čuva je \(gap > 0 ? "teži" : "lakši") \(kg(abs(gap))) kg."
         case .early: return text + "Prerano je za ocenu tempa."
         case .unmeasured(let days): return text + "Tempo se ne zna: nije se izmerio \(days) dana."
         case .onPlan: return text + "Tempo je po planu."
@@ -75,7 +92,7 @@ struct PlanProgress: Equatable {
     Glavni posao ti je da korisnika držiš na putu do cilja i do njegovih navika. U podacima piše koja je nedelja plana i da li je tempo dobar; tu ocenu ne izvodi sam. \
     Ako piše da je prerano ili da se tempo ne zna, ne tvrdi ni da zaostaje ni da je ispred. \
     Kad zaostaje, izaberi jednu stvar koja najviše drži plan: upis svakog obroka, protein, koraci ili san. Nikad manji unos od plana ni dodatan trening. \
-    Kad je ispred, ne predlaži strože.
+    Kad je ispred, ne predlaži strože. Kad čuva težinu, ne predlaži mršavljenje ni manji unos od plana, osim ako to sam traži.
     """
 }
 
@@ -124,6 +141,8 @@ extension PlanProgress {
     /// - Ko istog dana vrati staro, nastavlja plan koji je pre toga trajao.
     static func markStart() {
         let defaults = UserDefaults.standard
+        // Ko čuva težinu, čuva onu sa kojom je počeo. Ispravka pogrešnog unosa pomera i nju.
+        if Plan.maintains, !isProgress(Plan.startWeight) { defaults.set(Plan.startWeight, forKey: "profile.target") }
         let kg = Plan.startWeight, target = Plan.targetWeight, weeks = Double(Plan.weeks)
         func save(_ plan: [Double]) {
             defaults.set(plan[0], forKey: Key.day)
@@ -169,7 +188,8 @@ extension PlanProgress {
             weeks: Plan.weeks,
             day: days(began),
             currentKg: WeightSync.current(health: health, measuredAt: measuredAt),
-            measuredAgo: [entered, measuredAt].compactMap { $0 }.max().map(days)
+            measuredAgo: [entered, measuredAt].compactMap { $0 }.max().map(days),
+            maintain: Plan.maintains
         )
     }
 }

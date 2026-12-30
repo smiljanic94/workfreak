@@ -2,9 +2,12 @@
   "name": "Marko",
   "about": "Wants energy and routine: walks and three workouts a week between meetings. Weight is fine. Everything is connected.",
   "language": "sr",
+  "wake": "07:00",
+  "trains": "afterWork",
   "profile": {
     "weight": 81,
-    "target": 80,
+    "target": 81,
+    "maintain": true,
     "weeks": 26,
     "height": 184,
     "sex": "m",

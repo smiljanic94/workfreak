@@ -34,7 +34,7 @@ export const en: Policy = {
     title: "What goes to the assistant",
     text: [
       "The assistant is optional. Once you connect it, data goes to the company whose model answers. With an invite code, that is Anthropic, which makes Claude. With your own key, it is the company you choose, Anthropic or OpenAI. It goes when you write to the assistant and when the app itself asks for a suggestion for you.",
-      "This includes your messages and meal photos, logged meals and workouts, habits, notes, goals, weight, sleep, steps, energy burned, resting heart rate and the hours when you are busy. Along with today's numbers go a one-week review with a comparison and the change you accepted for the next week.",
+      "This includes your messages and meal photos, logged meals and workouts, habits, notes, goals, the wake-up and workout times you enter, weight, sleep, steps, energy burned, resting heart rate and the hours when you are busy. Along with today's numbers go a one-week review with a comparison and the change you accepted for the next week.",
       "The app does not send your name, email, date of birth, height, sex, location or meeting names. If you write them in a message, they go with it.",
       "Some of this data is about your health, so we send it only with your consent, given for each company separately. You withdraw it by disconnecting the assistant in Account.",
       "Under Anthropic's terms, it does not train models on this data and usually deletes it within 30 days. It keeps data longer when the law or protection against misuse requires it.",

@@ -26,6 +26,8 @@ struct TestUser: Decodable {
         var started: Int?
         /// Pre koliko dana je težina upisana.
         var weighed: Int?
+        /// Čuva težinu umesto da mršavi; `target` je onda ta težina.
+        var maintain: Bool?
     }
 
     struct MealRow: Decodable {
@@ -115,6 +117,9 @@ struct TestUser: Decodable {
     var onboarded: Bool?
     var profile: Profile?
     var trainingType: String?
+    /// Kad ustaje, kao „07:00“, i kad trenira: `beforeWork`, `afterWork`, `morning` ili `evening`.
+    var wake: String?
+    var trains: String?
     var meals: [MealRow]?
     var training: [TrainingRow]?
     var ownWorkouts: [OwnWorkout]?
@@ -226,6 +231,10 @@ struct TestUser: Decodable {
         guard onboarded != false else { return }
         defaults.set(true, forKey: "onboarding.v2.done")
         defaults.set(2, forKey: "plan.formula")
+        if let parts = wake?.split(separator: ":").compactMap({ Int($0) }), parts.count == 2 {
+            defaults.set(DayPlan.stored(parts[0] * 60 + parts[1]), forKey: DayPlan.wakeKey)
+        }
+        if let trains { defaults.set(trains, forKey: DayPlan.trainingKey) }
         if let trainingType { defaults.set(trainingType, forKey: "training.type") }
         if reminders == true { defaults.set(true, forKey: "reminders.on") }
         guard let profile else { return }
@@ -240,6 +249,7 @@ struct TestUser: Decodable {
         }
         if let lifting = profile.lifting { defaults.set(lifting, forKey: Lifts.Level.key) }
         let begin: [Any] = [Self.day(profile.started ?? 0).timeIntervalSince1970, profile.startWeight ?? profile.weight, profile.target, profile.weeks]
+        if profile.maintain == true { defaults.set(true, forKey: Plan.maintainKey) }
         for (key, value) in zip(PlanProgress.keys, begin) { defaults.set(value, forKey: key) }
         Plan.refresh()
     }

@@ -176,7 +176,7 @@ struct WeekReview: Codable, Equatable {
             let values = health.weightHistory.filter { $0.date >= from && $0.date < day(from, 7) }.compactMap(\.value)
             return values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
         }
-        guard let plan = PlanProgress.now(health: health.weightLatest, measuredAt: health.weightLatestDate), plan.startKg > plan.targetKg, plan.weeks > 0 else { return nil }
+        guard let plan = PlanProgress.now(health: health.weightLatest, measuredAt: health.weightLatestDate), !plan.maintain, plan.startKg > plan.targetKg, plan.weeks > 0 else { return nil }
         let this = average(start), last = average(day(start, -7))
         let change = this.flatMap { now in last.map { now - $0 } }
         // Ukupno se zna tek kad je posle početka plana bar jednom mereno.

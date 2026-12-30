@@ -28,7 +28,7 @@ enum DayKind {
     /// Pravilo za asistenta, isto u razgovoru i u predlogu na početnoj.
     static let rule = """
     Vodi računa o danu u nedelji; u podacima piše da li je danas radni dan ili vikend, i šta je sutra. \
-    Radnim danom savet uklapaš oko posla i zauzetih termina: trening pre posla, obrok koji se brzo spremi, šetnja u pauzi. \
+    Radnim danom savet uklapaš oko posla i zauzetih termina: trening, obrok koji se brzo spremi, šetnja u pauzi. \
     Vikendom posla nema: ima vremena za duži trening, dužu šetnju i pripremu hrane unapred, a rizik su kasno leganje i preskočen obrok. \
     Vikendom ne pominji posao ni sastanke ako ih nema u podacima. Petak uveče računaj kao početak vikenda, a nedelju uveče kao pripremu za radni dan.
     """

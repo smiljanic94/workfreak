@@ -989,11 +989,11 @@ final class AssistantStore {
 
     private static func system(snapshot: String) -> String {
         """
-        Ti si asistent u aplikaciji Workfreak. Korisnik skida kilažu do \(Fmt.number(Plan.targetWeight, digits: 1)) kg i hoće da istraje.
+        Ti si asistent u aplikaciji Workfreak. \(Plan.goalLine) Hoće da istraje.
 
         Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, 7000 koraka u prve dve nedelje pa 10000, \
-        četiri treninga snage i jedan kondicioni nedeljno, ekrani se gase u \(Evening.clock), \
-        bez sprinta i skokova dok težina ne padne ispod \(Fmt.number(Plan.targetWeight, digits: 1)) kg.
+        treninga nedeljno: \(HabitStore.shared.habits.first { $0.kind == .training }?.limit ?? 4), ekrani se gase u \(Evening.clock)\
+        \(Plan.maintains ? "" : ", bez sprinta i skokova dok težina ne padne ispod \(Fmt.number(Plan.targetWeight, digits: 1)) kg"). \(DayPlan.rule)
 
         Ton: realan i čvrst, kao instruktor specijalne jedinice. Čvrst si prema planu, ne prema čoveku: bez uvreda, krivice i kazne. \
         Nikad ne predlažeš nadoknadu gladovanjem ili dodatnim treningom. Kad dan pođe loše, daješ minimalni sledeći korak.
@@ -1170,11 +1170,12 @@ enum AssistantActions {
             "vezba": whole("Redni broj vežbe iz podataka, od 1"),
             "kljuc": text("Ključ nove vežbe, na primer prednji"),
         ], required: ["vezba", "kljuc"]),
-        tool("postavi_profil", "Menja težinu, visinu, ciljnu težinu ili rok. Plan kalorija i proteina se preračunava sam. Navedi samo ono što se menja.", [
+        tool("postavi_profil", "Menja težinu, visinu, ciljnu težinu ili rok, i bira da li korisnik mršavi ili čuva težinu. Plan kalorija i proteina se preračunava sam. Navedi samo ono što se menja.", [
             "tezina_kg": number("Sadašnja težina"),
             "visina_cm": whole("Visina"),
             "ciljna_tezina_kg": number("Ciljna težina"),
             "rok_nedelja": whole("Rok u nedeljama"),
+            "cilj": text("odrzi kad hoće da zadrži sadašnju težinu, smrsaj kad hoće da mršavi", options: ["smrsaj", "odrzi"]),
         ], required: []),
         tool("dodaj_naviku", "Dodaje naviku koju korisnik hoće da smanji ili prekine, ili da je održava (trening, setnja, leganje, istezanje, voda, povrce, priprema obroka). Najviše tri odjednom.", [
             "vrsta": text("Vrsta navike", options: habitKinds.map(\.0)),
@@ -1377,7 +1378,7 @@ enum AssistantActions {
 
         case "postavi_profil":
             // Pamti se tačno ono što je bilo sačuvano. Vrednost koju korisnik nikad nije uneo posle poništavanja opet nije sačuvana.
-            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein", Plan.reachedKey] + PlanProgress.keys
+            let keys = ["profile.weight", "profile.height", "profile.target", "profile.weeks", WeightSync.dateKey, "plan.kcal", "plan.protein", Plan.reachedKey, Plan.maintainKey] + PlanProgress.keys
             let old = keys.map { defaults.object(forKey: $0) }
             if let value = input["tezina_kg"] as? NSNumber {
                 defaults.set(min(220, max(40, value.doubleValue)), forKey: "profile.weight")
@@ -1386,15 +1387,26 @@ enum AssistantActions {
             if let value = input["visina_cm"] as? NSNumber { defaults.set(min(210, max(140, value.intValue)), forKey: "profile.height") }
             if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(max(40, value.doubleValue), forKey: "profile.target") }
             if let value = input["rok_nedelja"] as? NSNumber { defaults.set(min(40, max(4, value.intValue)), forKey: "profile.weeks") }
+            let maintained = Plan.maintains
+            if input["cilj"] as? String == "odrzi" {
+                defaults.set(true, forKey: Plan.maintainKey)
+                if !maintained { defaults.set(Plan.startWeight, forKey: "profile.target") }
+            } else if input["cilj"] as? String == "smrsaj" || input["ciljna_tezina_kg"] != nil {
+                defaults.set(false, forKey: Plan.maintainKey)
+            }
             // Težina do koje je dovelo mršavljenje ne pomera cilj: tada je dostignut.
-            if Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || !PlanProgress.isProgress(Plan.startWeight) {
+            if !Plan.maintains, Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || maintained || !PlanProgress.isProgress(Plan.startWeight) {
                 defaults.set(max(40, Plan.startWeight - 0.5), forKey: "profile.target")
             }
             Plan.refresh()
-            let summary = L("\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal")
+            let summary = Plan.maintains
+                ? L("Čuvam \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.kcalGoal) kcal")
+                : L("\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal")
             var result = "Plan je sada: \(summary), proteini \(Plan.proteinGoal) g."
             let healthy = Plan.healthyKg(height: Plan.height)
-            if Plan.targetWeight < healthy {
+            if Plan.maintains, Plan.targetWeight < healthy {
+                result += " Upozori korisnika: ta težina je ispod zdrave za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg)."
+            } else if Plan.targetWeight < healthy {
                 result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
             }
             if Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
