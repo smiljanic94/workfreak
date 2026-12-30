@@ -17,6 +17,14 @@ enum DayPlan {
             }
         }
 
+        /// Za podsetnik na propušten trening: doba posle kog se zna da ga nije bilo.
+        var part: DayPart {
+            switch self {
+            case .beforeWork, .morning: return .jutro
+            case .afterWork, .evening: return .vece
+            }
+        }
+
         fileprivate var forAssistant: String {
             switch self {
             case .beforeWork: return "pre posla"
@@ -50,9 +58,8 @@ enum DayPlan {
 
     /// Red za asistenta. Kaže i ono što se ne zna, da ga ne bi izmislio.
     static var rule: String {
-        let up = wake.map { "Ustaje u \(Habit.clock($0))." } ?? "Kad ustaje nije uneo."
-        let train = training.map { "Trenira \($0.forAssistant)." } ?? "Kad trenira nije uneo."
-        let guess = wake == nil || training == nil ? " Ono što nije uneo ne pretpostavljaj, i ne pominji mu ni jutro ni posao kao da ih znaš." : ""
-        return up + " " + train + guess
+        let up = wake.map { "Ustaje u \(Habit.clock($0))." } ?? "Kad ustaje nije uneo, pa to vreme ne pretpostavljaj."
+        let train = training.map { "Trenira \($0.forAssistant)." } ?? "Kad trenira nije uneo, pa ne pretpostavljaj ni to ni kad radi."
+        return up + " " + train
     }
 }

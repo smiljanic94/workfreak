@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Prepoznaje nekoliko reči u poslednjoj poruci, na bilo kom jeziku aplikacije:
 /// `#meal` upisuje obrok, `#suggest` nudi obrok, `#week` pokazuje nedelju, `#error` vraća grešku servera,
-/// `#keep` prelazi na čuvanje težine, `#rules` vraća šta asistentu piše o cilju i danu, `#long` vraća dug odgovor. Na ostalo odgovara jednom rečenicom.
+/// `#keep` prelazi na čuvanje težine, `#keep 120` na čuvanje baš te, `#target 122` menja samo ciljnu težinu, `#rules` vraća šta asistentu piše o cilju i danu, `#long` vraća dug odgovor. Na ostalo odgovara jednom rečenicom.
 final class TestAssistant: URLProtocol {
     /// Probni ključ znači da ni jedan zahtev ne sme do prave firme, ni posle ponovnog pokretanja.
     private static var active: Bool { KeychainStore.ownKey?.key == "probni-kljuc" }
@@ -61,10 +61,16 @@ final class TestAssistant: URLProtocol {
         if text.contains("#meal") { return (200, call("upisi_obrok", meal)) }
         if text.contains("#suggest") { return (200, call("predlozi_obrok", meal)) }
         if text.contains("#week") { return (200, call("prikazi_nedelju", [:])) }
-        if text.contains("#keep") { return (200, call("postavi_profil", ["cilj": "odrzi"])) }
+        if text.contains("#keep") { return (200, call("postavi_profil", (["cilj": "odrzi"] as [String: Any]).merging(target(text)) { old, _ in old })) }
+        if text.contains("#target") { return (200, call("postavi_profil", target(text))) }
         if text.contains("#rules") { return (200, reply(rules(body["system"]))) }
         if text.contains("#long") { return (200, reply(Array(repeating: "Test answer that runs over several lines.", count: 30).joined(separator: " "))) }
         return (200, reply("Test answer."))
+    }
+
+    /// Broj iz poruke, kao ciljna težina.
+    private static func target(_ text: String) -> [String: Any] {
+        text.split(separator: " ").compactMap { Double($0) }.last.map { ["ciljna_tezina_kg": $0] } ?? [:]
     }
 
     private static func rules(_ system: Any?) -> String {

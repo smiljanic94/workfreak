@@ -150,6 +150,8 @@ final class HealthStore {
         if !ask, !defaults.bool(forKey: Self.askedKey) {
             // Ko je na starijoj verziji već odgovorio, ovde se prepozna po tome što upit više nije potreban.
             guard (try? await store.statusForAuthorizationRequest(toShare: [], read: readTypes)) == .unnecessary else {
+                // Bez Health-a se broji samo ono što je upisano u aplikaciji, pa vidžet sme i da smanji broj.
+                HabitStore.shared.adopt(workouts: nil)
                 status = .notAsked
                 return
             }

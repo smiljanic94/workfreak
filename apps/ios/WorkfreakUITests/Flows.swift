@@ -44,9 +44,21 @@ final class Flows: Lab {
         tap(keep)
         XCTAssertTrue(button("Kraći rok").waitForNonExistence(timeout: 5))
         shot("keeping")
+        // Predomisli se: vraćaju se i cilj i stari plan, pa je cilj opet dostignut.
+        tap(button("Da smršam"))
+        see(any(containing: t("Cilj je dostignut. Manjka više nema, sada se težina čuva.")), "dostignut cilj posle povratka")
+        reach(keep)
+        tap(keep)
         reopen()
         tap(button("Nalog"))
         see(any(containing: t("čuvam {1} kg", "61,8")), "težina koja se čuva, posle ponovnog pokretanja")
+        // Dostignut cilj koji je ispod zdrave težine i dalje nosi upozorenje, i ne nudi da se ta težina zadrži.
+        try open("claire", profile: ["weight": 49.8, "target": 50, "startWeight": 58, "height": 170])
+        tap(button("Nalog"))
+        tap(row)
+        see(any(containing: t("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.")), "upozorenje na premalu težinu")
+        XCTAssertFalse(keep.exists)
+        shot("too light")
     }
 
     /// Ana: vreme se ne pretpostavlja dok ga ne unese, a uneto ostaje.
@@ -172,6 +184,11 @@ final class Flows: Lab {
         send("#keep")
         see(any(prefix: t("Čuvam {1} kg · {2} kcal", "126,5", "").components(separatedBy: " · ")[0]), "kartica o čuvanju težine")
         shot("keep card")
+        // Navedena težina važi umesto sadašnje, a nova ciljna težina ne vraća na mršavljenje.
+        for (word, kg) in [("#keep 120", "120,0"), ("#target 122", "122,0"), ("#keep", "126,5")] {
+            send(word)
+            see(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t("Čuvam {1} kg · {2} kcal", kg, "").components(separatedBy: " · ")[0])).element(boundBy: 0), word)
+        }
         button("Zatvori asistenta").tap()
         tap(button("Nalog"))
         see(any(containing: t("čuvam {1} kg", "126,5")), "težina koja se čuva, u Nalogu")

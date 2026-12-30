@@ -38,9 +38,14 @@ class Lab: XCTestCase {
 
     /// Pokreće aplikaciju sa probnim korisnikom. Uvek je 15 h, da ishod ne zavisi od toga kada se test pokrene;
     /// `hour` bira drugo doba dana. Vreme se menja pomeranjem vremenske zone, pa minuti ostaju pravi.
-    func open(_ user: String, hour: Int = 15) throws {
-        let text = try String(contentsOf: Self.ios.appending(path: "TestUsers/\(user).json"), encoding: .utf8)
-        let values = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    func open(_ user: String, hour: Int = 15, profile: [String: Any] = [:]) throws {
+        var text = try String(contentsOf: Self.ios.appending(path: "TestUsers/\(user).json"), encoding: .utf8)
+        var values = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+        if !profile.isEmpty {
+            // Isti korisnik sa drugim brojevima, za jednu proveru.
+            values["profile"] = (values["profile"] as? [String: Any] ?? [:]).merging(profile) { _, new in new }
+            text = String(decoding: try JSONSerialization.data(withJSONObject: values), as: UTF8.self)
+        }
         try speak(values["language"] as? String ?? "sr")
         app = XCUIApplication()
         app.launchEnvironment["WF_USER"] = text

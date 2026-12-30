@@ -1173,9 +1173,9 @@ enum AssistantActions {
         tool("postavi_profil", "Menja težinu, visinu, ciljnu težinu ili rok, i bira da li korisnik mršavi ili čuva težinu. Plan kalorija i proteina se preračunava sam. Navedi samo ono što se menja.", [
             "tezina_kg": number("Sadašnja težina"),
             "visina_cm": whole("Visina"),
-            "ciljna_tezina_kg": number("Ciljna težina"),
+            "ciljna_tezina_kg": number("Ciljna težina, a kod onoga ko čuva težinu ona koju čuva"),
             "rok_nedelja": whole("Rok u nedeljama"),
-            "cilj": text("odrzi kad hoće da zadrži sadašnju težinu, smrsaj kad hoće da mršavi", options: ["smrsaj", "odrzi"]),
+            "cilj": text("odrzi kad hoće da zadrži težinu: sadašnju, ili onu iz ciljna_tezina_kg ako je navede; smrsaj kad hoće da mršavi", options: ["smrsaj", "odrzi"]),
         ], required: []),
         tool("dodaj_naviku", "Dodaje naviku koju korisnik hoće da smanji ili prekine, ili da je održava (trening, setnja, leganje, istezanje, voda, povrce, priprema obroka). Najviše tri odjednom.", [
             "vrsta": text("Vrsta navike", options: habitKinds.map(\.0)),
@@ -1385,14 +1385,13 @@ enum AssistantActions {
                 WeightSync.markManual()
             }
             if let value = input["visina_cm"] as? NSNumber { defaults.set(min(210, max(140, value.intValue)), forKey: "profile.height") }
-            if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(max(40, value.doubleValue), forKey: "profile.target") }
+            if let value = input["ciljna_tezina_kg"] as? NSNumber { defaults.set(min(220, max(40, value.doubleValue)), forKey: "profile.target") }
             if let value = input["rok_nedelja"] as? NSNumber { defaults.set(min(40, max(4, value.intValue)), forKey: "profile.weeks") }
             let maintained = Plan.maintains
-            if input["cilj"] as? String == "odrzi" {
-                defaults.set(true, forKey: Plan.maintainKey)
-                if !maintained { defaults.set(Plan.startWeight, forKey: "profile.target") }
-            } else if input["cilj"] as? String == "smrsaj" || input["ciljna_tezina_kg"] != nil {
-                defaults.set(false, forKey: Plan.maintainKey)
+            if let goal = input["cilj"] as? String {
+                defaults.set(goal == "odrzi", forKey: Plan.maintainKey)
+                // Bez navedene težine čuva se sadašnja. Sama ciljna težina ne prekida čuvanje, nego menja težinu koja se čuva.
+                if goal == "odrzi", !(input["ciljna_tezina_kg"] is NSNumber) { defaults.set(Plan.startWeight, forKey: "profile.target") }
             }
             // Težina do koje je dovelo mršavljenje ne pomera cilj: tada je dostignut.
             if !Plan.maintains, Plan.targetWeight > Plan.startWeight - 0.5, input["ciljna_tezina_kg"] != nil || maintained || !PlanProgress.isProgress(Plan.startWeight) {
@@ -1409,8 +1408,9 @@ enum AssistantActions {
             } else if Plan.targetWeight < healthy {
                 result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
             }
-            if Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
-            else if Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
+            // Ko čuva težinu nema rok koji bi produžio.
+            if !Plan.maintains, Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
+            else if !Plan.maintains, Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {
                     if let value {

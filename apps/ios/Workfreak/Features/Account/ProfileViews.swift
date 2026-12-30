@@ -342,7 +342,7 @@ struct GoalFields: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 .font(.app(.action))
-                if reached {
+                if reached, weight >= Plan.healthyKg(height: height) {
                     Button {
                         choose(true)
                     } label: {
@@ -373,7 +373,8 @@ struct GoalFields: View {
                 target = weight
             } else {
                 maintain = false
-                target = max(40, min(lastTarget ?? weight - 5, weight - 0.5))
+                // Raniji cilj se vraća tačno kakav je bio, i kad je već dostignut: tada se nastavlja i stari plan.
+                target = lastTarget ?? max(40, weight - 5)
             }
         }
         Plan.refresh()
@@ -419,16 +420,19 @@ struct GoalFields: View {
         }
     }
 
-    private var warns: Bool { !reached && (target < Plan.healthyKg(height: height) || plan.capped || plan.low || plan.rate > weight * 0.01) }
+    /// Ko čuva težinu ili je stigao do cilja nema ni manjak ni rok, pa mu ostaje samo upozorenje na premalu težinu.
+    private var warns: Bool { tooLight || (!maintain && !reached && (plan.capped || plan.low || plan.rate > weight * 0.01)) }
+
+    private var tooLight: Bool { target < Plan.healthyKg(height: height) }
 
     private var verdict: String {
         if maintain {
-            return target < Plan.healthyKg(height: height)
+            return tooLight
                 ? L("Ova težina je ispod zdrave za tvoju visinu. Proveri je sa lekarom.")
                 : L("Jedeš koliko i trošiš. Kilogram gore ili dole od dana do dana je uglavnom voda.")
         }
+        if tooLight { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
         if reached { return L("Cilj je dostignut. Manjka više nema, sada se težina čuva.") }
-        if target < Plan.healthyKg(height: height) { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
         if plan.capped { return L("Rok traži manje od \(Plan.lowest) kcal na dan odmora, a to se radi samo uz lekara. Plan je stao tu. Produži rok.") }
         if plan.low { return L("Malo je: na dan odmora ispod \(Fmt.number(Plan.least(sex: Plan.sex))) kcal. Teže ćeš sačuvati mišiće i snagu. Duži rok je lakši.") }
         if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }

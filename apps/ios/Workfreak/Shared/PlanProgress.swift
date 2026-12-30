@@ -141,8 +141,8 @@ extension PlanProgress {
     /// - Ko istog dana vrati staro, nastavlja plan koji je pre toga trajao.
     static func markStart() {
         let defaults = UserDefaults.standard
-        // Ko čuva težinu, čuva onu sa kojom je počeo. Ispravka pogrešnog unosa pomera i nju.
-        if Plan.maintains, !isProgress(Plan.startWeight) { defaults.set(Plan.startWeight, forKey: "profile.target") }
+        // Ko čuva težinu sa kojom je počeo, tome ispravka pogrešnog unosa pomera i nju. Težina koju je sam naveo ostaje.
+        if Plan.maintains, Plan.targetWeight == beganKg, !isProgress(Plan.startWeight) { defaults.set(Plan.startWeight, forKey: "profile.target") }
         let kg = Plan.startWeight, target = Plan.targetWeight, weeks = Double(Plan.weeks)
         func save(_ plan: [Double]) {
             defaults.set(plan[0], forKey: Key.day)
