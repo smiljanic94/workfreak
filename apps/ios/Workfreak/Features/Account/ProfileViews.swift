@@ -359,6 +359,8 @@ struct GoalFields: View {
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.darkTile))
+
+            SourcesCard()
         }
     }
 

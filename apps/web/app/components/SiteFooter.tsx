@@ -2,7 +2,7 @@ import Image from "next/image";
 
 import type { Dict } from "../i18n";
 import { langPath, type Lang } from "../i18n/langs";
-import { supportEmail } from "../legal";
+import { controller, supportEmail } from "../legal";
 
 export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
   return (
@@ -25,6 +25,7 @@ export function SiteFooter({ lang, t }: { lang: Lang; t: Dict }) {
           <a href={langPath(lang, "privacy")}>{t.privacy.policy}</a>
           <a href={langPath(lang, "terms")}>{t.footer.terms}</a>
         </p>
+        <p className="company">{controller}</p>
       </div>
     </footer>
   );

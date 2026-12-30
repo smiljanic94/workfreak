@@ -66,6 +66,7 @@ struct AccountView: View {
                     agents
                     memory
                     switches
+                    SourcesCard()
                     data
                     brand
                 }

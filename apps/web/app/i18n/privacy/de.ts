@@ -61,7 +61,7 @@ export const de: Policy = {
     title: "Wie lange wir speichern",
     text: [
       "E-Mails von der Website löschen wir nach 12 Monaten, die tägliche Nutzung nach 90 Tagen und ungenutzte Einladungen nach 30 Tagen.",
-      "Deinen Namen und dein Konto auf unserem Server behalten wir, bis du die Löschung verlangst.",
+      "Deinen Namen und dein Konto auf unserem Server behalten wir, bis du im Konto die Verbindung zum Assistenten trennst oder die Löschung verlangst.",
     ],
   },
   partners: {
@@ -74,7 +74,7 @@ export const de: Policy = {
     title: "Deine Rechte und das Löschen",
     text: [
       "Du kannst Auskunft, Berichtigung, eine Kopie oder die Löschung deiner Daten verlangen, die Verarbeitung einschränken, ihr widersprechen und deine Einwilligung widerrufen. Schreib an support@workfreak.me, wir antworten innerhalb von 30 Tagen.",
-      "Dein Konto auf unserem Server und deine E-Mail von der Website löschen wir auf deinen Wunsch. Mahlzeiten, Trainings, Gewohnheiten, Gespräche und Notizen löschst du im Konto. Trenne dort auch den Assistenten, bevor du die App löschst.",
+      "Dein Konto auf unserem Server wird gelöscht, sobald du im Konto die Verbindung zum Assistenten trennst. Du kannst uns auch schreiben. Deine E-Mail von der Website löschen wir auf deinen Wunsch. Mahlzeiten, Trainings, Gewohnheiten, Gespräche und Notizen löschst du im Konto. Trenne dort auch den Assistenten, bevor du die App löschst.",
       "Du kannst dich auch bei der serbischen Datenschutzbehörde oder bei der Behörde in deinem Land beschweren.",
     ],
   },

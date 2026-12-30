@@ -159,6 +159,7 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 | `settingsChoice` | One of two to four options. The chosen one is `ink` | `Features/Account/ProfileViews.swift` |
 | `DayPlanSheet` | Wake-up and workout time. Opens from the tiles on Schedule. Empty means the app assumes nothing | `Features/Schedule/DayPlanSheet.swift` |
 | `ConnectHealth` | Asks for Apple Health. Shown in an open tile and in Account, only to people who haven't been asked. The app never opens Apple's sheet on its own | `Shared/ConnectHealth.swift` |
+| `SourcesCard` | The source behind each health number. Shown under the plan and in Account. Change it together with the formulas in `Plan` | `Features/Account/SourcesCard.swift` |
 
 ### Icons
 

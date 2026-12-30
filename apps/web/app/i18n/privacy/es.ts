@@ -61,7 +61,7 @@ export const es: Policy = {
     title: "Cuánto tiempo guardamos los datos",
     text: [
       "Borramos los correos del sitio a los 12 meses, el uso diario a los 90 días y las invitaciones sin usar a los 30 días.",
-      "Guardamos tu nombre y tu cuenta en nuestro servidor hasta que pidas borrarlos.",
+      "Guardamos tu nombre y tu cuenta en nuestro servidor hasta que desconectes el asistente en Cuenta o pidas borrarlos.",
     ],
   },
   partners: {
@@ -74,7 +74,7 @@ export const es: Policy = {
     title: "Tus derechos y el borrado",
     text: [
       "Puedes pedir ver, corregir, copiar o borrar tus datos, limitar su uso, oponerte a él y retirar tu consentimiento. Escribe a support@workfreak.me y respondemos en un plazo de 30 días.",
-      "Borramos tu cuenta en nuestro servidor y tu correo del sitio cuando lo pides. Las comidas, los entrenos, los hábitos, las conversaciones y las notas los borras en Cuenta. Antes de borrar la app, desconecta allí también el asistente.",
+      "Tu cuenta en nuestro servidor se borra en cuanto desconectas el asistente en Cuenta, y también puedes escribirnos. Borramos tu correo del sitio cuando lo pides. Las comidas, los entrenos, los hábitos, las conversaciones y las notas los borras en Cuenta. Antes de borrar la app, desconecta allí también el asistente.",
       "También puedes reclamar ante la autoridad serbia de protección de datos o ante la de tu país.",
     ],
   },

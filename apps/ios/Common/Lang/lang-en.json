@@ -919,5 +919,18 @@
  "{1}: {2} od {3} za nedelju.": "{1}: {2} of {3} for the week.",
  "{1}: {2}.": "{1}: {2}.",
  "Toliko ostaje za danas. Prošle nedelje je uveče bilo oko {1}.": "That's what is left today. Last week the evening was about {1}.",
- "Višak nije samo uveče, nego kroz ceo dan.": "The extra is not just in the evening, but all day."
+ "Višak nije samo uveče, nego kroz ceo dan.": "The extra is not just in the evening, but all day.",
+ "Odakle brojevi": "Where the numbers come from",
+ "Sakrij izvore": "Hide sources",
+ "Prikaži izvore": "Show sources",
+ "Izvor: {1}": "Source: {1}",
+ "Tempo": "Pace",
+ "Zdrava težina": "Healthy weight",
+ "Potrošnja u mirovanju po formuli Mifflin–St Jeor, puta 1,55 za kretanje i trening. Kad mršaviš, oduzima se ono što rok traži.": "Resting energy from the Mifflin–St Jeor formula, times 1.55 for daily movement and training. When you are losing weight, what your deadline asks for is taken off.",
+ "Oko 1,75 g po kilogramu ciljne težine. Preporuka za one koji treniraju je 1,4 do 2 g po kilogramu.": "About 1.75 g per kilogram of your target weight. For people who train, 1.4 to 2 g per kilogram is recommended.",
+ "Postepeno mršavljenje je oko 0,5 do 0,9 kg nedeljno.": "Gradual weight loss is about 0.5 to 0.9 kg a week.",
+ "BMI od 18,5 do 25. To je samo gruba mera.": "BMI from 18.5 to 25. It is only a rough measure.",
+ "Bar 7 h za odrasle do 60 godina.": "At least 7 h for adults up to 60.",
+ "7.000 dnevno je dostižan cilj koji se vezuje za bolje zdravlje.": "7,000 a day is a reachable goal linked to better health.",
+ "Kalorije obroka sa slike i iz razgovora procenjuje veštačka inteligencija i može da pogreši. Pre veće promene ishrane ili treninga pitaj lekara.": "Artificial intelligence estimates meal calories from photos and chat, and it can be wrong. Ask a doctor before a major change to your diet or training."
 }

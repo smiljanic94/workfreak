@@ -1,0 +1,100 @@
+{
+  "sourceLanguage" : "sr-Latn",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Workfreak"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "WorkfreakWatch"
+          }
+        }
+      }
+    },
+    "NSHealthShareUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak liest während des Trainings Puls und Verbrauch von der Uhr."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak reads your heart rate and energy burned from the watch during a workout."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lee el pulso y el gasto del reloj durante el entreno."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak lit ton pouls et ta dépense sur la montre pendant la séance."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak tokom treninga čita puls i potrošnju sa sata."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak sichert dein Training von der Uhr in Health."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak saves your watch workout to Health."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak guarda en Salud el entreno del reloj."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak enregistre dans Santé la séance faite sur la montre."
+          }
+        },
+        "sr-Latn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Workfreak upisuje trening sa sata u Health."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

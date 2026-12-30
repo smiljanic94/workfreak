@@ -61,7 +61,7 @@ export const en: Policy = {
     title: "How long we keep data",
     text: [
       "We delete emails from the website after 12 months, daily usage after 90 days and unused invites after 30 days.",
-      "We keep your name and account on our server until you ask us to delete them.",
+      "We keep your name and account on our server until you disconnect the assistant in Account or ask us to delete them.",
     ],
   },
   partners: {
@@ -74,7 +74,7 @@ export const en: Policy = {
     title: "Your rights and deletion",
     text: [
       "You can ask to see, correct, copy or delete your data, restrict or object to its use, and withdraw consent. Write to support@workfreak.me and we will reply within 30 days.",
-      "We delete your account on our server and your email from the website when you ask. You delete meals, workouts, habits, conversations and notes in Account. Before you delete the app, disconnect the assistant there too.",
+      "Your account on our server is deleted as soon as you disconnect the assistant in Account, or you can write to us. We delete your email from the website when you ask. You delete meals, workouts, habits, conversations and notes in Account. Before you delete the app, disconnect the assistant there too.",
       "You can also complain to the Serbian Commissioner for Information of Public Importance and Personal Data Protection, or to the authority in your country.",
     ],
   },

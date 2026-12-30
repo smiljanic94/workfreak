@@ -61,7 +61,7 @@ export const fr: Policy = {
     title: "Combien de temps nous gardons les données",
     text: [
       "Nous effaçons les e-mails du site après 12 mois, l'usage quotidien après 90 jours et les invitations inutilisées après 30 jours.",
-      "Nous gardons ton nom et ton compte sur notre serveur jusqu'à ce que tu demandes leur suppression.",
+      "Nous gardons ton nom et ton compte sur notre serveur jusqu'à ce que tu déconnectes l'assistant dans Compte ou que tu demandes leur suppression.",
     ],
   },
   partners: {
@@ -74,7 +74,7 @@ export const fr: Policy = {
     title: "Tes droits et la suppression",
     text: [
       "Tu peux demander à voir, corriger, copier ou effacer tes données, limiter leur utilisation, t'y opposer et retirer ton consentement. Écris à support@workfreak.me, nous répondons sous 30 jours.",
-      "Nous effaçons ton compte sur notre serveur et ton e-mail du site à ta demande. Tu effaces les repas, séances, habitudes, conversations et notes dans Compte. Avant de supprimer l'app, déconnecte aussi l'assistant à cet endroit.",
+      "Ton compte sur notre serveur est effacé dès que tu déconnectes l'assistant dans Compte, et tu peux aussi nous écrire. Nous effaçons ton e-mail du site à ta demande. Tu effaces les repas, séances, habitudes, conversations et notes dans Compte. Avant de supprimer l'app, déconnecte aussi l'assistant à cet endroit.",
       "Tu peux aussi déposer une plainte auprès de l'autorité serbe de protection des données ou de celle de ton pays.",
     ],
   },
