@@ -2,9 +2,12 @@
   "name": "Nikola",
   "about": "Wants to lift more at the same weight. Own workout, eight weeks of sets.",
   "language": "en",
+  "wake": "06:30",
+  "trains": "evening",
   "profile": {
     "weight": 84,
-    "target": 83.5,
+    "target": 84,
+    "maintain": true,
     "weeks": 40,
     "height": 181,
     "sex": "m",

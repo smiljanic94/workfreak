@@ -16,6 +16,70 @@ final class Flows: Lab {
         XCTAssertFalse(button("Dalje").exists)
     }
 
+    /// Mila: u prvom pokretanju bira da zadrži težinu, pa nema ni ciljne težine ni roka.
+    func testKeepWeight() throws {
+        try open("mila")
+        tap(button("Dalje"))
+        see(button("Kraći rok"), "rok uz mršavljenje")
+        tap(button("Da zadržim težinu"))
+        XCTAssertTrue(button("Kraći rok").waitForNonExistence(timeout: 5))
+        shot("keep weight")
+        for _ in 0..<2 { tap(button("Dalje")) }
+        let skip = button("Nastavi bez asistenta, sa ručnim unosom")
+        reach(skip)
+        tap(skip)
+        tap(button("Nalog"))
+        see(any(containing: t("čuvam {1} kg", "80")), "težina koja se čuva, u Nalogu")
+    }
+
+    /// Claire: cilj je dostignut, pa ekran to kaže i nudi da se težina zadrži. Izbor preživi ponovno pokretanje.
+    func testGoalReached() throws {
+        try open("claire")
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Cilj i plan"))).firstMatch
+        tap(button("Nalog"))
+        tap(row)
+        shot("goal reached")
+        let keep = button("Zadrži ovu težinu")
+        reach(keep)
+        tap(keep)
+        XCTAssertTrue(button("Kraći rok").waitForNonExistence(timeout: 5))
+        shot("keeping")
+        // Predomisli se: vraćaju se i cilj i stari plan, pa je cilj opet dostignut.
+        tap(button("Da smršam"))
+        see(any(containing: t("Cilj je dostignut. Manjka više nema, sada se težina čuva.")), "dostignut cilj posle povratka")
+        reach(keep)
+        tap(keep)
+        reopen()
+        tap(button("Nalog"))
+        see(any(containing: t("čuvam {1} kg", "61,8")), "težina koja se čuva, posle ponovnog pokretanja")
+        // Dostignut cilj koji je ispod zdrave težine i dalje nosi upozorenje, i ne nudi da se ta težina zadrži.
+        try open("claire", profile: ["weight": 49.8, "target": 50, "startWeight": 58, "height": 170])
+        tap(button("Nalog"))
+        tap(row)
+        see(any(containing: t("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.")), "upozorenje na premalu težinu")
+        XCTAssertFalse(keep.exists)
+        shot("too light")
+    }
+
+    /// Ana: vreme se ne pretpostavlja dok ga ne unese, a uneto ostaje.
+    func testDayPlan() throws {
+        try open("ana")
+        tap(button("Raspored"))
+        let wake = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Ustajanje"))).firstMatch
+        see(wake, "pločica za ustajanje")
+        XCTAssertTrue(wake.label.contains(t("izaberi")), wake.label)
+        tap(wake)
+        tap(button("Kasnije ustajanje"))
+        tap(button("Kasnije ustajanje"))
+        tap(button("uveče"))
+        tap(button("Zatvori"))
+        see(any(containing: "07:15"), "uneto vreme")
+        reopen()
+        tap(button("Raspored"))
+        see(any(containing: "07:15"), "vreme posle ponovnog pokretanja")
+        see(any(containing: t("uveče")), "vreme treninga posle ponovnog pokretanja")
+    }
+
     /// Emma: ručni unos, izmena i brisanje obroka. Unos preživi ponovno pokretanje.
     func testMeal() throws {
         try open("emma")
@@ -103,6 +167,31 @@ final class Flows: Lab {
         button("Zatvori asistenta").tap()
         tap(button("Obrok"))
         see(any(t("{1}, {2} kcal. Izmeni.", "Test omelet", "420")), "obrok iz razgovora na stranici Obrok")
+    }
+
+    /// Asistent zna da Marko čuva težinu i kad ustaje i trenira. Kod Klausa na zahtev pređe na čuvanje težine.
+    func testAssistantKnowsPlan() throws {
+        try open("marko")
+        openChat()
+        send("#rules")
+        see(any(containing: "Korisnik čuva težinu oko 81"), "cilj u uputstvu asistentu")
+        see(any(containing: "Ustaje u 07:00"), "vreme ustajanja u uputstvu")
+        see(any(containing: "Trenira posle posla"), "vreme treninga u uputstvu")
+        XCTAssertFalse(any(containing: "skida kilažu").exists)
+        shot("rules")
+        try open("klaus")
+        openChat()
+        send("#keep")
+        see(any(prefix: t("Čuvam {1} kg · {2} kcal", "126,5", "").components(separatedBy: " · ")[0]), "kartica o čuvanju težine")
+        shot("keep card")
+        // Navedena težina važi umesto sadašnje, a nova ciljna težina ne vraća na mršavljenje.
+        for (word, kg) in [("#keep 120", "120,0"), ("#target 122", "122,0"), ("#keep", "126,5")] {
+            send(word)
+            see(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", t("Čuvam {1} kg · {2} kcal", kg, "").components(separatedBy: " · ")[0])).element(boundBy: 0), word)
+        }
+        button("Zatvori asistenta").tap()
+        tap(button("Nalog"))
+        see(any(containing: t("čuvam {1} kg", "126,5")), "težina koja se čuva, u Nalogu")
     }
 
     /// Ana u 1 ujutru: obrok pripada danu koji se još nije završio, jer dan ishrane traje do 04:00.

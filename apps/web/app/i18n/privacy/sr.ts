@@ -33,7 +33,7 @@ export const sr = {
     title: "Šta ide asistentu",
     text: [
       "Asistent nije obavezan. Kad ga povežeš, podaci idu firmi čiji model odgovara. Sa pozivnim kodom to je Anthropic, koji pravi Claude. Sa svojim ključem to je firma koju izabereš: Anthropic ili OpenAI. Idu kad mu pišeš i kad aplikacija sama traži predlog za tebe.",
-      "Idu tvoje poruke i slike obroka, uneti obroci i treninzi, navike, beleške, ciljevi, težina, san, koraci, potrošnja, puls u mirovanju i sati kad si u obavezama. Uz današnje brojeve idu i pregled jedne nedelje sa poređenjem i promena koju si prihvatio za sledeću.",
+      "Idu tvoje poruke i slike obroka, uneti obroci i treninzi, navike, beleške, ciljevi, vreme ustajanja i treninga koje uneseš, težina, san, koraci, potrošnja, puls u mirovanju i sati kad si u obavezama. Uz današnje brojeve idu i pregled jedne nedelje sa poređenjem i promena koju si prihvatio za sledeću.",
       "Ime, email, datum rođenja, visinu, pol, lokaciju i nazive sastanaka aplikacija ne šalje. Ako ih napišeš u poruci, idu sa njom.",
       "Neki od ovih podataka govore o zdravlju, pa ih šaljemo samo uz tvoj pristanak, za svaku firmu posebno. Povlačiš ga tako što u Nalogu prekineš vezu sa asistentom.",
       "Po uslovima firme Anthropic, ona ne trenira modele na ovim podacima i obično ih briše u roku od 30 dana. Duže ih čuva kad to traži zakon ili zaštita od zloupotrebe.",

@@ -54,6 +54,16 @@ enum Plan {
     static var targetWeight: Double { stored("profile.target", fallback: Defaults.target) }
     static var weeks: Int { Int(stored("profile.weeks", fallback: Double(Defaults.weeks))) }
 
+    static let maintainKey = "profile.maintain"
+    /// Korisnik ne mršavi, nego čuva težinu. Tada je `targetWeight` težina koju čuva, a rok ne važi.
+    static var maintains: Bool { UserDefaults.standard.bool(forKey: maintainKey) }
+
+    /// Kako se cilj kaže asistentu.
+    static var goalLine: String {
+        let kg = Fmt.number(targetWeight, digits: 1)
+        return maintains ? "Korisnik čuva težinu oko \(kg) kg i ne mršavi." : "Korisnik skida kilažu do \(kg) kg."
+    }
+
     static var height: Int { Int(stored("profile.height", fallback: Double(Defaults.height))) }
     /// „m“, „z“ ili prazno kad korisnik nije rekao.
     static var sex: String { UserDefaults.standard.string(forKey: "profile.sex") ?? "" }
@@ -93,23 +103,26 @@ enum Plan {
     /// - Parameters:
     ///   - start: težina sa kojom je plan počeo. Tempo se računa od nje: kad bi se računao od sadašnje, plan bi popuštao sa svakim skinutim kilogramom.
     ///   - now: sadašnja težina, po kojoj se računa potrošnja.
-    static func compute(start: Double, now: Double, target: Double, weeks: Int, height: Int, sex: String, age: Int?) -> Numbers {
+    ///   - maintain: težina se čuva, pa manjka nema, a potrošnja se računa od težine koja se čuva.
+    static func compute(start: Double, now: Double, target: Double, weeks: Int, height: Int, sex: String, age: Int?, maintain: Bool = false) -> Numbers {
+        let now = maintain ? target : now
         // Manjak ne vodi ispod zdrave težine, ni kad je cilj niži.
         let end = max(target, healthyKg(height: height))
-        let drop = now <= end ? 0 : max(0, start - end)
+        let drop = maintain || now <= end ? 0 : max(0, start - end)
         let rate = weeks > 0 ? drop / Double(weeks) : 0
         let resting = 10 * now + 6.25 * Double(height) - 5 * Double(age ?? 35) + (sex == "m" ? 5 : sex == "z" ? -161 : -78)
         // Prosek nedelje sa četiri dana treninga i tri dana odmora mora da bude ono što je izračunato.
         let raw = resting * 1.55 + Double(restCut) * 3 / 7 - rate * 1100
         let floor = lowest + restCut
-        let kcal = min(3200, max(floor, Int((raw / 50).rounded()) * 50))
+        // Gornja granica čuva mršavljenje od prevelikog plana. Ko čuva težinu, jede koliko troši.
+        let kcal = min(maintain ? 4500 : 3200, max(floor, Int((raw / 50).rounded()) * 50))
         let protein = Int((target * 1.75 / 5).rounded()) * 5
         return Numbers(kcal: kcal, protein: protein, rate: rate, capped: raw < Double(floor) - 25, low: kcal - restCut < least(sex: sex))
     }
 
     /// Plan iz onoga što je sačuvano.
     static var numbers: Numbers {
-        compute(start: PlanProgress.beganKg ?? startWeight, now: startWeight, target: targetWeight, weeks: weeks, height: height, sex: sex, age: age)
+        compute(start: PlanProgress.beganKg ?? startWeight, now: startWeight, target: targetWeight, weeks: weeks, height: height, sex: sex, age: age, maintain: maintains)
     }
 
     /// Preračunava plan iz sačuvanog profila, cilja i roka. Početak se usklađuje prvi, jer se tempo računa od njega.
@@ -137,6 +150,8 @@ enum Plan {
 
     /// Novo merenje ne menja kalorije, osim kad se cilj dostigne: tada manjak prestaje. Vraća se tek dva kilograma iznad cilja, da ga voda ne pali i gasi.
     static func follow() {
+        // Ko čuva težinu, dobija plan po njoj, a ne po merenju: nema više hrane zato što se ugojio, a ispravka unosa važi odmah.
+        guard !maintains else { return refresh() }
         let over = startWeight - deficitEnd
         guard UserDefaults.standard.bool(forKey: reachedKey) ? over > 2 : over <= 0 else { return }
         refresh()

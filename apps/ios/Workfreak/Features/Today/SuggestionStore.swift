@@ -221,10 +221,10 @@ final class SuggestionStore {
     /// Uputstvo za predlog. Sastavlja se pri svakom zahtevu, jer se cilj i navike menjaju.
     static var system: String {
         """
-        Pišeš jedan predlog za početni ekran aplikacije Workfreak. Korisnik skida kilažu do \(Fmt.number(Plan.targetWeight, digits: 1)) kg.
+        Pišeš jedan predlog za početni ekran aplikacije Workfreak. \(Plan.goalLine)
 
         Plan: oko \(Plan.kcalGoal) kcal na dan treninga i \(Plan.kcalGoal - 200) na dan odmora, \(Plan.proteinGoal) g proteina, \
-        ekrani se gase u \(Evening.clock), ustajanje između 08:00 i 09:30, radnim danom trening pre posla.
+        ekrani se gase u \(Evening.clock). \(DayPlan.rule)
 
         \(DayKind.rule)
 
@@ -289,7 +289,35 @@ final class SuggestionStore {
                         L("zaostatak se ne nadoknađuje gladovanjem. Prvo mora da se vidi gde odlazi unos."))
         case .unmeasured(let days):
             return rule(L("Izmeri se sutra ujutru"), L("poslednje merenje pre \(days) dana"), L("bez merenja se ne vidi da li plan radi."))
+        case .drifted(let gap) where gap > 0:
+            return rule(L("Danas upiši svaki obrok"), L("čuvaš \(Fmt.number(progress.targetKg, digits: 1)) kg · sada \(Fmt.number(progress.currentKg, digits: 1)) kg"),
+                        L("razlika se ne nadoknađuje gladovanjem. Prvo mora da se vidi gde odlazi unos."))
         default: return nil
+        }
+    }
+
+    /// Kad se trenira, po onome što je korisnik uneo. Bez toga se vreme ne pominje.
+    private static func trainToday(weekend: Bool) -> (name: String, why: String) {
+        let early = L("trening odrađen pre podne ne zavisi od toga kako prođe ostatak dana.")
+        let fixed = L("trening koji ima svoje vreme ne čeka volju.")
+        switch DayPlan.training {
+        case .evening: return (L("Trening večeras"), fixed)
+        case .beforeWork where !weekend: return (L("Trening pre posla"), early)
+        case .afterWork where !weekend: return (L("Trening posle posla"), fixed)
+        case .morning: return (L("Trening pre podne"), early)
+        default: return (L("Izaberi kad danas treniraš"), fixed)
+        }
+    }
+
+    private static func trainTomorrow(weekend: Bool) -> (name: String, why: String) {
+        let early = L("jutro u kom se ništa ne traži počinje treningom, ne odlukom.")
+        let ready = L("kad je oprema spremna, sutra je jedna odluka manje.")
+        switch DayPlan.training {
+        case .evening: return (L("Sutra trening uveče"), ready)
+        case .beforeWork where !weekend: return (L("Sutra trening pre posla"), early)
+        case .afterWork where !weekend: return (L("Sutra trening posle posla"), ready)
+        case .morning: return (L("Sutra trening pre podne"), early)
+        default: return (L("Izaberi kad sutra treniraš"), ready)
         }
     }
 
@@ -299,8 +327,8 @@ final class SuggestionStore {
             // Vikendom nema posla ni sastanaka, pa pravila ne smeju da se pozivaju na njih.
             if DayKind.of() == .weekend {
                 return [
-                    rule(L("Trening pre podne"), L("\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina"),
-                         L("vikendom dan lako pobegne. Trening odrađen pre podne ostaje odrađen.")),
+                    rule(trainToday(weekend: true).name, L("\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina"),
+                         trainToday(weekend: true).why),
                     rule(L("Duža šetnja danas"), L("45 minuta, pre ručka"),
                          L("bez posla koraci zavise samo od odluke, a ona se najlakše donese ujutru.")),
                     rule(L("Prvi obrok sa proteinom"), L("bar 40 g proteina"),
@@ -308,8 +336,8 @@ final class SuggestionStore {
                 ]
             }
             return [
-                rule(L("Trening pre posla"), L("\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina"),
-                     L("trening odrađen pre podne ne zavisi od toga kako prođe ostatak dana.")),
+                rule(trainToday(weekend: false).name, L("\(Fmt.number(Plan.kcalGoal)) kcal · \(Plan.proteinGoal) g proteina"),
+                     trainToday(weekend: false).why),
                 rule(L("Šetnja pre prvog sastanka"), L("20 minuta, pre 10:00"),
                      L("koraci skupljeni ujutru ne zavise od toga koliko se dan oduži.")),
                 rule(L("Prvi obrok sa proteinom"), L("bar 40 g proteina"),
@@ -370,22 +398,23 @@ final class SuggestionStore {
                      L("kad ništa drugo ne ide, protein čuva mišiće.")),
             ]
         case .evening:
+            let up = DayPlan.wake.map(Habit.clock)
+            let rest = up.map { L("ustajanje u \($0)") } ?? L("bar 7 sati sna")
+            let same = up.map { L("Ustajanje u \($0)") } ?? L("Ustani u isto vreme kao danas")
             if DayKind.tomorrow == .weekend {
                 return [
-                    rule(L("Ekrani se gase u \(Evening.clock)"), L("ustajanje između 08:00 i 09:30"),
+                    rule(L("Ekrani se gase u \(Evening.clock)"), rest,
                          L("vikend ne pomera san. Isto vreme leganja čuva i ponedeljak.")),
-                    rule(L("Sutra trening pre podne"), L("oprema spremna večeras"),
-                         L("vikend bez termina ode na odlaganje. Trening ima termin i kad posla nema.")),
-                    rule(L("Ustajanje do 09:30"), L("alarm se navija sada"),
+                    rule(trainTomorrow(weekend: true).name, L("oprema spremna večeras"), trainTomorrow(weekend: true).why),
+                    rule(same, L("alarm se navija sada"),
                          L("isto vreme ustajanja drži ritam i kad veče ode kasno.")),
                 ]
             }
             return [
-                rule(L("Ekrani se gase u \(Evening.clock)"), L("ustajanje između 08:00 i 09:30"),
+                rule(L("Ekrani se gase u \(Evening.clock)"), rest,
                      L("san je deo plana, ne odmor od njega.")),
-                rule(L("Sutra trening pre posla"), L("oprema spremna večeras"),
-                     L("jutro u kom se ništa ne traži počinje treningom, ne odlukom.")),
-                rule(L("Ustajanje do 09:30"), L("alarm se navija sada"),
+                rule(trainTomorrow(weekend: false).name, L("oprema spremna večeras"), trainTomorrow(weekend: false).why),
+                rule(same, L("alarm se navija sada"),
                      L("isto vreme ustajanja drži ritam i kad veče ode kasno.")),
             ]
         }

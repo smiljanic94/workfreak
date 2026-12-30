@@ -29,6 +29,23 @@ func settingsRoundButton(_ symbol: String, label: String, action: @escaping () -
     .accessibilityLabel(label)
 }
 
+/// Jedan od nekoliko izbora u redu: izabran je taman.
+@MainActor
+func settingsChoice(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+        Text(title)
+            .font(.app(.value))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .foregroundStyle(on ? Theme.ground : Theme.ink)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(Capsule().fill(on ? Theme.ink : Theme.ground))
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? .isSelected : [])
+}
+
 /// O tebi: težina na vagi sa lenjirom, visina, pol i BMI. Svaka promena odmah preračunava plan.
 struct ProfileFields: View {
     @AppStorage("profile.weight") private var weight = Plan.Defaults.weight
@@ -71,7 +88,8 @@ struct ProfileFields: View {
     private func settle() {
         moved = false
         // Cilj mora da bude ispod težine, osim kad je do nje dovelo mršavljenje: tada je cilj dostignut i ne pomera se.
-        if target > weight - 0.5, !PlanProgress.isProgress(weight) {
+        // Ko čuva težinu, čuva onu sa kojom je počeo; nju usklađuje `PlanProgress.markStart`.
+        if !Plan.maintains, target > weight - 0.5, !PlanProgress.isProgress(weight) {
             target = max(40, weight - 0.5)
         }
         WeightSync.markManual()
@@ -157,8 +175,8 @@ struct ProfileFields: View {
                         optional
                     }
                     HStack(spacing: Space.row) {
-                        choice(L("Muški"), on: sex == "m") { sex = sex == "m" ? "" : "m" }
-                        choice(L("Ženski"), on: sex == "z") { sex = sex == "z" ? "" : "z" }
+                        settingsChoice(L("Muški"), on: sex == "m") { sex = sex == "m" ? "" : "m" }
+                        settingsChoice(L("Ženski"), on: sex == "z") { sex = sex == "z" ? "" : "z" }
                     }
                     HStack(spacing: 14) {
                         HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -191,7 +209,7 @@ struct ProfileFields: View {
                     }
                     HStack(spacing: Space.row) {
                         ForEach(Lifts.Level.allCases, id: \.self) { level in
-                            choice(level.name, on: lifting == level.rawValue) { lifting = lifting == level.rawValue ? "" : level.rawValue }
+                            settingsChoice(level.name, on: lifting == level.rawValue) { lifting = lifting == level.rawValue ? "" : level.rawValue }
                         }
                     }
                     Text(L("Po ovome i po težini biram kilažu kad vežbu radiš prvi put."))
@@ -258,20 +276,6 @@ struct ProfileFields: View {
         birthYear = year - min(90, max(18, age.map { $0 + step } ?? 35))
     }
 
-    private func choice(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.app(.value))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                .foregroundStyle(on ? Theme.ground : Theme.ink)
-                .frame(maxWidth: .infinity, minHeight: 46)
-                .background(Capsule().fill(on ? Theme.ink : Theme.ground))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
 }
 
 /// Cilj i plan: putanja težine, ciljna težina, rok i brojevi koji iz toga slede.
@@ -282,9 +286,15 @@ struct GoalFields: View {
     @AppStorage("profile.height") private var height = Plan.Defaults.height
     /// Nula dok plan nije počeo.
     @AppStorage(PlanProgress.beganKgKey) private var beganKg = 0.0
+    @AppStorage(Plan.maintainKey) private var maintain = false
+    /// Cilj koji je važio pre prelaska na čuvanje težine, da se vrati ako se korisnik predomisli.
+    @State private var lastTarget: Double?
+
+    /// Do cilja se stiglo mršavljenjem, a nije samo upisana niža težina.
+    private var reached: Bool { !maintain && weight <= target && beganKg > target }
 
     private var plan: Plan.Numbers {
-        Plan.compute(start: beganKg > 0 ? beganKg : weight, now: weight, target: target, weeks: weeks, height: height, sex: Plan.sex, age: Plan.age)
+        Plan.compute(start: beganKg > 0 ? beganKg : weight, now: weight, target: target, weeks: weeks, height: height, sex: Plan.sex, age: Plan.age, maintain: maintain)
     }
 
     var body: some View {
@@ -295,10 +305,84 @@ struct GoalFields: View {
 
     private var goal: some View {
         VStack(alignment: .leading, spacing: Space.cards) {
+            HStack(spacing: Space.row) {
+                settingsChoice(L("Da smršam"), on: !maintain) { choose(false) }
+                settingsChoice(L("Da zadržim težinu"), on: maintain) { choose(true) }
+            }
+            .padding(6)
+            .background(Capsule().fill(Theme.card).shadow(color: Theme.shadow, radius: 14, y: 8))
+
             settingsCard {
                 pathChart
             }
 
+            if !maintain { path }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L("Plan iz ovih brojeva"))
+                    .font(.app(.captionStrong))
+                    .foregroundStyle(Theme.navIdle)
+                HStack(alignment: .top, spacing: Space.row) {
+                    planNumber(Fmt.number(plan.kcal), L("kcal na dan treninga"))
+                    if maintain {
+                        planNumber(Fmt.number(plan.kcal - Plan.restCut), L("kcal na dan odmora"))
+                    }
+                    planNumber("\(plan.protein) g", L("proteina dnevno"))
+                    if !maintain {
+                        planNumber(Fmt.number(plan.rate, digits: 2) + " kg", L("nedeljno"))
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: Space.row) {
+                    if warns {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Theme.accent)
+                            .accessibilityLabel(L("Upozorenje"))
+                    }
+                    Text(verdict)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .font(.app(.action))
+                if reached, weight >= Plan.healthyKg(height: height) {
+                    Button {
+                        choose(true)
+                    } label: {
+                        Text(L("Zadrži ovu težinu"))
+                            .font(.app(.value))
+                            .foregroundStyle(Theme.ink)
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .background(Capsule().fill(Theme.ground))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .foregroundStyle(Theme.ground)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.darkTile))
+        }
+    }
+
+    /// Težina koja se čuva je sadašnja. Povratak na mršavljenje vraća raniji cilj, a bez njega nudi pet kilograma manje.
+    private func choose(_ keep: Bool) {
+        guard keep != maintain else { return }
+        Haptics.select()
+        withAnimation(.snappy(duration: 0.25)) {
+            if keep {
+                lastTarget = target
+                maintain = true
+                target = weight
+            } else {
+                maintain = false
+                // Raniji cilj se vraća tačno kakav je bio, i kad je već dostignut: tada se nastavlja i stari plan.
+                target = lastTarget ?? max(40, weight - 5)
+            }
+        }
+        Plan.refresh()
+    }
+
+    /// Ciljna težina i rok; kad se težina čuva, nema ni jednog ni drugog.
+    private var path: some View {
+        VStack(alignment: .leading, spacing: Space.cards) {
             settingsCard {
                 VStack(spacing: 12) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -333,38 +417,22 @@ struct GoalFields: View {
                     settingsRoundButton("plus", label: L("Duži rok")) { weeks = min(40, weeks + 1) }
                 }
             }
-
-            VStack(alignment: .leading, spacing: 12) {
-                Text(L("Plan iz ovih brojeva"))
-                    .font(.app(.captionStrong))
-                    .foregroundStyle(Theme.navIdle)
-                HStack(alignment: .top, spacing: Space.row) {
-                    planNumber(Fmt.number(plan.kcal), L("kcal na dan treninga"))
-                    planNumber("\(plan.protein) g", L("proteina dnevno"))
-                    planNumber(Fmt.number(plan.rate, digits: 2) + " kg", L("nedeljno"))
-                }
-                HStack(alignment: .firstTextBaseline, spacing: Space.row) {
-                    if warns {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(Theme.accent)
-                            .accessibilityLabel(L("Upozorenje"))
-                    }
-                    Text(verdict)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .font(.app(.action))
-            }
-            .foregroundStyle(Theme.ground)
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: Radius.card, style: .continuous).fill(Theme.darkTile))
         }
     }
 
-    private var warns: Bool { target < Plan.healthyKg(height: height) || plan.capped || plan.low || plan.rate > weight * 0.01 }
+    /// Ko čuva težinu ili je stigao do cilja nema ni manjak ni rok, pa mu ostaje samo upozorenje na premalu težinu.
+    private var warns: Bool { tooLight || (!maintain && !reached && (plan.capped || plan.low || plan.rate > weight * 0.01)) }
+
+    private var tooLight: Bool { target < Plan.healthyKg(height: height) }
 
     private var verdict: String {
-        if target < Plan.healthyKg(height: height) { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
+        if maintain {
+            return tooLight
+                ? L("Ova težina je ispod zdrave za tvoju visinu. Proveri je sa lekarom.")
+                : L("Jedeš koliko i trošiš. Kilogram gore ili dole od dana do dana je uglavnom voda.")
+        }
+        if tooLight { return L("Cilj je ispod zdrave težine za tvoju visinu. Podigni ga.") }
+        if reached { return L("Cilj je dostignut. Manjka više nema, sada se težina čuva.") }
         if plan.capped { return L("Rok traži manje od \(Plan.lowest) kcal na dan odmora, a to se radi samo uz lekara. Plan je stao tu. Produži rok.") }
         if plan.low { return L("Malo je: na dan odmora ispod \(Fmt.number(Plan.least(sex: Plan.sex))) kcal. Teže ćeš sačuvati mišiće i snagu. Duži rok je lakši.") }
         if plan.rate > weight * 0.01 { return L("Prebrzo: više od 1% težine nedeljno. Produži rok ili podigni ciljnu težinu.") }
@@ -392,6 +460,7 @@ struct GoalFields: View {
     private var pathChart: some View {
         let drop = max(0, weight - target)
         let endY = CGFloat(24 + min(1, drop / 40) * 52)
+        let place = maintain ? L("težina stoji") : L("\(weeks) nedelja")
         let startText = Fmt.number(weight, digits: weight == weight.rounded() ? 0 : 1)
         let endText = Fmt.number(target, digits: target == target.rounded() ? 0 : 1)
         return Canvas { context, size in
@@ -425,13 +494,13 @@ struct GoalFields: View {
                 at: CGPoint(x: end.x, y: max(10, end.y - 14))
             )
             context.draw(
-                Text(L("\(weeks) nedelja")).font(.app(.captionStrong)).foregroundStyle(Theme.muted),
+                Text(place).font(.app(.captionStrong)).foregroundStyle(Theme.muted),
                 at: CGPoint(x: size.width / 2, y: size.height - 8)
             )
         }
         .frame(height: 118)
         .animation(.snappy(duration: 0.2), value: target)
-        .accessibilityLabel(L("Putanja težine: sa \(startText) na \(endText) kilograma za \(weeks) nedelja"))
+        .accessibilityLabel(maintain ? L("Čuvaš težinu oko \(endText) kilograma") : L("Putanja težine: sa \(startText) na \(endText) kilograma za \(weeks) nedelja"))
     }
 
 }

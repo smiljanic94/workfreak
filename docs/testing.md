@@ -11,9 +11,9 @@ python3 apps/ios/testlab.py open ana --hour 1          # the same app at 1 in th
 python3 apps/ios/testlab.py clean                      # delete its simulators and builds
 ```
 
-The first run creates two simulators named "Workfreak Test" and approves Apple Health in them. Your other simulators are left alone.
+The first run creates two simulators named "Workfreak Test" and approves Apple Health in them. On the way it checks that the app asks for Health only after a tap on "Connect Apple Health". Your other simulators are left alone.
 
-`tour` also lists text that is still in Serbian for the other languages, layout warnings, and buttons that ignored the first tap.
+`tour` also lists text that is still in Serbian for the other languages, layout warnings, and buttons that seem to ignore the first tap. Check those by hand before you call them a bug.
 
 ## Which one to use
 
@@ -23,7 +23,7 @@ The first run creates two simulators named "Workfreak Test" and approves Apple H
 
 ## The users
 
-Only three of them want to lose weight.
+Only Emma, Klaus and Claire want to lose weight. Marko, Ana, Nikola and Sofía keep theirs.
 
 - **Mila**, Serbian. First day, skips every permission, has no assistant. Can she do everything by hand?
 - **Marko**, Serbian. Wants walks and three workouts a week between meetings. Health, calendar, reminders and the assistant are on.
@@ -43,6 +43,10 @@ These must always work. Each starts from its own user and doesn't depend on the 
 | Flow | User | What must be true |
 | --- | --- | --- |
 | `testFirstSetup` | Mila | Setup ends without a permission or an assistant, and doesn't come back after a restart |
+| `testKeepWeight` | Mila | Choosing "Keep my weight" in setup removes the target weight and the deadline, and Account shows the weight she keeps |
+| `testGoalReached` | Claire | Goal and plan says the goal is reached, and one tap switches to keeping the weight |
+| `testDayPlan` | Ana | Nothing is assumed about her day until she enters a wake-up and workout time, and both survive a restart |
+| `testAssistantKnowsPlan` | Marko, Klaus | The assistant is told the right goal and times, and can switch a person to keeping their weight |
 | `testMeal` | Emma | A meal entered by hand is saved with the right calories, survives a restart, and can be deleted |
 | `testTrainingSet` | Sofía | A logged set is counted and survives a restart |
 | `testPastDay` | Claire | A meal added to yesterday shows on yesterday and not on today |
@@ -53,10 +57,12 @@ These must always work. Each starts from its own user and doesn't depend on the 
 
 The tests are in `apps/ios/WorkfreakUITests`. They look for buttons by the Serbian text in the code and translate it with the app's own files, so one test works in all five languages. A missing translation fails the test.
 
+In a new test, tap with the `tap()` helper, which touches a point on the screen like a finger. `element.tap()` sometimes misses a button that works, and then it looks like a bug in the app.
+
 ## How it works
 
 - **The user.** The script passes the JSON to a Debug build, which clears the app and writes the user before anything else starts (`Workfreak/Testing/TestUser.swift`). It refuses to run on a real phone, and Release builds don't contain it.
-- **The assistant.** Replies are scripted in `Workfreak/Testing/TestAssistant.swift` and never reach the network. Type `#meal`, `#suggest`, `#week`, `#long` or `#error` in the chat to get each kind. The script also blanks the key and the server address from your `Local.xcconfig`.
+- **The assistant.** Replies are scripted in `Workfreak/Testing/TestAssistant.swift` and never reach the network. Type `#meal`, `#suggest`, `#week`, `#keep`, `#long` or `#error` in the chat to get each kind. `#rules` answers with what the assistant was told about the goal and the day. The script also blanks the key and the server address from your `Local.xcconfig`.
 - **The time.** Tests run at 15:00. `--hour` picks another hour by starting the app in a different time zone, so the minutes stay real. It can't change the day of the week.
 
 ## What needs a real iPhone and Apple Watch
