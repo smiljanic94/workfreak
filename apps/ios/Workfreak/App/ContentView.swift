@@ -93,7 +93,7 @@ struct ContentView: View {
     /// Traka se spušta u donju sigurnu zonu, da tamni deo ne bude viši nego što mora.
     /// Na telefonu sa crticom na dnu dugmad staju 22 tačke iznad ivice ekrana.
     private func barBottomPadding(safeBottom: CGFloat) -> CGFloat {
-        safeBottom > 0 ? min(max(safeBottom - 12, 8), 30) : 8
+        (safeBottom > 0 ? min(max(safeBottom - 12, 8), 30) : 8) + PadWindow.bottom
     }
 
     /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
@@ -469,7 +469,7 @@ enum AssistantStart {
 /// Sadržaj pri pomeranju prolazi ispod stakla, pa dubina dolazi od njega, ne od senke.
 struct PageHeader: View {
     /// Visina prostora koji naslov zauzima; stranice toliko odmiču svoj sadržaj.
-    static let height: CGFloat = 56
+    static let height: CGFloat = 56 + PadWindow.top
 
     let page: Page
     var dimmed = false
@@ -511,7 +511,7 @@ struct PageHeader: View {
         }
         .animation(.snappy(duration: 0.25), value: page)
         .padding(.horizontal, 14)
-        .padding(.top, 4)
+        .padding(.top, 4 + PadWindow.top)
         .frame(height: Self.height, alignment: .top)
     }
 

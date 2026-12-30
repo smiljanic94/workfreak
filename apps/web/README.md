@@ -10,6 +10,12 @@ Serbian is at `/`, the others at `/en`, `/de`, `/es` and `/fr`, the same languag
 
 The home page `/` opens in the visitor's language. It uses the language picked in the header, which a cookie remembers for a year, then the browser's language. Croatian, Bosnian and Montenegrin open in Serbian, other unsupported languages in English. Without a browser language, as with search engines, it stays in Serbian. An address with a language, such as `/de`, always opens in that language.
 
+## Search engines and AI tools
+
+`app/sitemap.ts` lists every page in every language, and `AppData.tsx` describes the app as schema.org data on the home page. `app/llms.txt/route.ts` is a short English summary for AI tools. Change it when the app gains or loses something.
+
+In Vercel's firewall, keep Bot Protection on Log. On Challenge it also blocks AI tools that open a page for someone. A rate limit per IP address protects the site instead.
+
 ## Privacy policy and terms
 
 The policy is at `/privacy`, and at `/en/privacy` and so on for the other languages. The terms of use are at `/terms`. The texts are in `app/i18n/privacy` and `app/i18n/terms`. `app/legal.ts` holds the name of the person or company responsible for the data, the date of the last change and the support address. A production build on Vercel fails while the name is empty.

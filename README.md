@@ -30,7 +30,7 @@ The numbers and the chat are made up. The app is in English, German, Spanish, Fr
 
 ## Try it
 
-Workfreak is at version 0.1 and not on the App Store yet.
+Workfreak is at version 1.0 and not on the App Store yet.
 
 **On an iPhone or in the simulator.** You need a Mac with Xcode 26 or later.
 

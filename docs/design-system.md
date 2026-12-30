@@ -189,7 +189,7 @@ Use SF Symbols, semibold or bold. No emoji and no other icon sets. One icon mean
 - Be firm about the plan, never about the person. No blame, and no praise for its own sake.
 - Lead with the answer and use the person's numbers. Write "You still need 100 g of protein", not "Watch your protein intake".
 - Keep it short: one to three words on a button, one line for a hint. The assistant answers in 10 to 50 words (`AssistantWriting`).
-- Warn, don't forbid. Say what a choice costs and let the person decide.
+- Warn, don't forbid. Say what a choice costs and let the person decide. The one exception is a plan under 1,200 kcal for women or 1,500 for men: it waits until the person confirms they are under a doctor's care.
 - No emoji, no exclamation marks, no slogans.
 - Format numbers, dates and times with `Fmt`, so every language gets its own.
 

@@ -101,31 +101,31 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak liest Schritte, Verbrauch, Trainings, Gewicht, Puls und Schlaf aus Health, damit du sie nicht von Hand einträgst."
+            "value" : "Workfreak liest Schritte, Verbrauch, Trainings, Gewicht, Puls, Herzfrequenzvariabilität, Cardiofitness und Schlaf aus Health, damit du sie nicht von Hand einträgst. Wenn du den Assistenten verbindest und zustimmst, geht ein Teil dieser Werte an die KI-Firma, deren Modell antwortet."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak reads steps, energy burned, workouts, weight, heart rate and sleep from Health so you don't enter them by hand."
+            "value" : "Workfreak reads steps, energy burned, workouts, weight, heart rate, heart rate variability, cardio fitness and sleep from Health so you don't enter them by hand. If you connect the assistant and agree, some of these numbers go to the AI company whose model answers."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak lee pasos, gasto, entrenos, peso, pulso y sueño de Salud para que no los introduzcas a mano."
+            "value" : "Workfreak lee pasos, gasto, entrenos, peso, pulso, variabilidad de la frecuencia cardiaca, capacidad aeróbica y sueño de Salud para que no los introduzcas a mano. Si conectas el asistente y das tu consentimiento, parte de estos datos va a la empresa de IA cuyo modelo responde."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak lit tes pas, ta dépense, tes séances, ton poids, ton pouls et ton sommeil dans Santé pour t'éviter de les saisir."
+            "value" : "Workfreak lit tes pas, ta dépense, tes séances, ton poids, ton pouls, sa variabilité, ta capacité cardio et ton sommeil dans Santé pour t'éviter de les saisir. Si tu connectes l'assistant et donnes ton accord, une partie de ces chiffres va à l'entreprise d'IA dont le modèle répond."
           }
         },
         "sr-Latn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno."
+            "value" : "Workfreak čita korake, potrošnju, treninge, težinu, puls, varijabilnost pulsa, kondiciju i san iz Health-a da ih ne unosiš ručno. Ako povežeš asistenta i pristaneš, deo tih brojeva ide firmi čiji model odgovara."
           }
         }
       }

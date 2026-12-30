@@ -201,6 +201,11 @@ class Lab: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         field.typeText(text)
+        // Simulator kucanje iz testa vidi kao spoljnu tastaturu, pa skloni onu na ekranu i vrati je sekund kasnije.
+        // „Pošalji“ se tada pomeri, a dodir ode na staro mesto. Čovek koji kuca na telefonu to ne doživi.
+        let keyboard = app.keyboards.firstMatch
+        let back = NSPredicate { _, _ in keyboard.exists && keyboard.frame.minY < self.app.frame.maxY }
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: back, object: nil)], timeout: 4)
         tap(button("Pošalji"))
     }
 

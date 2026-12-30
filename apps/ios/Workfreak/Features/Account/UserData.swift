@@ -63,7 +63,7 @@ struct DataExport: Transferable {
     private struct File: Encodable {
         struct Profile: Encodable {
             var weightKg: Double, targetKg: Double, heightCm: Int, sex: String, birthYear: Int?, lifting: String?, weeks: Int
-            var keepsWeight: Bool, wakeUp: String?, trainingTime: String?
+            var keepsWeight: Bool, withDoctor: Bool, wakeUp: String?, trainingTime: String?
             var kcalGoal: Int, proteinGoal: Int
             var planStart: Date?, planStartKg: Double?
         }
@@ -121,6 +121,7 @@ struct DataExport: Transferable {
                 lifting: defaults.string(forKey: Lifts.Level.key),
                 weeks: Plan.weeks,
                 keepsWeight: Plan.maintains,
+                withDoctor: Plan.withDoctor,
                 wakeUp: DayPlan.wake.map(Habit.clock),
                 trainingTime: DayPlan.training?.rawValue,
                 kcalGoal: Plan.kcalGoal,
