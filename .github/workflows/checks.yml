@@ -36,6 +36,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mcp == 'true'
     uses: ./.github/workflows/mcp.yml
+    with:
+      # GitHub is often short of Macs, so a pull request asks for one at most.
+      swift: ${{ needs.changes.outputs.ios != 'true' }}
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'

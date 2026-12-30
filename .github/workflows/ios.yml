@@ -16,6 +16,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Runs here because the job already has a Mac. mcp.yml runs it when this job does not.
+      - run: swift test/vectors.swift
+        working-directory: mcp
       - run: >
           xcodebuild build
           -project apps/ios/Workfreak.xcodeproj

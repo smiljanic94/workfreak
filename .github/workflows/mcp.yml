@@ -2,6 +2,11 @@ name: MCP
 # checks.yml calls this when the matching files change.
 on:
   workflow_call:
+    inputs:
+      swift:
+        description: Run the Swift check here. False when the iPhone build already runs it.
+        type: boolean
+        required: true
 permissions:
   contents: read
 defaults:
@@ -21,6 +26,7 @@ jobs:
       - run: npm ci
       - run: npm test
   swift:
+    if: inputs.swift
     runs-on: macos-26
     timeout-minutes: 10
     steps:
