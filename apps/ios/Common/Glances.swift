@@ -30,6 +30,8 @@ enum WidgetKind {
 /// Mesto u aplikaciji koje vidžet otvara dodirom.
 enum AppLink: String {
     case camera, training, assistant, today, week
+    /// Samo sa obaveštenja: ručni unos obroka i razgovor spreman za kucanje.
+    case meal, write
 
     var url: URL { URL(string: "workfreak://\(rawValue)")! }
 

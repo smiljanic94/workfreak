@@ -5,7 +5,8 @@ import Foundation
 ///
 /// Prepoznaje nekoliko reči u poslednjoj poruci, na bilo kom jeziku aplikacije:
 /// `#meal` upisuje obrok, `#suggest` nudi obrok, `#week` pokazuje nedelju, `#error` vraća grešku servera,
-/// `#keep` prelazi na čuvanje težine, `#keep 120` na čuvanje baš te, `#target 122` menja samo ciljnu težinu, `#rules` vraća šta asistentu piše o cilju i danu, `#long` vraća dug odgovor. Na ostalo odgovara jednom rečenicom.
+/// `#keep` prelazi na čuvanje težine, `#keep 120` na čuvanje baš te, `#target 122` menja samo ciljnu težinu, `#rules` vraća šta asistentu piše o cilju i danu, `#long` vraća dug odgovor,
+/// `#reminders` raspored podsetnika, a `#answer morning.low` odgovara na jedan kao dugme na obaveštenju. Na ostalo odgovara jednom rečenicom.
 final class TestAssistant: URLProtocol {
     /// Probni ključ znači da ni jedan zahtev ne sme do prave firme, ni posle ponovnog pokretanja.
     private static var active: Bool { KeychainStore.ownKey?.key == "probni-kljuc" }
@@ -64,6 +65,11 @@ final class TestAssistant: URLProtocol {
         if text.contains("#keep") { return (200, call("postavi_profil", (["cilj": "odrzi"] as [String: Any]).merging(target(text)) { old, _ in old })) }
         if text.contains("#target") { return (200, call("postavi_profil", target(text))) }
         if text.contains("#rules") { return (200, reply(rules(body["system"]))) }
+        if text.contains("#reminders") { return (200, reply(DispatchQueue.main.sync { MainActor.assumeIsolated { Reminders.preview() } })) }
+        if let action = text.components(separatedBy: "#answer ").dropFirst().first?.split(separator: " ").first {
+            Task { @MainActor in await ReminderAnswers.handle(String(action), from: .init(day: Date.now.timeIntervalSince1970)) }
+            return (200, reply("Answered \(action)."))
+        }
         if text.contains("#long") { return (200, reply(Array(repeating: "Test answer that runs over several lines.", count: 30).joined(separator: " "))) }
         return (200, reply("Test answer."))
     }

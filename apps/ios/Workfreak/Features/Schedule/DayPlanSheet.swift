@@ -51,7 +51,7 @@ struct DayPlanSheet: View {
                 }
             }
 
-            Text(L("Ako ti je svaki dan drugačiji, ostavi prazno. Tada predlozi ne pretpostavljaju kad ustaješ i treniraš. Povezan asistent dobija ono što ovde izabereš."))
+            Text(L("Ako ti je svaki dan drugačiji, ostavi prazno. Tada predlozi ne pretpostavljaju kad ustaješ i treniraš. Povezan asistent dobija ono što ovde izabereš. Uz podsetnike, pola sata posle ustajanja pitam kako si i po tome biram trening."))
                 .font(.app(.note))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -77,7 +77,7 @@ struct DayPlanSheet: View {
         .padding(.bottom, 12)
         .frame(maxHeight: .infinity, alignment: .top)
         .foregroundStyle(Theme.ink)
-        .presentationDetents([.height(470)])
+        .presentationDetents([.height(510)])
         .presentationBackground(Theme.ground)
         .presentationCornerRadius(34)
         .preferredColorScheme(.light)

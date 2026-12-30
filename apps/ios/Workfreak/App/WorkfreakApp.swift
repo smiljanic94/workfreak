@@ -22,7 +22,7 @@ struct WorkfreakApp: App {
         // Privremeno, samo u probnim verzijama: ključ iz Local.xcconfig povezuje asistenta.
         DevAccess.connect()
         WatchLink.shared.start(container: container)
-        NotificationReceiver.shared.start()
+        NotificationReceiver.shared.start(container: container)
         // Odgovor na naviku sa vidžeta: iOS za njega aplikaciju pokrene u pozadini.
         HabitAnswer.received = { answer in
             HabitStore.shared.sync()

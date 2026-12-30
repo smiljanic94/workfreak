@@ -194,6 +194,37 @@ final class Flows: Lab {
         see(any(containing: t("čuvam {1} kg", "126,5")), "težina koja se čuva, u Nalogu")
     }
 
+    /// Marko: podsetnici su pitanja sa dugmadima, a odgovor menja današnji trening i sutrašnje pitanje.
+    func testReminders() throws {
+        try open("marko")
+        openChat()
+        send("#reminders")
+        see(any(containing: "+1 07:30 Kako si jutros?"), "jutarnje pitanje pola sata posle ustajanja")
+        see(any(containing: "[Odlično/Normalno/Umorno]"), "dugmad jutarnjeg pitanja")
+        see(any(containing: "[Slikaj/Napiši/Još ništa]"), "dugmad pitanja o obroku")
+        shot("reminders")
+        XCTAssertFalse(any(containing: "Juče je bilo teško").exists)
+        send("#answer morning.low")
+        see(any(containing: "Answered morning.low"), "odgovor na jutarnje pitanje")
+        send("#answer evening.hard")
+        see(any(containing: "Answered evening.hard"), "odgovor na večernje pitanje")
+        send("#reminders")
+        see(any(containing: "Juče je bilo teško"), "sutrašnje pitanje posle teškog dana")
+        button("Zatvori asistenta").tap()
+        tap(button("Trening"))
+        let low = any("Energija danas: malo energije")
+        see(low, "izbor energije na stranici Trening")
+        XCTAssertTrue(low.isSelected, "„Umorno“ nije izabralo lakši trening.")
+        shot("tired")
+        // Mesta na koja vode dugmad „Upiši“ i „Napiši“.
+        app.open(URL(string: "workfreak://meal")!)
+        see(app.textFields.firstMatch, "ručni unos sa obaveštenja")
+        shot("from meal reminder")
+        app.open(URL(string: "workfreak://write")!)
+        see(app.keyboards.firstMatch, "razgovor spreman za kucanje sa obaveštenja")
+        shot("write from reminder")
+    }
+
     /// Ana u 1 ujutru: obrok pripada danu koji se još nije završio, jer dan ishrane traje do 04:00.
     func testAfterMidnight() throws {
         try open("ana", hour: 1)

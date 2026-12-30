@@ -53,6 +53,7 @@ These must always work. Each starts from its own user and doesn't depend on the 
 | `testGoal` | Klaus | A shorter deadline changes the daily calories |
 | `testErase` | Claire | "Delete all data" returns to first setup and stays there after a restart |
 | `testChat` | Sofía | A meal logged in the chat shows on the Meals page, and a server error is visible |
+| `testReminders` | Marko | Reminders are questions with buttons. Answering "Tired" picks the easier workout, and a hard day changes tomorrow's question |
 | `testAfterMidnight` | Ana | At 1 in the morning, a new meal joins last evening's meals |
 
 The tests are in `apps/ios/WorkfreakUITests`. They look for buttons by the Serbian text in the code and translate it with the app's own files, so one test works in all five languages. A missing translation fails the test.
@@ -62,7 +63,7 @@ In a new test, tap with the `tap()` helper, which touches a point on the screen 
 ## How it works
 
 - **The user.** The script passes the JSON to a Debug build, which clears the app and writes the user before anything else starts (`Workfreak/Testing/TestUser.swift`). It refuses to run on a real phone, and Release builds don't contain it.
-- **The assistant.** Replies are scripted in `Workfreak/Testing/TestAssistant.swift` and never reach the network. Type `#meal`, `#suggest`, `#week`, `#keep`, `#long` or `#error` in the chat to get each kind. `#rules` answers with what the assistant was told about the goal and the day. The script also blanks the key and the server address from your `Local.xcconfig`.
+- **The assistant.** Replies are scripted in `Workfreak/Testing/TestAssistant.swift` and never reach the network. Type `#meal`, `#suggest`, `#week`, `#keep`, `#long` or `#error` in the chat to get each kind. `#rules` answers with what the assistant was told about the goal and the day. `#reminders` lists the planned reminders with their buttons, and `#answer morning.low` answers one the way a button on a notification does. The script also blanks the key and the server address from your `Local.xcconfig`.
 - **The time.** Tests run at 15:00. `--hour` picks another hour by starting the app in a different time zone, so the minutes stay real. It can't change the day of the week.
 
 ## What needs a real iPhone and Apple Watch

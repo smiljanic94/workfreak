@@ -5,6 +5,9 @@ import UserNotifications
 
 /// Podsetnici koje pravi sam telefon. Pravilo je jedno: ako aplikacija nije sigurna, ne šalje ništa.
 ///
+/// Svaki je kratko pitanje na koje se odgovara dugmetom (`ReminderAnswers`). Bez prekora, uzvičnika i roda:
+/// „Je l' bilo treninga danas?“, a ne „Nisi trenirao!“.
+///
 /// Dve vrste:
 /// - zakazani: njihov razlog aplikacija zna i dok je zatvorena (obrok nije upisan, veče koje je korisnik sam označio);
 ///   čim razlog nestane, podsetnik se otkaže.
@@ -26,6 +29,7 @@ enum Reminders {
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
         guard granted else { return false }
         UserDefaults.standard.set(true, forKey: "reminders.on")
+        ReminderMemory.resetMornings()
         await plan(mealsToday: lastMeals, weekReady: lastWeekReady)
         return true
     }
@@ -56,20 +60,39 @@ enum Reminders {
             return Calendar.current.isDate(moment, inSameDayAs: day) || (met && HabitStore.weekStart(moment) == HabitStore.weekStart(day))
         }.map(\.identifier)
         center.removePendingNotificationRequests(withIdentifiers: ids)
+        ReminderMemory.forget(ids)
     }
 
-    /// Odgovor je na vidžetu obrisan: vrati podsetnike te navike. Ispunjena nedelja ih je možda skinula za više dana,
-    /// pa se prave iznova za sve. Obrok i nedelja se ne diraju.
+    /// Odgovor je na vidžetu obrisan, ili je navika odložena: vrati podsetnike te navike. Ispunjena nedelja ih je možda skinula
+    /// za više dana, pa se prave iznova za sve. Obrok i nedelja se ne diraju.
     static func restore(habit: String) async {
-        guard isOn else { return }
-        let center = UNUserNotificationCenter.current()
-        let old = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) && $0.content.userInfo["habit"] as? String == habit }
-        center.removePendingNotificationRequests(withIdentifiers: old.map(\.identifier))
-        for item in schedule(now: .now, mealsToday: 1, weekReady: false, habits: HabitStore.shared) where item.habit?.uuidString == habit {
+        await replace { $0.content.userInfo["habit"] as? String == habit } with: { item in
             // U međuvremenu je možda stigao nov odgovor.
-            guard let id = item.habit, HabitStore.shared.answer(id, on: item.date) == nil else { continue }
-            try? await center.add(item.request)
+            guard let id = item.habit, id.uuidString == habit else { return false }
+            return HabitStore.shared.answer(id, on: item.date) == nil
         }
+    }
+
+    /// Posle odgovora sa obaveštenja: prave se iznova samo podsetnici o toj temi, jer se u pozadini ne zna sve ostalo.
+    static func rebuild(_ topic: ReminderTopic) async {
+        let items = await replace { $0.identifier.hasPrefix("\(prefix)\(topic.rawValue).") } with: { $0.topic == topic }
+        if topic == .morning { ReminderMemory.rememberMornings(items.map(\.date)) }
+    }
+
+    @discardableResult
+    private static func replace(_ old: (UNNotificationRequest) -> Bool, with new: (Item) -> Bool) async -> [Item] {
+        guard isOn else { return [] }
+        let center = UNUserNotificationCenter.current()
+        let ids = await center.pendingNotificationRequests().filter { $0.identifier.hasPrefix(prefix) && old($0) }.map(\.identifier)
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        ReminderMemory.forget(ids)
+        // Odgovor „Još ništa“ znači da obroka i dalje nema; inače se pitanje o obroku ovde ne dira.
+        let items = schedule(now: .now, mealsToday: 0, weekReady: false, habits: HabitStore.shared).filter(new)
+        for item in items {
+            try? await center.add(item.request)
+            ReminderMemory.add(item.id, at: item.date)
+        }
+        return items
     }
 
     /// Pred veče, ili u podne kad se dogovor odnosi na ceo dan.
@@ -93,7 +116,14 @@ enum Reminders {
         // Noviji poziv je već krenuo sa svežijim stanjem.
         guard mine == round else { return }
         center.removePendingNotificationRequests(withIdentifiers: old)
-        for item in schedule(now: .now, mealsToday: mealsToday, weekReady: weekReady, habits: HabitStore.shared) {
+        // Jezik ili vreme na dugmetu su se možda promenili.
+        ReminderAnswers.register()
+        // Ko je energiju za danas već izabrao u aplikaciji, odgovorio je i na jutarnje pitanje.
+        if energyChosen { ReminderMemory.resetMornings() }
+        let items = schedule(now: .now, mealsToday: mealsToday, weekReady: weekReady, habits: HabitStore.shared)
+        ReminderMemory.remember(items)
+        ReminderMemory.rememberMornings(items.filter { $0.topic == .morning }.map(\.date))
+        for item in items {
             guard mine == round else { return }
             try? await center.add(item.request)
         }
@@ -107,26 +137,51 @@ enum Reminders {
         let date: Date
         let title: String
         let body: String
+        /// Koja dugmad stoje na obaveštenju. Bez ovoga ih nema.
+        var category = ""
+        var topic: ReminderTopic?
         var habit: UUID?
-        /// Navika koja se održava: na obaveštenju je samo dugme „Urađeno“.
-        var keep = false
         /// Gde vodi dodir. Bez ovoga samo otvara aplikaciju.
         var link: AppLink?
+        /// Šta se zadržava kad ih je za jedan dan previše, manje je važnije. `nil` je korisnik sam tražio, pa uvek ostaje.
+        var rank: Int?
 
         var request: UNNotificationRequest {
             let content = UNMutableNotificationContent()
             content.title = title
             content.body = body
             content.sound = .default
-            if let habit {
-                content.categoryIdentifier = keep ? "habit.keep" : "habit"
-                content.userInfo = ["habit": habit.uuidString, "day": date.timeIntervalSince1970]
-            } else if let link {
-                content.userInfo = ["link": link.rawValue]
-            }
+            content.categoryIdentifier = category
+            var info: [String: Any] = ["day": date.timeIntervalSince1970]
+            if let habit { info["habit"] = habit.uuidString }
+            if let link { info["link"] = link.rawValue }
+            content.userInfo = info
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
             return UNNotificationRequest(identifier: id, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: parts, repeats: false))
         }
+    }
+
+    /// Najviše toliko pitanja dnevno. Podsetnici koje je korisnik sam tražio (navike, dogovori, odloženo) uvek ostaju, ali zauzimaju mesto.
+    static let dailyLimit = 3
+
+    /// Ustajanje plus pola sata: ko tek ustaje, ne odgovara. Posle 23:00 je tišina i za onoga ko tada ustaje.
+    private static var morningMinute: Int? {
+        guard let wake = DayPlan.wake else { return nil }
+        let minute = (wake + 30) % 1440
+        return (4 * 60..<23 * 60).contains(minute) ? minute : nil
+    }
+
+    /// Energija menja samo ugrađene treninge. Ko radi svoj, od jutarnjeg pitanja ne bi imao ništa, pa ga i ne dobija.
+    private static var energyMatters: Bool { !TrainingPlan.type(UserDefaults.standard.string(forKey: "training.type") ?? "donji").isOwn }
+
+    private static var energyChosen: Bool {
+        guard let pick = TrainingBook.shared.pick else { return false }
+        return pick.day == TrainingSnapshot.today && pick.chosen
+    }
+
+    /// Isto pitanje na više načina, da ne zvuči kao robot. Bira ga dan, pa se tekst ne menja kad se raspored napravi iznova.
+    private static func vary(_ options: [String], _ day: Date) -> String {
+        options[(Calendar.current.ordinality(of: .day, in: .era, for: day) ?? 0) % options.count]
     }
 
     /// Šta se zakazuje. Unapred ide samo tri dana: ko ne otvara aplikaciju, ne dobija podsetnike u nedogled.
@@ -134,21 +189,58 @@ enum Reminders {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
         var items: [Item] = []
-        func add(_ name: String, _ offset: Int, _ minute: Int, _ title: String, _ body: String, habit: UUID? = nil, keep: Bool = false, link: AppLink? = nil) {
+        func moment(_ offset: Int, _ minute: Int) -> Date? {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   let date = calendar.date(bySettingHour: minute / 60, minute: minute % 60, second: 0, of: day), date > now
-            else { return }
-            items.append(Item(id: "\(prefix)\(name).\(offset)", date: date, title: title, body: body, habit: habit, keep: keep, link: link))
+            else { return nil }
+            return date
+        }
+        func add(_ name: String, _ date: Date?, _ title: (Date) -> String, _ body: String, category: String = "", topic: ReminderTopic? = nil, habit: UUID? = nil, link: AppLink? = nil, rank: Int? = nil) {
+            guard let date else { return }
+            items.append(Item(id: prefix + name, date: date, title: title(date), body: body, category: category, topic: topic, habit: habit, link: link, rank: rank))
         }
 
+        // Obrok
+        let canEstimate = AssistantLink.isReady
+        let mealButtons = canEstimate ? ReminderAnswers.meal : ReminderAnswers.mealManual
+        // Dodir vodi tamo gde obrok može odmah da se upiše: u razgovor, a bez asistenta u ručni unos.
+        let mealLink: AppLink = canEstimate ? .write : .meal
+        let mealBody = canEstimate ? L("Još ništa nije upisano. Slikaj tanjir ili mi napiši.") : L("Još ništa nije upisano. Upiši za pola minuta.")
         for offset in 0..<3 {
             // Danas samo ako još ništa nije upisano. Za naredne dane važi dok se obrok ne upiše, a tada se raspored pravi iznova.
             if offset > 0 || mealsToday == 0 {
-                add("unos", offset, 15 * 60, L("Unos"), L("Danas još ništa nije upisano. Slikaj sledeći tanjir."))
+                add("unos.\(offset)", moment(offset, 15 * 60), { vary([L("Šta ima za ručak?"), L("Šta je danas bilo na tanjiru?"), L("Je l' bilo ručka?")], $0) }, mealBody,
+                    category: mealButtons, topic: .meal, link: mealLink, rank: 1)
             }
-            add("vece", offset, Evening.reminder, L("Ekrani se gase u \(Evening.clock)"), L("Zatvori dan i idi na spavanje. Sutra se plan nastavlja."))
+            // Veče
+            add("vece.\(offset)", moment(offset, Evening.reminder), { vary([L("Kakav je bio dan?"), L("Kako je prošao dan?")], $0) }, L("Ekrani se gase u \(Evening.clock)."),
+                category: ReminderAnswers.evening, topic: .evening, rank: 3)
         }
+        if mealsToday == 0, let later = ReminderMemory.later(ReminderTopic.meal.rawValue, now: now) {
+            add("unos.kasnije", later, { _ in L("Je l' pao neki obrok?") }, mealBody, category: mealButtons, topic: .meal, link: mealLink)
+        }
+
+        // Jutro
+        if energyMatters, let minute = morningMinute {
+            // Danas samo dok energija nije izabrana.
+            let days = (0..<3).filter { $0 > 0 || !(energyChosen || ReminderMemory.isClosed(.morning, now: now)) }.compactMap { offset in moment(offset, minute).map { (offset, $0) } }
+            for (offset, date) in days.prefix(ReminderMemory.morningsLeft(now: now)) {
+                let before = calendar.date(byAdding: .day, value: -1, to: date) ?? date
+                add("jutro.\(offset)", date, { _ in minute < 12 * 60 ? L("Kako si jutros?") : L("Kako si danas?") },
+                    ReminderMemory.isHard(before) ? L("Juče je bilo teško. Danas može i lakše.") : L("Po odgovoru biram trening za danas."),
+                    category: ReminderAnswers.morning, topic: .morning, link: .training, rank: 2)
+            }
+        }
+
+        // Trening za koji je izabrano „Idem u 17:30“.
+        if !ReminderMemory.isClosed(.training, now: now), let start = ReminderMemory.later(ReminderTopic.training.rawValue, now: now) {
+            add("trening.kreni", start, { L("Trening u \(Fmt.time($0))") }, L("Vreme je. Vežbe su spremne."), topic: .training, link: .training)
+        }
+
+        // Navike
         for habit in habits.habits where !habit.isAuto {
+            let name = "navika.\(habit.id.uuidString.prefix(8))"
+            let deal = L("Dogovorili smo se: \(habit.rule).")
             for offset in 0..<7 {
                 guard let day = calendar.date(byAdding: .day, value: offset, to: today), habit.riskDays.contains(HabitStore.isoWeekday(day)) else { continue }
                 // Na današnji dan je već odgovoreno: nema šta da se pita.
@@ -156,12 +248,18 @@ enum Reminders {
                 if habit.isKeep {
                     // Dogovor za ovu nedelju je već ispunjen: podsetnik kreće tek od sledeće.
                     if HabitStore.weekStart(day) == HabitStore.weekStart(now), habits.weekState(habit, at: now) == .met { continue }
-                    add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Danas je dan za to."), habit: habit.id, keep: true)
+                    add("\(name).\(offset)", moment(offset, habit.riskMinute), { _ in L("\(habit.name) danas?") }, deal, category: ReminderAnswers.habitKeep, habit: habit.id)
+                    if offset == 0 {
+                        add("\(name).kasnije", ReminderMemory.later(habit.id.uuidString, now: now), { _ in L("\(habit.name) danas?") }, deal, category: ReminderAnswers.habitKeep, habit: habit.id)
+                    }
                     continue
                 }
-                add("navika.\(habit.id.uuidString.prefix(8))", offset, habit.riskMinute, habit.name, L("Dogovor je: \(habit.rule). Kako stoji večeras?"), habit: habit.id)
+                let evening = habit.riskMinute >= 17 * 60
+                add("\(name).\(offset)", moment(offset, habit.riskMinute), { _ in evening ? L("\(habit.name) večeras?") : L("\(habit.name) danas?") }, deal,
+                    category: evening ? ReminderAnswers.habit : ReminderAnswers.habitDay, habit: habit.id)
             }
         }
+
         // Dogovor iz pregleda nedelje: jednom, na dan za koji važi. Dogovor za svaki dan se vidi na početnoj i ne šalje se.
         for offset in 0..<7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
@@ -170,14 +268,25 @@ enum Reminders {
             let limit = Fmt.number(change.amount)
             let left = Plan.kcalGoal - kcalToday
             // Koliko ostaje zna se samo za danas; raspored se pravi iznova sa svakim obrokom. Manje od dogovora se ne piše, da se brojevi ne kose.
-            let body = offset == 0 && Double(left) >= change.amount ? L("Dogovor za danas. Ostaje još \(Fmt.number(left)) kcal.") : L("Dogovor iz pregleda nedelje.")
-            add("dogovor", offset, dealMinute(change), change.kind == .evening ? L("Večeras: do \(limit) kcal") : L("Danas: do \(limit) kcal"), body, link: .today)
+            let body = offset == 0 && Double(left) >= change.amount ? L("Tako smo se dogovorili. Ostaje još \(Fmt.number(left)) kcal.") : L("Tako smo se dogovorili.")
+            add("dogovor.\(offset)", moment(offset, dealMinute(change)), { _ in change.kind == .evening ? L("Večeras: do \(limit) kcal") : L("Danas: do \(limit) kcal") }, body, link: .today)
         }
         if weekReady {
-            let offset = 7 - HabitStore.isoWeekday(now)
-            add("nedelja", offset, 18 * 60, L("Tvoja nedelja"), L("Pregled je spreman, sa jednom promenom za sledeću."), link: .week)
+            add("nedelja.0", moment(7 - HabitStore.isoWeekday(now), 18 * 60), { _ in L("Kako je prošla nedelja?") }, L("Hajde da izaberemo jednu stvar za sledeću."),
+                category: ReminderAnswers.week, link: .week, rank: 0)
         }
-        return items
+        return limited(items, sentToday: ReminderMemory.sentToday(now: now), now: now)
+    }
+
+    /// Previše pitanja u jednom danu: ostaju ona koja je korisnik tražio, a od ostalih najvažnija dok ima mesta.
+    static func limited(_ items: [Item], sentToday: Int, now: Date) -> [Item] {
+        let calendar = Calendar.current
+        return Dictionary(grouping: items) { calendar.startOfDay(for: $0.date) }.flatMap { day, list -> [Item] in
+            let asked = list.filter { $0.rank == nil }
+            let room = max(0, dailyLimit - asked.count - (calendar.isDate(day, inSameDayAs: now) ? sentToday : 0))
+            return asked + list.filter { $0.rank != nil }.sorted { ($0.rank ?? 0) < ($1.rank ?? 0) }.prefix(room)
+        }
+        .sorted { $0.date < $1.date }
     }
 
     // MARK: Provereni: propušten trening
@@ -193,8 +302,8 @@ enum Reminders {
         var minimalDay: Bool
     }
 
-    /// Tekst podsetnika, ili `nil` kad nešto od ovoga nije sigurno ili nema smisla.
-    static func missedTraining(_ facts: TrainingFacts) -> (title: String, body: String)? {
+    /// Pitanje o treningu, ili `nil` kad nešto od ovoga nije sigurno ili nema smisla. `slot` je kad može da se stigne danas.
+    static func missedTraining(_ facts: TrainingFacts) -> (title: String, body: String, slot: Date?)? {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: facts.now)
         let minute = calendar.component(.hour, from: facts.now) * 60 + calendar.component(.minute, from: facts.now)
@@ -210,6 +319,7 @@ enum Reminders {
         // Navika mora i da se vidi: bar dva treninga u poslednje dve nedelje.
         guard facts.trainedDays.count >= 2 else { return nil }
 
+        let title = vary([L("Je l' bilo treninga danas?"), L("Kako stoji trening danas?")], facts.now)
         if let free = facts.free {
             let quarter = 15.0 * 60
             let start = free.compactMap { slot -> Date? in
@@ -219,9 +329,9 @@ enum Reminders {
                 return slot.end.timeIntervalSince(start) >= 60 * 60 ? start : nil
             }.first
             guard let start else { return nil }
-            return (L("Trening još nije odrađen"), L("Slobodno je u \(Fmt.time(start)). Tada, ili sutra u isto vreme kao obično."))
+            return (title, L("Ako nije, slobodno je u \(Fmt.time(start))."), start)
         }
-        return (L("Trening još nije odrađen"), L("Odvoji 45 minuta danas, ili sutra u isto vreme kao obično."))
+        return (title, L("Ako nije, i 45 minuta je dosta."), nil)
     }
 
     /// Kada sledeći put proveriti: na kraju doba u kom korisnik trenira. Dok se to ne zna, nema ni provere.
@@ -249,7 +359,7 @@ enum Reminders {
     /// Provera u pozadini. iOS bira tačan trenutak; ako dođe prekasno ili je telefon zaključan, ništa se ne šalje.
     static func check(container: ModelContainer) async {
         defer { scheduleCheck() }
-        guard isOn, !sentToday, let habit = trainingTime, let state = await HealthStore().trainingState() else { return }
+        guard isOn, !sentToday, !ReminderMemory.isClosed(.training), let habit = trainingTime, let state = await HealthStore().trainingState() else { return }
         let calendar = CalendarStore()
         await calendar.load(askIfNeeded: false)
         // I serije upisane u aplikaciji su trening.
@@ -263,14 +373,49 @@ enum Reminders {
             free: calendar.status == .ready ? calendar.freeSlots : nil,
             minimalDay: MinimalDay.declared
         )
-        guard let text = missedTraining(facts), !Task.isCancelled else { return }
+        guard let text = missedTraining(facts), !Task.isCancelled, await makeRoom() else { return }
+        // Vreme na dugmetu mora da bude prijavljeno pre nego što obaveštenje stigne.
+        ReminderAnswers.slot = text.slot
+        ReminderAnswers.register()
         let content = UNMutableNotificationContent()
         content.title = text.title
         content.body = text.body
         content.sound = .default
+        content.categoryIdentifier = text.slot == nil ? ReminderAnswers.training : ReminderAnswers.trainingAt
+        content.userInfo = ["link": AppLink.training.rawValue, "day": Date.now.timeIntervalSince1970]
         UserDefaults.standard.set(Calendar.current.startOfDay(for: .now).timeIntervalSince1970, forKey: sentKey)
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: prefix + "trening", content: content, trigger: nil))
+        ReminderMemory.add(prefix + "trening", at: .now)
     }
+
+    /// Pitanje o treningu je važnije od večernjeg: kad je dan pun, večernje ustupa mesto. Ako ni to nije dovoljno, trening se ne pita.
+    private static func makeRoom() async -> Bool {
+        let center = UNUserNotificationCenter.current()
+        let waiting = await center.pendingNotificationRequests().filter { request in
+            guard request.identifier.hasPrefix(prefix), let day = request.content.userInfo["day"] as? Double else { return false }
+            return Calendar.current.isDateInToday(Date(timeIntervalSince1970: day))
+        }.map(\.identifier)
+        let total = waiting.count + ReminderMemory.sentToday()
+        if total < dailyLimit { return true }
+        guard total == dailyLimit, let evening = waiting.first(where: { $0.hasPrefix("\(prefix)\(ReminderTopic.evening.rawValue).") }) else { return false }
+        center.removePendingNotificationRequests(withIdentifiers: [evening])
+        ReminderMemory.forget([evening])
+        return true
+    }
+
+    #if DEBUG
+    /// Raspored kao tekst, za probne korisnike: dan, vreme, pitanje i dugmad.
+    static func preview() -> String {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return schedule(now: .now, mealsToday: lastMeals, weekReady: lastWeekReady, habits: HabitStore.shared).map { item in
+            let offset = calendar.dateComponents([.day], from: today, to: item.date).day ?? 0
+            let buttons = ReminderAnswers.buttons(item.category).map(\.title).joined(separator: "/")
+            return "+\(offset) \(Fmt.time(item.date)) \(item.title) \(item.body) [\(buttons)]"
+        }
+        .joined(separator: "\n")
+    }
+    #endif
 }
 
 /// Doba dana u koje korisnik ima naviku, iz beleške asistenta.
@@ -296,81 +441,21 @@ final class LinkInbox {
     private init() {}
 }
 
-/// Prima odgovor sa obaveštenja: navika se upiše bez otvaranja aplikacije.
-final class NotificationReceiver: NSObject, UNUserNotificationCenterDelegate {
-    static let shared = NotificationReceiver()
-
-    /// Dugmad na obaveštenju; tekst je na jeziku aplikacije u trenutku registracije.
-    func start() {
-        let center = UNUserNotificationCenter.current()
-        center.delegate = self
-        center.setNotificationCategories([
-            UNNotificationCategory(
-                identifier: "habit",
-                actions: [
-                    UNNotificationAction(identifier: "habit.no", title: L("Ne večeras")),
-                    UNNotificationAction(identifier: "habit.yes", title: L("Da, večeras")),
-                ],
-                intentIdentifiers: []
-            ),
-            UNNotificationCategory(
-                identifier: "habit.keep",
-                actions: [UNNotificationAction(identifier: "habit.yes", title: L("Urađeno"))],
-                intentIdentifiers: []
-            ),
-        ])
-    }
-
-    /// Bez `async`: ta verzija sistemu javi da je gotova van glavne niti, a on to traži na glavnoj.
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        let info = response.notification.request.content.userInfo
-        if response.actionIdentifier == UNNotificationDefaultActionIdentifier, let target = (info["link"] as? String).flatMap(AppLink.init(rawValue:)) {
-            Task { @MainActor in
-                LinkInbox.shared.target = target
-                completionHandler()
-            }
-            return
-        }
-        guard ["habit.no", "habit.yes"].contains(response.actionIdentifier),
-              let id = (info["habit"] as? String).flatMap(UUID.init(uuidString:)),
-              let day = info["day"] as? Double
-        else {
-            DispatchQueue.main.async(execute: completionHandler)
-            return
-        }
-        let happened = response.actionIdentifier == "habit.yes"
-        Task { @MainActor in
-            let date = Date(timeIntervalSince1970: day)
-            HabitStore.shared.setAnswer(id, happened, on: date)
-            // Aplikacija je možda pokrenuta samo zbog ovoga, pa se raspored neće sam napraviti iznova.
-            await Reminders.drop(habit: id.uuidString, on: date)
-            completionHandler()
-        }
-    }
-
-    func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        completionHandler([.banner, .sound])
-    }
-}
-
 /// Nevidljivi pratilac: kad se promeni nešto od čega podsetnici zavise, raspored se pravi iznova.
 struct ReminderSync: View {
     @Query(filter: Meal.recent) private var meals: [Meal]
     @Environment(\.scenePhase) private var phase
     /// Samo da se raspored napravi iznova kad se promeni; čita ga `Reminders.trainingTime`.
     @AppStorage(DayPlan.trainingKey) private var training = ""
+    @AppStorage(DayPlan.wakeKey) private var wake = 0
+    /// Svoj trening ne zavisi od energije, pa tada nema jutarnjeg pitanja.
+    @AppStorage("training.type") private var type = ""
 
     var body: some View {
         Color.clear
             .accessibilityHidden(true)
+            // Ko promeni ustajanje, ponovo dobija jutarnje pitanje i ako je prestalo da stiže.
+            .onChange(of: wake) { _, _ in ReminderMemory.resetMornings() }
             .task(id: key) {
                 // Posle ponoći je to još jučerašnji unos, a dogovor za danas tek počinje.
                 Reminders.kcalToday = FoodDay.isLate(.now) ? 0 : meals.eatenToday.totalKcal
@@ -396,6 +481,8 @@ struct ReminderSync: View {
         let store = HabitStore.shared
         let habits = store.habits.map { "\($0.id)\($0.riskDays)\($0.riskMinute)\($0.bedMinute)\($0.limit)\($0.title)\($0.isKeep ? store.used($0) : 0)\(String(describing: store.answer($0.id)))" }.joined()
         let day = Calendar.current.startOfDay(for: .now).timeIntervalSince1970
-        return "\(day)|\(training)|\(deals)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(Reminders.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
+        let pick = TrainingBook.shared.pick
+        let picked = pick?.chosen == true ? "\(pick?.day ?? 0)" : ""
+        return "\(day)|\(training)|\(wake)|\(type)|\(picked)|\(AssistantLink.isReady)|\(deals)|\(loggedToday == 0)|\(weekReady)|\(habits)|\(Reminders.trainingTime?.rawValue ?? "")|\(AppLanguage.shared.current.rawValue)|\(phase == .active)"
     }
 }
