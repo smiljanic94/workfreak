@@ -23,7 +23,9 @@ jobs:
           -destination 'generic/platform=iOS Simulator'
           CODE_SIGNING_ALLOWED=NO
   flows:
-    # Reports only, until it has proven steady on GitHub's Macs. Then remove this line, so it counts toward verified.
+    # Only after a merge: GitHub is short of Macs, and on a pull request this took the one the build was waiting for.
+    if: github.event_name == 'push'
+    # Reports only, until it has proven steady on GitHub's Macs.
     continue-on-error: true
     runs-on: macos-26
     timeout-minutes: 45
