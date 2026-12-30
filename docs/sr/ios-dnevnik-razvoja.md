@@ -815,3 +815,12 @@ Pregled koda je našao devet grešaka, skoro sve u pregledu nedelje iz koraka 60
 - **Dva treninga u danu:** serije, kilogrami i rekordi stoje samo uz najduži, jer se pamte po danu, a ne po treningu.
 
 Provereno u simulatoru: 31 izmišljena nedelja kroz stari i novi kod, odustajanje od dogovora, kartice na užem ekranu i dan sa dva treninga. Nije provereno: podsetnik posle ponoći, isporuka obaveštenja, pravi Health i telefon.
+
+## Korak 62: priprema za TestFlight (29. decembar 2026)
+
+- **Izvori** (`SourcesCard`): „Odakle brojevi“ uz cilj i u Nalogu, sa formulom ili preporukom i vezom ka izvoru za kalorije, proteine, tempo, BMI, san i korake. Apple po pravilu 1.4.1 odbija aplikacije koje računaju zdravstvene brojeve bez izvora. Kad se promeni računica u `Plan`, menja se i ova kartica.
+- **Šifrovanje:** `ITSAppUsesNonExemptEncryption` je `false`, jer se koristi samo CryptoKit iz sistema. Ko doda drugu biblioteku za šifrovanje, mora ponovo da proveri odgovor.
+- **Dozvole:** tekstovi na satu su bili samo na srpskom, sada su na svih pet jezika. Telefon ima i opis za upis u Health, koji kaže da on ništa ne upisuje.
+- **Politika privatnosti:** pisalo je da se nalog na serveru briše samo na zahtev, a briše ga i prekid veze u Nalogu.
+
+Provereno u simulatoru: prevođenje, kartica u Nalogu na srpskom. Nisu gledani: kartica pri prvom pokretanju, ostali jezici, Release verzija.

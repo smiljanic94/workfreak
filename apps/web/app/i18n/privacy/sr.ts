@@ -60,7 +60,7 @@ export const sr = {
     title: "Koliko dugo čuvamo",
     text: [
       "Email sa sajta brišemo posle 12 meseci, dnevnu potrošnju posle 90 dana, a neiskorišćenu pozivnicu posle 30 dana.",
-      "Ime i nalog na našem serveru čuvamo dok ne zatražiš brisanje.",
+      "Ime i nalog na našem serveru čuvamo dok u Nalogu ne prekineš vezu sa asistentom ili ne zatražiš brisanje.",
     ],
   },
   partners: {
@@ -73,7 +73,7 @@ export const sr = {
     title: "Tvoja prava i brisanje",
     text: [
       "Možeš da tražiš uvid, ispravku, kopiju ili brisanje podataka, da ograničiš obradu, da joj se usprotiviš i da povučeš pristanak. Piši na support@workfreak.me, a odgovor stiže u roku od 30 dana.",
-      "Nalog na našem serveru i email sa sajta brišemo na tvoj zahtev. Obroke, treninge, navike, razgovore i beleške brišeš u Nalogu. Pre nego što obrišeš aplikaciju, tamo prekini i vezu sa asistentom.",
+      "Nalog na našem serveru se briše čim u Nalogu prekineš vezu sa asistentom, a možeš i da nam pišeš. Email sa sajta brišemo na tvoj zahtev. Obroke, treninge, navike, razgovore i beleške brišeš u Nalogu. Pre nego što obrišeš aplikaciju, tamo prekini i vezu sa asistentom.",
       "Možeš i da se žališ Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti ili nadležnom organu u svojoj zemlji.",
     ],
   },

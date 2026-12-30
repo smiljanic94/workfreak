@@ -887,5 +887,18 @@
  "{1}: {2} od {3} za nedelju.": "{1}: {2} von {3} in der Woche.",
  "{1}: {2}.": "{1}: {2}.",
  "Toliko ostaje za danas. Prošle nedelje je uveče bilo oko {1}.": "So viel ist heute noch übrig. Letzte Woche waren es abends etwa {1}.",
- "Višak nije samo uveče, nego kroz ceo dan.": "Der Überschuss kommt nicht nur abends, sondern den ganzen Tag."
+ "Višak nije samo uveče, nego kroz ceo dan.": "Der Überschuss kommt nicht nur abends, sondern den ganzen Tag.",
+ "Odakle brojevi": "Woher die Zahlen kommen",
+ "Sakrij izvore": "Quellen ausblenden",
+ "Prikaži izvore": "Quellen anzeigen",
+ "Izvor: {1}": "Quelle: {1}",
+ "Tempo": "Tempo",
+ "Zdrava težina": "Gesundes Gewicht",
+ "Potrošnja u mirovanju po formuli Mifflin–St Jeor, puta 1,55 za kretanje i trening, manje ono što rok traži.": "Ruheverbrauch nach der Formel von Mifflin–St Jeor, mal 1,55 für Bewegung und Training, minus das, was deine Frist verlangt.",
+ "Oko 1,75 g po kilogramu ciljne težine. Preporuka za one koji treniraju je 1,4 do 2 g po kilogramu.": "Etwa 1,75 g pro Kilogramm Zielgewicht. Für Trainierende werden 1,4 bis 2 g pro Kilogramm empfohlen.",
+ "Postepeno mršavljenje je oko 0,5 do 0,9 kg nedeljno.": "Langsames Abnehmen heißt etwa 0,5 bis 0,9 kg pro Woche.",
+ "BMI od 18,5 do 25. To je samo gruba mera.": "BMI von 18,5 bis 25. Er ist nur ein grobes Maß.",
+ "Bar 7 h za odrasle do 60 godina.": "Mindestens 7 h für Erwachsene bis 60.",
+ "7.000 dnevno je dostižan cilj koji se vezuje za bolje zdravlje.": "7.000 am Tag sind ein erreichbares Ziel, das mit besserer Gesundheit zusammenhängt.",
+ "Kalorije obroka sa slike i iz razgovora procenjuje veštačka inteligencija i može da pogreši. Pre veće promene ishrane ili treninga pitaj lekara.": "Künstliche Intelligenz schätzt die Kalorien aus Fotos und Chat und kann sich irren. Frag vor einer größeren Umstellung von Ernährung oder Training einen Arzt."
 }
