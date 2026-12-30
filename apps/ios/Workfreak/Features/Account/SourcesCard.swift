@@ -15,7 +15,7 @@ struct SourcesCard: View {
 
     private var sources: [Source] {
         [
-            Source(title: L("Kalorije"), text: L("Potrošnja u mirovanju po formuli Mifflin–St Jeor, puta 1,55 za kretanje i trening, manje ono što rok traži."), name: "Mifflin et al., 1990", url: "https://pubmed.ncbi.nlm.nih.gov/2305711/"),
+            Source(title: L("Kalorije"), text: L("Potrošnja u mirovanju po formuli Mifflin–St Jeor, puta 1,55 za kretanje i trening. Kad mršaviš, oduzima se ono što rok traži."), name: "Mifflin et al., 1990", url: "https://pubmed.ncbi.nlm.nih.gov/2305711/"),
             Source(title: L("Proteini"), text: L("Oko 1,75 g po kilogramu ciljne težine. Preporuka za one koji treniraju je 1,4 do 2 g po kilogramu."), name: "ISSN, 2017", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5477153/"),
             Source(title: L("Tempo"), text: L("Postepeno mršavljenje je oko 0,5 do 0,9 kg nedeljno."), name: "CDC", url: "https://www.cdc.gov/healthy-weight-growth/losing-weight/index.html"),
             Source(title: L("Zdrava težina"), text: L("BMI od 18,5 do 25. To je samo gruba mera."), name: "CDC", url: "https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html"),

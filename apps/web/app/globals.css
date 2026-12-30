@@ -2056,6 +2056,12 @@ small {
   max-width: 34em;
 }
 
+/* Firma stoji u svom redu, ispod tri kolone. */
+.footer .company {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+
 .footer a {
   display: block;
   width: fit-content;
