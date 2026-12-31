@@ -31,7 +31,7 @@ struct LanguageMenu<Content: View>: View {
         guard lang != AppLanguage.shared.current else { return }
         AppLanguage.shared.chosen = lang
         Haptics.select()
-        NotificationReceiver.shared.start()
+        ReminderAnswers.register()
         Task { await Reminders.refresh() }
     }
 }

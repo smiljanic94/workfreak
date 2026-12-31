@@ -161,12 +161,12 @@ struct TodayView: View {
         .task(id: suggestionKey) { await loadSuggestion() }
         // Trening upisan u aplikaciji računa se kao i onaj sa sata.
         .onChange(of: Set(logs.filter { $0.setsDone > 0 }.map(\.day)), initial: true) { _, days in HabitStore.shared.adopt(logged: days) }
-        // Loš san bira lakši trening unapred, ali samo dok nijedna serija nije upisana.
+        // Loš san ili sinoćnje „Težak“ biraju lakši trening unapred, ali samo dok nijedna serija nije upisana.
         .onChange(of: health.today(.sleep), initial: true) { _, sleep in
             let today = Calendar.current.startOfDay(for: .now)
             // Dok san ne stigne, ne zna se ništa: raniji zaključak ostaje.
-            guard sleep != nil || MinimalDay.declared, !logs.contains(where: { $0.day == today && $0.setsDone > 0 }) else { return }
-            TrainingBook.shared.suggest(tired: MinimalDay.reason(sleep: sleep, busyMinutes: nil) != nil)
+            guard sleep != nil || MinimalDay.declared || ReminderMemory.hardYesterday, !logs.contains(where: { $0.day == today && $0.setsDone > 0 }) else { return }
+            TrainingBook.shared.suggest(tired: MinimalDay.reason(sleep: sleep, busyMinutes: nil) != nil || ReminderMemory.hardYesterday)
         }
         .onChange(of: Evening.slotsEnd) { _, _ in calendar.eveningChanged() }
         // Šetnja je tek izabrana kao navika: broj ne čeka sledeći dolazak u aplikaciju.

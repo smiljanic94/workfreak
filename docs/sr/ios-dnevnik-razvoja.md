@@ -835,3 +835,17 @@ Provereno u simulatoru: prevođenje, kartica u Nalogu na srpskom. Nisu gledani: 
 - **Tekst za prodavnicu**, odgovori o privatnosti i napomena za Apple su u `docs/app-store/listing.md`, a slike su nove i na engleskom.
 
 Provereno u simulatoru: svih 13 tokova na iPhone-u 17 Pro Max, Release verzija na iPad-u i jezik na italijanskom i hrvatskom telefonu. Nije provereno: pravi iPhone i sat, pravi asistent.
+
+## Korak 64: podsetnici su pitanja (30. decembar 2026)
+
+Nemanja: „da notifikacije budu malo više prijateljske i direktnije, tipa kako si, jel si trenirao“. Obaveštenja su do sada javljala stanje i zvučala kao opomena.
+
+- **Pitanje i dugmad** (`ReminderAnswers`): obrok (Slikaj, Napiši, Još ništa), trening (Jeste, Idem u 17:30, Danas ne), navike, veče (Dobar, Težak) i nedelja. Odgovor se upiše bez otvaranja aplikacije.
+- **„Kako si jutros?“** stiže pola sata posle ustajanja sa stranice Raspored i bira energiju za trening. Ko ustajanje nije uneo ili radi svoj trening, pitanje ne dobija. Posle tri jutra bez odgovora prestaje, a vraća se kad se promeni ustajanje, ponovo uključe podsetnici ili energija izabere u aplikaciji.
+- **„Težak“ uveče** znači da sutra kreće lakši trening, dok korisnik ne izabere drugačije.
+- **„Još ništa“** pita ponovo za tri sata, a **„Kasnije“** za dva, najkasnije u 21:30.
+- **Najviše tri dnevno** (`Reminders.limited`): navike, dogovori i odloženo uvek ostaju, a od ostalih redom nedelja, obrok, jutro, veče. Propušten trening istisne večernje pitanje.
+- **Bez roda:** „Je l' bilo treninga“, a ne „jesi li trenirao“.
+- iOS ne javlja da li je obaveštenje isporučeno, pa se broji ono što je zakazano.
+
+Provereno u simulatoru: prevođenje, 28 provera rasporeda, ograničenja, odlaganja i odgovora u privremenoj probi (uklonjena), list „Tvoj dan“. Tok `testReminders` prolazi na iPhone-u 17 Pro Max. Nije provereno: izgled i dugmad na zaključanom ekranu, sat, provera treninga u pozadini, ostali jezici na obaveštenju.

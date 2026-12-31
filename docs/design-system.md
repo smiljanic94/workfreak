@@ -161,6 +161,17 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 | `ConnectHealth` | Asks for Apple Health. Shown in an open tile and in Account, only to people who haven't been asked. The app never opens Apple's sheet on its own | `Shared/ConnectHealth.swift` |
 | `SourcesCard` | The source behind each health number. Shown under the plan and in Account. Change it together with the formulas in `Plan` | `Features/Account/SourcesCard.swift` |
 
+### Reminders
+
+Every reminder is one short question that people answer with a button, without opening the app. The texts are in `Features/Account/Reminders.swift` and the buttons in `Features/Account/ReminderAnswers.swift`.
+
+- Ask, don't report. "Did you train today?", not "Workout not done yet". No blame, exclamation marks or emoji.
+- Add a question only when the answer changes something. "Tired" picks an easier workout.
+- In Serbian, Spanish and French, choose words that don't depend on the person's gender.
+- At most three a day. Reminders people asked for, such as habits, always stay and take up that room.
+- After an answer, don't ask about the same thing again that day.
+- Two or three buttons, one or two words each.
+
 ### Icons
 
 Use SF Symbols, semibold or bold. No emoji and no other icon sets. One icon means one thing everywhere: plus adds, check confirms, the arrow back undoes, x closes, i explains and changes nothing.

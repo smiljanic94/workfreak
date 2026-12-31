@@ -389,7 +389,7 @@ struct AccountView: View {
         settingsCard {
             VStack(spacing: 4) {
                 Toggle(isOn: $remindersOn) {
-                    toggleText(L("Podsetnici"), L("Samo kad imaju razlog. Posle 23:00 je tišina."))
+                    toggleText(L("Podsetnici"), L("Kratka pitanja na koja odgovaraš dugmetom. Posle 23:00 je tišina."))
                 }
                 .onChange(of: remindersOn) { _, isOn in
                     if isOn {

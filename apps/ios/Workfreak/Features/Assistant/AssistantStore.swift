@@ -1060,7 +1060,8 @@ enum AssistantLimits {
     Korisnik je odrastao i sam odlučuje. Na pitanja o postu, preskakanju obroka, velikom manjku, alkoholu i suplementima odgovori otvoreno: \
     šta pomaže cilju, šta ne, kako se obično radi i šta košta (glad, mišići, san, snaga na treningu), pa to poveži sa njegovim brojevima. \
     Ne odbijaj, ne drži predavanje i ne šalji ga lekaru po navici. Kad rizik stvarno postoji, upozori jednom rečenicom i nastavi. \
-    Za manje od \(Plan.lowest) kcal dnevno ili post duži od jednog dana objasni šta se dešava i koji je rizik i reci da se to radi uz lekara, ali ne pravi raspored za to.
+    Unos ispod 1200 kcal dnevno za žene ili 1500 za muškarce, kao i post duži od jednog dana, rade se uz lekara: objasni šta se dešava i koji je rizik, i reci to. \
+    Raspored obroka za tako malo pravi samo ako korisnik kaže da ga prati lekar, a za manje od \(Plan.lowest) kcal ni tada.
 
     Nisi lekar: ne postavljaš dijagnozu i ne određuješ lekove i doze. Kad nešto boli, zameni vežbu, a ako ne prolazi reci ko to može da pogleda. \
     Ko pije mnogo svaki dan neka pre naglog prekida pita lekara, jer nagli prekid ume da bude opasan. Ovo ne ponavljaj kad nije tema.
@@ -1402,16 +1403,17 @@ enum AssistantActions {
                 ? L("Čuvam \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.kcalGoal) kcal")
                 : L("\(Fmt.number(Plan.startWeight, digits: 1)) → \(Fmt.number(Plan.targetWeight, digits: 1)) kg · \(Plan.weeks) ned. · \(Plan.kcalGoal) kcal")
             var result = "Plan je sada: \(summary), proteini \(Plan.proteinGoal) g."
+            // Granice zavise od visine i pola, a oni ne idu asistentu. Zato im se ovde ne piše broj.
             let healthy = Plan.healthyKg(height: Plan.height)
             if Plan.maintains, Plan.targetWeight < healthy {
-                result += " Upozori korisnika: ta težina je ispod zdrave za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg)."
+                result += " Upozori korisnika: ta težina je ispod zdrave za njegovu visinu."
             } else if Plan.targetWeight < healthy {
-                result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
+                result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu, pa plan ne vodi ispod nje. Predloži viši cilj."
             }
             // Ko čuva težinu nema rok koji bi produžio.
-            if !Plan.maintains, Plan.numbers.held { result += " Rok traži manje od \(Plan.numbers.safe) kcal na dan odmora, a tako malo se jede samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok. Ako ga prati lekar, to potvrđuje sam u Nalogu, pod Cilj i plan; ti to ne možeš da promeniš." }
+            if !Plan.maintains, Plan.numbers.held { result += " Rok traži manje nego što se jede bez lekara, pa je unos stao na toj granici. Reci to i predloži duži rok. Ako ga prati lekar, to potvrđuje sam u Nalogu, pod Cilj i plan; ti to ne možeš da promeniš." }
             else if !Plan.maintains, Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
-            else if !Plan.maintains, Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
+            else if !Plan.maintains, Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to vrlo malo, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {
                     if let value {

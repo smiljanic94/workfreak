@@ -226,7 +226,7 @@ struct OnboardingView: View {
                 asking = nil
                 if calendar.status == .ready { Haptics.success() }
             }
-            permission("bell.fill", Theme.butter, L("Obaveštenja"), L("Samo kad imaju razlog: neupisan obrok, propušten trening, ekrani u 23:00. Posle toga je tišina."), onLabel: L("Uključeno"), access: remindersAccess) {
+            permission("bell.fill", Theme.butter, L("Obaveštenja"), L("Kratka pitanja, samo kad imaju razlog: obrok, trening, kako si. Posle 23:00 je tišina."), onLabel: L("Uključeno"), access: remindersAccess) {
                 asking = "reminders"
                 let granted = await Reminders.enable()
                 asking = nil

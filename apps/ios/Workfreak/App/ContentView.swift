@@ -402,14 +402,14 @@ struct ContentView: View {
     private func follow(_ target: AppLink) {
         // Otvoren list navika ostaje samo kad se ide baš na početnu.
         let habits = showHabits && target != .today
-        let covered = showAccount || showWeight || habits || (assistantOpen && (target == .camera || target == .week))
+        let covered = showAccount || showWeight || habits || (assistantOpen && [.camera, .meal, .week, .write].contains(target))
         if habits { showHabits = false }
         if target != .assistant { assistantOpen = false }
         showAccount = false
         showWeight = false
         detail = nil
         showProgress = false
-        if target != .camera { leftMeal += 1 }
+        if target != .camera, target != .meal { leftMeal += 1 }
         Task {
             // List mora prvo da se spusti, inače kamera ne može da se otvori.
             if covered { try? await Task.sleep(for: .milliseconds(600)) }
@@ -421,7 +421,11 @@ struct ContentView: View {
             case .week:
                 assistantStart = .week
                 assistantOpen = true
+            case .write:
+                assistantStart = .typing
+                assistantOpen = true
             case .camera: runQuick(.mealCamera)
+            case .meal: runQuick(.mealManual)
             case .training: runQuick(.trainingNext)
             case .today: withAnimation(.snappy(duration: 0.3)) { page = .today }
             }
@@ -445,10 +449,10 @@ extension AppLink {
     /// Stranica na koju veza vodi; asistent se otvara preko one koja je već tu.
     var page: Page? {
         switch self {
-        case .camera: return .meal
+        case .camera, .meal: return .meal
         case .training: return .training
         case .today: return .today
-        case .assistant, .week: return nil
+        case .assistant, .week, .write: return nil
         }
     }
 }
