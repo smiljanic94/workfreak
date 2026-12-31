@@ -103,6 +103,8 @@ struct TestUser: Decodable {
         var sleep: [Sleep]?
         var workouts: [Workout]?
         var restingPulse: Double?
+        /// Varijabilnost pulsa u milisekundama, u danima kad ima i koraka.
+        var hrv: Double?
     }
 
     struct Event: Decodable {
@@ -313,11 +315,11 @@ struct TestUser: Decodable {
         let store = HKHealthStore()
         let heart = HKQuantityType(.heartRate), burn = HKQuantityType(.activeEnergyBurned)
         let kinds: Set<HKSampleType> = [
-            HKQuantityType(.stepCount), burn, HKQuantityType(.bodyMass), HKQuantityType(.restingHeartRate), heart,
+            HKQuantityType(.stepCount), burn, HKQuantityType(.bodyMass), HKQuantityType(.restingHeartRate), HKQuantityType(.heartRateVariabilitySDNN), heart,
             HKCategoryType(.sleepAnalysis), .workoutType(),
         ]
         // Čitanje se traži zajedno sa upisom, da se sistemski list pojavi samo jednom.
-        let read = kinds.union([HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.vo2Max)])
+        let read = kinds.union([HKQuantityType(.vo2Max)])
         // Bez svojih podataka samo briše one od prethodnog korisnika, a dozvolu ne traži: to radi aplikacija kad joj dođe red.
         if rows == nil {
             guard try await store.statusForAuthorizationRequest(toShare: kinds, read: read) == .unnecessary else { return }
@@ -352,6 +354,10 @@ struct TestUser: Decodable {
                 if let pulse = rows.restingPulse {
                     let start = Self.moment(ago, "07:00")
                     add(HKQuantityType(.restingHeartRate), perMinute, pulse + (Self.wave(ago) * 20).rounded(), start, start)
+                }
+                if let hrv = rows.hrv {
+                    let start = Self.moment(ago, "07:00")
+                    add(HKQuantityType(.heartRateVariabilitySDNN), .secondUnit(with: .milli), hrv, start, start)
                 }
             }
         }

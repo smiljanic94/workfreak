@@ -81,6 +81,13 @@ final class HealthStore {
     var history: [Metric: [DayValue]] = [:]
     /// Koliko dana se čita: nedelja o kojoj se govori, ona pre nje i dani tekuće do srede.
     static let span = 17
+    /// Puls, HRV, san i koraci za pregled koji dobija asistent. Šalje se samo kao prosek po sedam dana.
+    var month: [Metric: [DayValue]] = [:]
+    var hrvMonth: [DayValue] = []
+    /// Dani sa bar jednim treningom u istom razdoblju.
+    var workoutMonth: Set<Date> = []
+    /// Četiri nedelje, današnji dan i još jedan: posle ponoći se dan ishrane od juče još ne računa kao gotov.
+    static let monthSpan = 30
     /// Dani sa bar jednim treningom u poslednjih `span` dana.
     var workoutDays: Set<Date> = []
     var workoutEnergyToday: Double?
@@ -166,11 +173,11 @@ final class HealthStore {
 
         let perMinute = HKUnit.count().unitDivided(by: .minute())
         var next: [Metric: [DayValue]] = [:]
-        next[.steps] = await quietly { try await self.dailySeries(.stepCount, unit: .count(), options: .cumulativeSum) } ?? []
+        next[.steps] = await quietly { try await self.dailySeries(.stepCount, unit: .count(), options: .cumulativeSum, days: Self.monthSpan) } ?? []
         next[.burn] = await quietly { try await self.dailySeries(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum) } ?? []
         next[.weight] = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage) } ?? []
-        next[.restingHR] = await quietly { try await self.dailySeries(.restingHeartRate, unit: perMinute, options: .discreteAverage) } ?? []
-        next[.sleep] = await quietly { try await self.sleepSeries() } ?? []
+        next[.restingHR] = await quietly { try await self.dailySeries(.restingHeartRate, unit: perMinute, options: .discreteAverage, days: Self.monthSpan) } ?? []
+        next[.sleep] = await quietly { try await self.sleepSeries(Self.monthSpan) } ?? []
         next[.walk] = await quietly { try await self.walkSeries() } ?? []
 
         let workout = await quietly { try await self.workoutEnergyTodayValue() }
@@ -178,16 +185,20 @@ final class HealthStore {
         let readable = await quietly { try await self.hasAnyWorkout() }
         let weight = await quietly { try await self.latestSample(.bodyMass, unit: .gramUnit(with: .kilo)) }
         let hrv = await quietly { try await self.latest(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli)) }
+        let hrvDays = await quietly { try await self.dailySeries(.heartRateVariabilitySDNN, unit: .secondUnit(with: .milli), options: .discreteAverage, days: Self.monthSpan) }
         let weights = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage, days: 7 * TrainingProgress.weekCount) }
         let midnight = calendar.startOfDay(for: .now)
         let pulse = await quietly { try await self.pulse(from: midnight, to: .now)?.range }
         let vo2 = await quietly { try await self.latest(.vo2Max, unit: HKUnit(from: "ml/kg*min")) }
 
-        // Četiri nedelje za navike; ostatak aplikacije gleda dve.
-        let trained = await quietly { try await self.workoutDaysValue(28) }
+        // Četiri nedelje za navike i asistenta; ostatak aplikacije gleda dve.
+        let trained = await quietly { try await self.workoutDaysValue(Self.monthSpan) }
         HabitStore.shared.bedtimes = await quietly { try await self.bedtimesValue() } ?? [:]
 
-        history = next
+        month = next
+        hrvMonth = hrvDays ?? []
+        workoutMonth = trained ?? []
+        history = next.mapValues { Array($0.suffix(Self.span)) }
         series = next.mapValues { Array($0.suffix(7)) }
         let twoWeeks = recentDays().first ?? .distantPast
         workoutDays = (trained ?? []).filter { $0 >= twoWeeks }
@@ -448,8 +459,8 @@ final class HealthStore {
     /// Sati sna po noći. Noć pripada danu u kome si se probudio:
     /// računa se od 18:00 prethodnog dana do 18:00 tog dana.
     /// Preklapanja telefona i sata se spajaju, da se isti san ne računa dva puta.
-    private func sleepSeries() async throws -> [DayValue] {
-        let days = recentDays()
+    private func sleepSeries(_ count: Int) async throws -> [DayValue] {
+        let days = recentDays(count)
         guard let first = days.first,
               let windowStart = calendar.date(byAdding: .hour, value: -6, to: first) else { return [] }
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)

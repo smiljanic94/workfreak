@@ -225,6 +225,25 @@ final class Flows: Lab {
         see(any(containing: t("čuvam {1} kg", "126,5")), "težina koja se čuva, u Nalogu")
     }
 
+    /// Asistent dobija četiri nedelje: Markove brojeve iz Health-a i vežbe koje stoje. Klaus se retko meri, pa se o njegovoj težini ništa ne tvrdi.
+    func testHistory() throws {
+        try open("marko")
+        openChat()
+        send("#history")
+        see(any(containing: "Pregled poslednje četiri nedelje"), "pregled u uputstvu asistentu")
+        see(any(containing: "HRV 48 ms"), "varijabilnost pulsa po nedelji")
+        see(any(containing: "dana sa treningom: 3"), "treninzi po nedelji")
+        see(any(containing: "Prosečan unos i proteini po danu u nedelji"), "unos po danu u nedelji")
+        see(any(containing: "Težina po ovim prosecima"), "kuda ide težina")
+        see(any(containing: "Vežbe koje stoje: Kosi potisak"), "vežbe bez napretka")
+        shot("history marko")
+        try open("klaus")
+        openChat()
+        send("#history")
+        see(any(containing: "Kuda ide težina se iz ovih merenja ne vidi"), "premalo merenja")
+        shot("history klaus")
+    }
+
     /// Marko: podsetnici su pitanja sa dugmadima, a odgovor menja današnji trening i sutrašnje pitanje.
     func testReminders() throws {
         try open("marko")
