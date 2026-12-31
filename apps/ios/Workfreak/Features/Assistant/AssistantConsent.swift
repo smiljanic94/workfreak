@@ -44,8 +44,10 @@ enum AssistantConsent {
     }
 }
 
-/// Politika privatnosti i uslovi na sajtu, na jeziku aplikacije.
+/// Politika privatnosti i uslovi na sajtu, na jeziku aplikacije, i adresa podrške.
 enum LegalLink {
+    static let email = "support@workfreak.me"
+    static let support = URL(string: "mailto:" + email)!
     static var privacy: URL { page("privacy") }
     static var terms: URL { page("terms") }
 

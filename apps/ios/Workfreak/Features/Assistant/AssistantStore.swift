@@ -1409,7 +1409,8 @@ enum AssistantActions {
                 result += " Upozori korisnika: cilj je ispod zdrave težine za njegovu visinu (\(Fmt.number(healthy, digits: 1)) kg), pa plan ne vodi ispod nje. Predloži viši cilj."
             }
             // Ko čuva težinu nema rok koji bi produžio.
-            if !Plan.maintains, Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
+            if !Plan.maintains, Plan.numbers.held { result += " Rok traži manje od \(Plan.numbers.safe) kcal na dan odmora, a tako malo se jede samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok. Ako ga prati lekar, to potvrđuje sam u Nalogu, pod Cilj i plan; ti to ne možeš da promeniš." }
+            else if !Plan.maintains, Plan.numbers.capped { result += " Rok traži manje od \(Plan.lowest) kcal dnevno, a to se radi samo uz lekara, pa je unos stao tu. Reci to i predloži duži rok." }
             else if !Plan.maintains, Plan.numbers.low { result += " Upozori jednom rečenicom: na dan odmora je to ispod \(Plan.least(sex: Plan.sex)) kcal, pa se teže čuvaju mišići i snaga, a duži rok je lakši. Plan ostaje kako je tražio." }
             return ActionOutcome(card: summary, symbol: "flag.circle.fill", result: result, undo: {
                 for (key, value) in zip(keys, old) {

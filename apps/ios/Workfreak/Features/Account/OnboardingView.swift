@@ -50,7 +50,7 @@ struct OnboardingView: View {
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Workfreak")
                     }
-                    .padding(.top, 10)
+                    .padding(.top, 10 + PadWindow.top)
 
                     if step == 0 {
                         // Jezik je unapred onaj sa telefona; ovde se menja pre svega ostalog.
@@ -145,7 +145,7 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, Space.page)
         .padding(.top, 8)
-        .padding(.bottom, 10)
+        .padding(.bottom, 10 + PadWindow.bottom)
         .background(Theme.ground)
     }
 

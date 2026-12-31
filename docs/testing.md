@@ -30,7 +30,7 @@ Only Emma, Klaus and Claire want to lose weight. Marko, Ana, Nikola and Sofía k
 - **Ana**, Serbian. Night-shift nurse who eats at 01:30 and sleeps by day. Checks the food day, which ends at 04:00.
 - **Nikola**, English. Lifts for strength at a steady weight. Own workout and eight weeks of sets.
 - **Sofía**, Spanish. Wants less alcohol and fewer sweets. Back after three weeks away.
-- **Emma**, English. 58 to 52 kg in 8 weeks, which triggers the low-calorie warning.
+- **Emma**, English. 58 to 52 kg in 8 weeks, which stops at 1,200 kcal until she confirms a doctor.
 - **Klaus**, German. From 128 kg, behind plan, last weighed 12 days ago.
 - **Claire**, French. Reached her goal, deadline passed, cares about privacy.
 
@@ -51,6 +51,7 @@ These must always work. Each starts from its own user and doesn't depend on the 
 | `testTrainingSet` | Sofía | A logged set is counted and survives a restart |
 | `testPastDay` | Claire | A meal added to yesterday shows on yesterday and not on today |
 | `testGoal` | Klaus | A shorter deadline changes the daily calories |
+| `testDoctor` | Emma | The plan stops at 1,200 kcal on rest days until she confirms she is under a doctor's care, and goes back there when she takes that back |
 | `testErase` | Claire | "Delete all data" returns to first setup and stays there after a restart |
 | `testChat` | Sofía | A meal logged in the chat shows on the Meals page, and a server error is visible |
 | `testAfterMidnight` | Ana | At 1 in the morning, a new meal joins last evening's meals |

@@ -824,3 +824,14 @@ Provereno u simulatoru: 31 izmišljena nedelja kroz stari i novi kod, odustajanj
 - **Politika privatnosti:** pisalo je da se nalog na serveru briše samo na zahtev, a briše ga i prekid veze u Nalogu.
 
 Provereno u simulatoru: prevođenje, kartica u Nalogu na srpskom. Nisu gledani: kartica pri prvom pokretanju, ostali jezici, Release verzija.
+
+## Korak 63: priprema za App Store (30. decembar 2026)
+
+- **Vrlo malo kalorija traži potvrdu.** Plan za mršavljenje staje na 1.200 kcal na dan odmora za žene i 1.500 za muškarce dok korisnik ne uključi „Radim ovo uz lekara“ pod Cilj i plan. Sa potvrdom važi kao i do sada, najniže 800. Asistent potvrdu ne može da uključi. Kome je plan već bio niži, podiže mu se pri sledećem otvaranju.
+- **Jezik:** kad telefon nije ni na jednom od pet jezika, aplikacija je na engleskom, a ne na srpskom. Hrvatski, bosanski i crnogorski i dalje dobijaju srpski, ali su sistemski upiti za dozvole tamo na engleskom.
+- **iPad:** iPadOS crta svoju dugmad preko prozora sa aplikacijom, pa se zaglavlje i donja traka tamo sklanjaju (`PadWindow`).
+- **Dozvola za Health** nabraja i varijabilnost pulsa i kondiciju, i kaže da deo brojeva ide firmi čiji je model povezan.
+- **Podrška** je u Nalogu, uz politiku privatnosti. Verzija je 1.0.
+- **Tekst za prodavnicu**, odgovori o privatnosti i napomena za Apple su u `docs/app-store/listing.md`, a slike su nove i na engleskom.
+
+Provereno u simulatoru: svih 13 tokova na iPhone-u 17 Pro Max, Release verzija na iPad-u i jezik na italijanskom i hrvatskom telefonu. Nije provereno: pravi iPhone i sat, pravi asistent.

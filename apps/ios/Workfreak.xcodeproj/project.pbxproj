@@ -277,7 +277,7 @@
 				};
 			};
 			buildConfigurationList = D11500000000000000000081 /* Build configuration list for PBXProject "Workfreak" */;
-			developmentRegion = "sr-Latn";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
@@ -456,7 +456,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Workfreak;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita QR kodove sa tvog računara.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls, varijabilnost pulsa, kondiciju i san iz Health-a da ih ne unosiš ručno. Ako povežeš asistenta i pristaneš, deo tih brojeva ide firmi čiji model odgovara.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Telefon ništa ne upisuje u Health. Trening upisuje aplikacija na satu.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";
@@ -467,7 +467,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -490,7 +490,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Workfreak;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Workfreak čita današnje sastanke da ti pokaže slobodne termine.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Workfreak slika obrok da proceni kalorije i makrose i čita QR kodove sa tvog računara.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls i san iz Health-a da ih ne unosiš ručno.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Workfreak čita korake, potrošnju, treninge, težinu, puls, varijabilnost pulsa, kondiciju i san iz Health-a da ih ne unosiš ručno. Ako povežeš asistenta i pristaneš, deo tih brojeva ide firmi čiji model odgovara.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Telefon ništa ne upisuje u Health. Trening upisuje aplikacija na satu.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Workfreak sluša kad govoriš asistentu.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Workfreak pretvara tvoj govor u tekst za asistenta.";
@@ -501,7 +501,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -529,7 +529,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -560,7 +560,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -587,7 +587,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -612,7 +612,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -628,7 +628,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;
@@ -643,7 +643,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = me.workfreak.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_VERSION = 5.0;

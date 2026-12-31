@@ -139,6 +139,37 @@ final class Flows: Lab {
         XCTAssertNotEqual(tile.label, before)
     }
 
+    /// Emma: njen rok traži premalo, pa plan stoji na granici dok ne potvrdi da je prati lekar. Potvrda ostaje i može da se povuče.
+    func testDoctor() throws {
+        try open("emma")
+        let tile = any(suffix: t("kcal na dan treninga"))
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Cilj i plan"))).firstMatch
+        let confirm = app.switches.matching(NSPredicate(format: "label BEGINSWITH %@", t("Radim ovo uz lekara"))).firstMatch
+        func flip() {
+            reach(confirm)
+            // Prekidač je na desnoj ivici reda.
+            confirm.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        }
+        tap(button("Nalog"))
+        see(tile, "kalorije u Nalogu")
+        XCTAssertTrue(tile.label.hasPrefix("1,400"), tile.label)
+        tap(row)
+        reach(confirm)
+        see(any(containing: "1,200"), "granica bez lekara")
+        shot("held")
+        flip()
+        shot("confirmed")
+        reopen()
+        tap(button("Nalog"))
+        see(tile, "kalorije posle potvrde")
+        XCTAssertFalse(tile.label.hasPrefix("1,400"), tile.label)
+        tap(row)
+        flip()
+        app.navigationBars.buttons.firstMatch.tap()
+        see(tile, "kalorije posle povlačenja")
+        XCTAssertTrue(tile.label.hasPrefix("1,400"), tile.label)
+    }
+
     /// Claire: „Obriši sve podatke“ vraća prvo pokretanje i ništa ne ostaje.
     func testErase() throws {
         try open("claire")

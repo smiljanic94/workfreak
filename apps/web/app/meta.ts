@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { dicts } from "./i18n";
 import { langInfo, langPath, langs, type Lang, type Page } from "./i18n/langs";
 
+export const siteUrl = "https://www.workfreak.me";
+
 /** Naslov, opis, slika za deljenje i veze ka istoj strani na ostalim jezicima. */
 export function pageMeta(
   lang: Lang,
