@@ -12,7 +12,7 @@ Only `name` and `about` are required.
 - `training`: `days`, `type`, and `lifts` by exercise key, each with `kg`, `reps`, `sets` and an optional weekly `gain`. The keys are in `Common/TrainingPlan.swift`. An exercise must belong to that workout type at normal energy.
 - `ownWorkouts`: `name` and `list` of exercise keys
 - `habits`: `kind`, and optional `title`, `limit`, `bed`, `started`, `yes` and `no`. The kinds are in `HabitStore.swift`. At most three.
-- `health`: `steps`, `weight`, `sleep`, `workouts` and `restingPulse`, written to the simulator's Apple Health
+- `health`: `steps`, `weight`, `sleep`, `workouts`, `restingPulse` and `hrv` (milliseconds), written to the simulator's Apple Health
 - `calendar`: today's meetings, each with `title`, `from` and `to`
 - `reminders`, `assistant`: `true` turns them on
 

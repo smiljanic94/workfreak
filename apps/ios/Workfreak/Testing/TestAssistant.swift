@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Prepoznaje nekoliko reči u poslednjoj poruci, na bilo kom jeziku aplikacije:
 /// `#meal` upisuje obrok, `#suggest` nudi obrok, `#week` pokazuje nedelju, `#error` vraća grešku servera,
-/// `#keep` prelazi na čuvanje težine, `#keep 120` na čuvanje baš te, `#target 122` menja samo ciljnu težinu, `#rules` vraća šta asistentu piše o cilju i danu, `#long` vraća dug odgovor,
+/// `#keep` prelazi na čuvanje težine, `#keep 120` na čuvanje baš te, `#target 122` menja samo ciljnu težinu, `#rules` vraća šta asistentu piše o cilju i danu, `#history` pregled četiri nedelje, `#long` vraća dug odgovor,
 /// `#reminders` raspored podsetnika, a `#answer morning.low` odgovara na jedan kao dugme na obaveštenju. Na ostalo odgovara jednom rečenicom.
 final class TestAssistant: URLProtocol {
     /// Probni ključ znači da ni jedan zahtev ne sme do prave firme, ni posle ponovnog pokretanja.
@@ -65,6 +65,7 @@ final class TestAssistant: URLProtocol {
         if text.contains("#keep") { return (200, call("postavi_profil", (["cilj": "odrzi"] as [String: Any]).merging(target(text)) { old, _ in old })) }
         if text.contains("#target") { return (200, call("postavi_profil", target(text))) }
         if text.contains("#rules") { return (200, reply(rules(body["system"]))) }
+        if text.contains("#history") { return (200, reply(history(body["system"]))) }
         if text.contains("#reminders") { return (200, reply(DispatchQueue.main.sync { MainActor.assumeIsolated { Reminders.preview() } })) }
         if let action = text.components(separatedBy: "#answer ").dropFirst().first?.split(separator: " ").first {
             Task { @MainActor in await ReminderAnswers.handle(String(action), from: .init(day: Date.now.timeIntervalSince1970)) }
@@ -79,8 +80,20 @@ final class TestAssistant: URLProtocol {
         text.split(separator: " ").compactMap { Double($0) }.last.map { ["ciljna_tezina_kg": $0] } ?? [:]
     }
 
+    private static func plain(_ system: Any?) -> String {
+        system as? String ?? (system as? [[String: Any]] ?? []).compactMap { $0["text"] as? String }.joined(separator: "\n")
+    }
+
+    /// Redovi o prošlim nedeljama, tačno onako kako ih asistent dobija.
+    private static func history(_ system: Any?) -> String {
+        let lines = plain(system).components(separatedBy: "\n").drop { !$0.hasPrefix("Pregled poslednje četiri nedelje") }
+        let starts = ["Pregled", "Od 20", "Prosečan unos", "Težina po", "Kuda ide težina", "Vežbe koje stoje"]
+        let mine = lines.prefix { line in starts.contains { line.hasPrefix($0) } }
+        return mine.isEmpty ? "No history." : mine.joined(separator: "\n")
+    }
+
     private static func rules(_ system: Any?) -> String {
-        let text = system as? String ?? (system as? [[String: Any]] ?? []).compactMap { $0["text"] as? String }.joined(separator: "\n")
+        let text = plain(system)
         let words = ["Korisnik čuva", "Korisnik skida", "ustaje", "Ustaje", "trenira", "Trenira", "sprinta"]
         return text.replacingOccurrences(of: "\n", with: " ").components(separatedBy: ". ").filter { part in words.contains { part.contains($0) } }.prefix(6).joined(separator: ". ")
     }

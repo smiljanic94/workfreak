@@ -1004,6 +1004,8 @@ final class AssistantStore {
 
         \(PlanProgress.rule)
 
+        \(AssistantHistory.rule) Takav obrazac pomeni najviše jednom u razgovoru.
+
         \(HabitStore.rule) Kad kaže da hoće nešto da smanji ili prekine, ili da nešto radi redovno, dodaj to alatom dodaj_naviku. Kad kaže da se nešto od toga desilo ili nije, upiši alatom upisi_naviku.
 
         \(AssistantMemory.rule) U razgovoru to reci najviše jednom, kad korisnik pita kako stoji, šta dalje ili o toj navici.
@@ -1783,6 +1785,7 @@ enum AssistantContext {
         lines.append(HabitStore.shared.line)
         if let review = WeekReview.make(start: WeekReview.ready() ?? WeekReview.subject(), health: health, meals: meals, logs: logs) { lines.append(review.line) }
         if let pact = WeekPacts.shared.line { lines.append(pact) }
+        lines += AssistantHistory(health: health, meals: meals, logs: logs, now: now).lines
         lines.append(AssistantMemory.shared.line)
 
         if let busy {

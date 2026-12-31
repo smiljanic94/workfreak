@@ -230,6 +230,8 @@ final class SuggestionStore {
 
         \(PlanProgress.rule)
 
+        \(AssistantHistory.rule)
+
         \(HabitStore.rule)
 
         \(AssistantMemory.rule) Na početnoj propuštena navika ima prednost nad temom trenutka: tada je ceo predlog sledeći termin za nju, \
@@ -240,8 +242,8 @@ final class SuggestionStore {
 
         \(AssistantWriting.style)
 
-        Predlog je savet, ne upis. Koristi samo brojeve iz podataka; ne izmišljaj obrasce iz ranijih dana, jer ih nemaš. \
-        Ako se „zašto" ne može osloniti na današnje brojeve, reci opšte pravilo i tako ga nazovi. \(AppLanguage.shared.current.promptRule)
+        Predlog je savet, ne upis. Koristi samo brojeve iz podataka. Obrazac iz ranijih dana pomeni samo ako se vidi u pregledu četiri nedelje. \
+        Ako se „zašto" ne može osloniti na brojeve iz podataka, reci opšte pravilo i tako ga nazovi. \(AppLanguage.shared.current.promptRule)
         """
     }
 

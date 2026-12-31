@@ -849,3 +849,15 @@ Nemanja: „da notifikacije budu malo više prijateljske i direktnije, tipa kako
 - iOS ne javlja da li je obaveštenje isporučeno, pa se broji ono što je zakazano.
 
 Provereno u simulatoru: prevođenje, 28 provera rasporeda, ograničenja, odlaganja i odgovora u privremenoj probi (uklonjena), list „Tvoj dan“. Tok `testReminders` prolazi na iPhone-u 17 Pro Max. Nije provereno: izgled i dugmad na zaključanom ekranu, sat, provera treninga u pozadini, ostali jezici na obaveštenju.
+
+## Korak 65: asistent vidi četiri nedelje (31. decembar 2026)
+
+Asistent je do sada znao samo današnje brojeve, jučerašnje obroke i jednu nedelju, pa nije mogao da kaže zašto nešto ide ili ne ide.
+
+- **`AssistantHistory`** računa na telefonu četiri puta po sedam završenih dana: unos i proteine, san, puls u mirovanju, HRV, korake, težinu i dane sa treningom. Uz svaki prosek obroka, sna i težine piše koliko dana ili merenja stoji iza njega.
+- **Obrasci** se šalju samo kad ih ima dovoljno: dan u nedelji ako je upisan bar tri puta, smer težine od četiri merenja u bar tri nedelje, a vežba „stoji“ posle dva treninga bez bolje serije.
+- **Isti pregled** dobijaju razgovor i predlog na početnoj, sa istim pravilom kako da ga koriste.
+- **Health** se za ovo čita 30 dana. Pregled nedelje, podsetnici i kopija za agente i dalje gledaju 17.
+- **Pristanak** je verzija 4: ide i varijabilnost pulsa i duže razdoblje, pa svako mora ponovo da ga uključi. Politika privatnosti je dopunjena na pet jezika.
+
+Provereno u simulatoru: svi tokovi na iPhone-u 17 Pro, a pravi zahtev aplikacije prolazi kroz kod servera sa lažnim Claude-om. Nije provereno: pravi Claude, pravi Health i telefon.
