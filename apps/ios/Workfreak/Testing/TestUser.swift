@@ -368,7 +368,14 @@ struct TestUser: Decodable {
             for ago in Self.days(row.days) {
                 let start = Self.moment(ago, row.from), end = start.addingTimeInterval(row.hours * 3600)
                 guard end <= .now else { continue }
-                samples.append(HKCategorySample(type: HKCategoryType(.sleepAnalysis), value: HKCategoryValueSleepAnalysis.asleepCore.rawValue, start: start, end: end))
+                // Tri faze zaredom, kao što ih upisuje sat: bez njih pregled sna ne bi imao duboki san.
+                let parts: [(HKCategoryValueSleepAnalysis, Double)] = [(.asleepCore, 0.5), (.asleepDeep, 0.2), (.asleepREM, 0.3)]
+                var from = start
+                for (kind, share) in parts {
+                    let to = kind == .asleepREM ? end : from.addingTimeInterval(row.hours * 3600 * share)
+                    samples.append(HKCategorySample(type: HKCategoryType(.sleepAnalysis), value: kind.rawValue, start: from, end: to))
+                    from = to
+                }
             }
         }
         if !samples.isEmpty { try await store.save(samples) }

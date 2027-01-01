@@ -61,7 +61,10 @@ final class WatchLink: NSObject, WCSessionDelegate {
 
     /// Uspostavlja vezu pri prvoj razmeni, i pokušava ponovo (najviše jednom u pet sekundi) dok ne uspe.
     private func connect() {
-        guard WCSession.isSupported() else { return }
+        guard WCSession.isSupported() else {
+            WatchState.shared.kind = .none
+            return
+        }
         let session = WCSession.default
         guard session.activationState != .activated, Date.now.timeIntervalSince(lastAttempt) > 5 else { return }
         lastAttempt = Date.now
@@ -270,16 +273,27 @@ final class WatchLink: NSObject, WCSessionDelegate {
     nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         // Stanje koje je sat poslao dok telefon nije bio aktivan.
         let waiting = TrainingSnapshot(dictionary: session.receivedApplicationContext)
+        let kind = Self.kind(session)
         Task { @MainActor in
+            WatchState.shared.kind = kind
             if let waiting { self.receive(waiting) }
             self.resend()
         }
     }
 
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
+        let kind = Self.kind(session)
         Task { @MainActor in
+            WatchState.shared.kind = kind
             self.resend()
         }
+    }
+
+    /// Šta veza kaže o satu. Dok se ne uspostavi, ne zna se ni da li je sat uparen.
+    private nonisolated static func kind(_ session: WCSession) -> WatchState.Kind {
+        guard session.activationState == .activated else { return .unknown }
+        if !session.isPaired { return .none }
+        return session.isWatchAppInstalled ? .ready : .noApp
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}

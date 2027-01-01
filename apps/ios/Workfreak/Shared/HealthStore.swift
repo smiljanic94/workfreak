@@ -6,6 +6,25 @@ import Observation
 struct WorkoutToday: Equatable {
     let start: Date
     let minutes: Int
+    /// Aktivne kalorije tog treninga, ako ih je izvor upisao.
+    var energy: Double?
+}
+
+/// Jedna noć: kada je san počeo i završio. Noć pripada danu u kome si se probudio.
+struct Night: Equatable {
+    let start: Date
+    let end: Date
+    /// Sati dubokog sna; `nil` kad izvor ne razlikuje faze.
+    let deep: Double?
+    /// Izmerio ju je sat, a ne telefon.
+    let fromWatch: Bool
+}
+
+/// Šetnja od bar 20 minuta, prepoznata po koracima.
+struct Walk: Equatable {
+    let start: Date
+    let minutes: Int
+    let steps: Int
 }
 
 /// Puls u nekom razdoblju: najniži i najviši sa minutom kad su izmereni, i prosek celog razdoblja.
@@ -86,6 +105,8 @@ final class HealthStore {
     var workoutEnergyToday: Double?
     /// Današnji treninzi, od najranijeg.
     var workoutsToday: [WorkoutToday] = []
+    /// Treninzi dana ishrane koji traje. Posle ponoći su tu i sinoćni, jer se taj dan okreće tek u 04:00; po njima crta linija dana.
+    var workoutsDay: [WorkoutToday] = []
     /// U Health-u postoji bar jedan trening koji aplikacija vidi. Bez toga prazan dan može da znači i da čitanje nije dozvoljeno.
     var workoutsReadable = false
     var weightLatest: Double?
@@ -99,6 +120,15 @@ final class HealthStore {
     var weightHistory: [DayValue] = []
     /// Završeni treninzi snage za dane koji se vide na stranici Trening, od najranijeg.
     var gymSessions: [GymSession] = []
+    /// Noći poslednjih `span` dana, po danu buđenja.
+    var nights: [Date: Night] = [:]
+    /// Šetnje poslednjih `span` dana, po danu.
+    var walks: [Date: [Walk]] = [:]
+    /// Duži niz po danu, za preglede od četiri i trinaest nedelja. Čita se tek kad se kartica otvori.
+    var long: [Metric: [DayValue]] = [:]
+    /// Puls po danu za dane koje je korisnik otvorio u pregledu.
+    var dayPulse: [Date: PulseRange] = [:]
+    @ObservationIgnored private var longRead: [Metric: (day: Date, count: Int)] = [:]
 
     private let store = HKHealthStore()
     private let calendar = Calendar.current
@@ -170,8 +200,10 @@ final class HealthStore {
         next[.burn] = await quietly { try await self.dailySeries(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum) } ?? []
         next[.weight] = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage) } ?? []
         next[.restingHR] = await quietly { try await self.dailySeries(.restingHeartRate, unit: perMinute, options: .discreteAverage) } ?? []
-        next[.sleep] = await quietly { try await self.sleepSeries() } ?? []
-        next[.walk] = await quietly { try await self.walkSeries() } ?? []
+        let slept = await quietly { try await self.sleepData(self.recentDays()) }
+        next[.sleep] = slept?.values ?? []
+        let walked = await quietly { try await self.walkData(self.recentDays()) }
+        next[.walk] = walked?.values ?? []
 
         let workout = await quietly { try await self.workoutEnergyTodayValue() }
         let workouts = await quietly { try await self.workoutsTodayValue() }
@@ -189,10 +221,16 @@ final class HealthStore {
 
         history = next
         series = next.mapValues { Array($0.suffix(7)) }
+        nights = slept?.nights ?? [:]
+        walks = walked?.walks ?? [:]
+        // Duži nizovi se čitaju ponovo kad zatrebaju, da novo merenje ne ostane van njih.
+        longRead = [:]
         let twoWeeks = recentDays().first ?? .distantPast
         workoutDays = (trained ?? []).filter { $0 >= twoWeeks }
         workoutEnergyToday = workout ?? nil
-        workoutsToday = workouts ?? []
+        let lineDay = FoodDay.range(FoodDay.start(of: .now))
+        workoutsToday = (workouts ?? []).filter { $0.start >= midnight }
+        workoutsDay = (workouts ?? []).filter { lineDay.contains($0.start) }
         workoutsReadable = readable ?? false
         weightLatest = (weight ?? nil)?.value
         weightLatestDate = (weight ?? nil)?.date
@@ -325,11 +363,11 @@ final class HealthStore {
 
     /// Šetnje od bar 20 minuta, sa početkom i trajanjem, iz koraka po pet minuta. Šetnja je najmanje četiri takva polja zaredom sa po 200 koraka
     /// i 1.500 ukupno. Toliko ima i spora šetnja, a kretanje po stanu nema.
-    static func walks(_ steps: [(start: Date, steps: Double)]) -> [(start: Date, minutes: Int)] {
-        var result: [(start: Date, minutes: Int)] = []
+    static func walks(_ steps: [(start: Date, steps: Double)]) -> [Walk] {
+        var result: [Walk] = []
         var begin: Date?, last = Date.distantPast, count = 0, total = 0.0
         func close() {
-            if let begin, count >= 4, total >= 1500 { result.append((begin, count * 5)) }
+            if let begin, count >= 4, total >= 1500 { result.append(Walk(start: begin, minutes: count * 5, steps: Int(total.rounded()))) }
             begin = nil
             count = 0
             total = 0
@@ -445,13 +483,12 @@ final class HealthStore {
         return (sample.quantity.doubleValue(for: unit), sample.endDate)
     }
 
-    /// Sati sna po noći. Noć pripada danu u kome si se probudio:
+    /// Sati sna po noći, i za svaku noć kada je počela i završila. Noć pripada danu u kome si se probudio:
     /// računa se od 18:00 prethodnog dana do 18:00 tog dana.
     /// Preklapanja telefona i sata se spajaju, da se isti san ne računa dva puta.
-    private func sleepSeries() async throws -> [DayValue] {
-        let days = recentDays()
+    private func sleepData(_ days: [Date]) async throws -> (values: [DayValue], nights: [Date: Night]) {
         guard let first = days.first,
-              let windowStart = calendar.date(byAdding: .hour, value: -6, to: first) else { return [] }
+              let windowStart = calendar.date(byAdding: .hour, value: -6, to: first) else { return ([], [:]) }
         let predicate = HKQuery.predicateForSamples(withStart: windowStart, end: .now)
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.categorySample(type: HKCategoryType(.sleepAnalysis), predicate: predicate)],
@@ -459,19 +496,48 @@ final class HealthStore {
         )
         let samples = try await descriptor.result(for: store)
         let asleepValues = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
-        let intervals = samples
-            .filter { asleepValues.contains($0.value) }
-            .map { DateInterval(start: $0.startDate, end: $0.endDate) }
+        let asleep = samples.filter { asleepValues.contains($0.value) }
+        // Izvor koji upisuje samo „spava“ ne razlikuje faze, pa dubok san tada nije nula nego nepoznat.
+        let staged: Set<Int> = [HKCategoryValueSleepAnalysis.asleepCore.rawValue, HKCategoryValueSleepAnalysis.asleepDeep.rawValue, HKCategoryValueSleepAnalysis.asleepREM.rawValue]
 
-        return days.map { day in
+        var nights: [Date: Night] = [:]
+        let values = days.map { day -> DayValue in
             guard let from = calendar.date(byAdding: .hour, value: -6, to: day),
                   let to = calendar.date(byAdding: .hour, value: 18, to: day) else {
                 return DayValue(date: day, value: nil)
             }
-            let night = intervals.filter { $0.start >= from && $0.start < to }
-            let hours = mergedDuration(night) / 3600
-            return DayValue(date: day, value: hours > 0 ? hours : nil)
+            let night = asleep.filter { $0.startDate >= from && $0.startDate < to }
+            let hours = mergedDuration(night.map { DateInterval(start: $0.startDate, end: $0.endDate) }) / 3600
+            guard hours > 0, let main = mainSleep(night.map { DateInterval(start: $0.startDate, end: $0.endDate) }) else {
+                return DayValue(date: day, value: nil)
+            }
+            let start = main.start, end = main.end
+            let deep = night.filter { $0.value == HKCategoryValueSleepAnalysis.asleepDeep.rawValue }
+            nights[day] = Night(
+                start: start, end: end,
+                deep: night.contains { staged.contains($0.value) } ? mergedDuration(deep.map { DateInterval(start: $0.startDate, end: $0.endDate) }) / 3600 : nil,
+                fromWatch: night.contains { $0.sourceRevision.productType?.hasPrefix("Watch") == true }
+            )
+            return DayValue(date: day, value: hours)
         }
+        return (values, nights)
+    }
+
+    /// Glavni san noći: najduži niz spavanja bez prekida dužeg od sat i po. Dremka tog dana zato ne pomera ni leganje ni buđenje.
+    private func mainSleep(_ intervals: [DateInterval]) -> DateInterval? {
+        var blocks: [[DateInterval]] = []
+        var end = Date.distantPast
+        for interval in intervals.sorted(by: { $0.start < $1.start }) {
+            if blocks.isEmpty || interval.start.timeIntervalSince(end) > 90 * 60 {
+                blocks.append([interval])
+            } else {
+                blocks[blocks.count - 1].append(interval)
+            }
+            end = max(end, interval.end)
+        }
+        guard let best = blocks.max(by: { mergedDuration($0) < mergedDuration($1) }),
+              let start = best.map(\.start).min(), let finish = best.map(\.end).max() else { return nil }
+        return DateInterval(start: start, end: finish)
     }
 
     private func mergedDuration(_ intervals: [DateInterval]) -> TimeInterval {
@@ -489,28 +555,79 @@ final class HealthStore {
         return total
     }
 
-    /// Minuti šetnje po danu, istim pravilom kao navika „Šetnja“. Dan bez šetnje je 0, a dan bez ijednog koraka se ne zna.
-    private func walkSeries() async throws -> [DayValue] {
-        let days = recentDays()
-        guard let from = days.first else { return [] }
+    /// Minuti šetnje po danu, istim pravilom kao navika „Šetnja“, i same šetnje. Dan bez šetnje je 0, a dan bez ijednog koraka se ne zna.
+    private func walkData(_ days: [Date]) async throws -> (values: [DayValue], walks: [Date: [Walk]]) {
+        guard let from = days.first else { return ([], [:]) }
         let steps = try await stepsByFive(from: from)
         var byDay = Dictionary(steps.map { (calendar.startOfDay(for: $0.start), 0.0) }, uniquingKeysWith: { first, _ in first })
+        var found: [Date: [Walk]] = [:]
         for walk in Self.walks(steps) {
-            byDay[calendar.startOfDay(for: walk.start), default: 0] += Double(walk.minutes)
+            let day = calendar.startOfDay(for: walk.start)
+            byDay[day, default: 0] += Double(walk.minutes)
+            found[day, default: []].append(walk)
         }
-        return days.map { DayValue(date: $0, value: byDay[$0]) }
+        return (days.map { DayValue(date: $0, value: byDay[$0]) }, found)
     }
 
-    /// Početak i trajanje današnjih treninga.
+    // MARK: Duži nizovi i puls jednog dana
+
+    /// Čita `count` dana unazad za jedan broj. Jednom dnevno, osim ako se traži duži niz nego što je već pročitan.
+    @MainActor
+    func loadLong(_ metric: Metric, days count: Int) async {
+        guard status == .loaded else { return }
+        let today = calendar.startOfDay(for: .now)
+        if let have = longRead[metric], have.day == today, have.count >= count { return }
+        let perMinute = HKUnit.count().unitDivided(by: .minute())
+        let found: [DayValue]?
+        switch metric {
+        case .steps: found = await quietly { try await self.dailySeries(.stepCount, unit: .count(), options: .cumulativeSum, days: count) }
+        case .burn: found = await quietly { try await self.dailySeries(.activeEnergyBurned, unit: .kilocalorie(), options: .cumulativeSum, days: count) }
+        case .weight: found = await quietly { try await self.dailySeries(.bodyMass, unit: .gramUnit(with: .kilo), options: .discreteAverage, days: count) }
+        case .restingHR: found = await quietly { try await self.dailySeries(.restingHeartRate, unit: perMinute, options: .discreteAverage, days: count) }
+        case .sleep: found = await quietly { try await self.sleepData(self.recentDays(count)).values }
+        case .walk: found = await quietly { try await self.walkData(self.recentDays(count)).values }
+        }
+        guard let found else { return }
+        long[metric] = found
+        longRead[metric] = (today, count)
+    }
+
+    /// Najniži, prosečan i najviši puls jednog prošlog dana. Čita se kad korisnik taj dan izabere u pregledu.
+    @MainActor
+    func loadPulse(on day: Date) async {
+        guard status == .loaded, dayPulse[day] == nil, let end = calendar.date(byAdding: .day, value: 1, to: day) else { return }
+        if let found = await quietly({ try await self.pulse(from: day, to: min(end, .now))?.range }) ?? nil {
+            dayPulse[day] = found
+        }
+    }
+
+    /// Podaci su već pročitani. Važi i dok se čitaju ponovo, da osvežavanje ne izgleda kao da se ništa ne zna.
+    var hasData: Bool { status == .loaded || (status == .loading && !history.isEmpty) }
+
+    /// Pre koliko dana je stigao poslednji podatak, po bilo kom broju: 0 je danas. `nil` znači da u poslednjih `span` dana nema ničega.
+    var freshness: Int? {
+        history.values.compactMap { days -> Int? in
+            guard let index = days.lastIndex(where: { $0.value != nil }) else { return nil }
+            return days.count - 1 - index
+        }.min()
+    }
+
+    /// Početak i trajanje treninga od ponoći, a do 04:00 i od početka dana ishrane koji još traje.
     private func workoutsTodayValue() async throws -> [WorkoutToday] {
-        let start = calendar.startOfDay(for: .now)
+        let start = min(calendar.startOfDay(for: .now), FoodDay.range(FoodDay.start(of: .now)).lowerBound)
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.workout(predicate)],
             sortDescriptors: [SortDescriptor(\.startDate)]
         )
         let workouts = try await descriptor.result(for: store)
-        return workouts.map { WorkoutToday(start: $0.startDate, minutes: Int(($0.duration / 60).rounded())) }
+        let energy = HKQuantityType(.activeEnergyBurned)
+        return workouts.map {
+            WorkoutToday(
+                start: $0.startDate, minutes: Int(($0.duration / 60).rounded()),
+                energy: $0.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+            )
+        }
     }
 
     private func hasAnyWorkout() async throws -> Bool {
