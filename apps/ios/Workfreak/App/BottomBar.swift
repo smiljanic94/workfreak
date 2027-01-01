@@ -66,7 +66,8 @@ struct QuickRequest: Equatable {
 ///
 /// - Dodir na ikonicu otvara stranicu. Držanje iznad nje razvija brze radnje te stranice, samo kao ikonice:
 ///   prst klizne do radnje i pusti se, ili se pusti pa se radnja dodirne.
-/// - Dodir na AI dugme razvija načine za asistenta, zdesna ulevo. Držanje odmah uključuje glas.
+/// - Dodir na AI dugme razvija načine za asistenta, zdesna ulevo. Držanje ih razvija pod prstom, sa označenim glasom:
+///   prst klizne do drugog načina i pusti se, kao kod brzih radnji. Pušten na mestu otvara glas.
 /// - Potez nagore bilo gde na traci otvara razgovor: stranica iznad ide za prstom, pa se vidi šta je ispod nje.
 struct BottomBar: View {
     static let space = "bottomBar"
@@ -86,8 +87,12 @@ struct BottomBar: View {
     @State private var lastStart: AssistantStart = .idle
     /// Stranica čije su brze radnje razvijene.
     @State private var menu: Page?
-    /// Stavka iznad koje je prst.
+    /// Stavka iznad koje je prst: brza radnja stranice ili način asistenta.
     @State private var hover: String?
+    /// AI dugme se drži, pa prst bira način klizanjem.
+    @State private var holding = false
+    /// Prst je na AI dugmetu; dugme se za to vreme malo skupi.
+    @State private var pressed = false
     @State private var frames: [String: CGRect] = [:]
     @Namespace private var selection
 
@@ -148,7 +153,7 @@ struct BottomBar: View {
         .animation(.snappy(duration: 0.3), value: page)
         .animation(.spring(duration: 0.3, bounce: 0.25), value: menu)
         .animation(.snappy(duration: 0.15), value: hover)
-        .sensoryFeedback(.impact, trigger: options)
+        .animation(.snappy(duration: 0.15), value: pressed)
         .onChange(of: page) { _, _ in closeMenu() }
         .task(id: assistantOpen) {
             var instant = Transaction()
@@ -315,15 +320,33 @@ struct BottomBar: View {
             .foregroundStyle(Theme.ink)
             .frame(width: 52, height: 52)
             .background(Circle().fill(Theme.accent))
+            // Dugme odgovara čim ga prst dodirne, pre nego što se išta otvori.
+            .scaleEffect(pressed ? 0.9 : 1)
             .opacity(handedOver ? 0 : 1)
             .contentShape(Circle())
+            .background {
+                GeometryReader { proxy in
+                    Color.clear.preference(key: QuickFramesKey.self, value: [Self.buttonID: proxy.frame(in: .named(Self.space))])
+                }
+            }
             .modifier(
                 BarPress(
                     onTap: {
                         closeMenu()
+                        Haptics.tap()
                         options.toggle()
                     },
-                    onHold: { open(.voice) },
+                    onHold: { holdModes() },
+                    onMove: { trackMode($0) },
+                    onRelease: { releaseMode() },
+                    onTouch: { down in
+                        pressed = down
+                        // Prekinut potez (poziv, obaveštenje) ne sme da ostavi način označen.
+                        if !down, holding {
+                            holding = false
+                            hover = nil
+                        }
+                    },
                     onPull: { onPull($0) }, onPullEnd: { endPull($0) }
                 )
             )
@@ -344,22 +367,79 @@ struct BottomBar: View {
         }
     }
 
+    // MARK: Načini pod prstom
+
+    private static let modes: [AssistantStart] = [.voice, .typing, .camera, .gallery]
+    private static let buttonID = "mode.button"
+
+    private static func modeID(_ start: AssistantStart) -> String { "mode.\(start)" }
+
+    /// Dugme se drži: načini se razviju, a glas je označen, jer je najbliži prstu i to je držanje do sada otvaralo.
+    private func holdModes() {
+        closeMenu()
+        holding = true
+        options = true
+        hover = Self.modeID(.voice)
+        Haptics.press()
+    }
+
+    /// Prst klizi posle držanja: označava se način najbliži prstu, bez praznog hoda između dva kruga.
+    /// Daleko iznad ili ispod trake, ili levo od poslednjeg načina, ništa nije označeno, pa puštanje ništa ne otvara.
+    private func trackMode(_ point: CGPoint) {
+        guard holding, let button = frames[Self.buttonID] else { return }
+        var found: String?
+        if abs(point.y - button.midY) < 70 {
+            if point.x >= button.minX - 4 {
+                // Prst je još na samom dugmetu.
+                found = Self.modeID(.voice)
+            } else {
+                let near = Self.modes
+                    .compactMap { mode in frames[Self.modeID(mode)].map { (id: Self.modeID(mode), gap: abs($0.midX - point.x)) } }
+                    .min { $0.gap < $1.gap }
+                if let near, near.gap < 34 { found = near.id }
+            }
+        }
+        if found != hover {
+            hover = found
+            if found != nil { Haptics.select() }
+        }
+    }
+
+    /// Prst je pušten: iznad načina ga otvara, inače načini ostaju razvijeni za dodir.
+    private func releaseMode() {
+        guard holding else { return }
+        holding = false
+        guard let id = hover, let mode = Self.modes.first(where: { Self.modeID($0) == id }) else { return }
+        open(mode)
+    }
+
     private func open(_ start: AssistantStart) {
         closeMenu()
+        holding = false
+        hover = nil
         options = false
         lastStart = start
         onAssistant(start)
     }
 
     private func option(_ symbol: String, _ label: String, _ start: AssistantStart) -> some View {
-        Button {
+        let id = Self.modeID(start)
+        let active = hover == id
+        return Button {
             open(start)
         } label: {
             Image(systemName: symbol)
                 .font(.symbol(18))
                 .foregroundStyle(Theme.ink)
                 .frame(width: 48, height: 48)
-                .background(Circle().fill(Theme.ground))
+                // Način iznad kog je prst je narandžast i veći, kao označena brza radnja.
+                .background(Circle().fill(active ? Theme.accent : Theme.ground))
+                .scaleEffect(active ? 1.16 : 1)
+                .background {
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: QuickFramesKey.self, value: [id: proxy.frame(in: .named(Self.space))])
+                    }
+                }
                 .padding(.trailing, 4)
         }
         .buttonStyle(.plain)
@@ -387,6 +467,8 @@ struct BarPress: ViewModifier {
     var onMove: ((CGPoint) -> Void)?
     /// Prst je pušten posle držanja.
     var onRelease: (() -> Void)?
+    /// Prst je dodirnuo dugme (`true`) ili ga pustio.
+    var onTouch: ((Bool) -> Void)?
     /// Koliko je prst otišao nagore otkad je potez prepoznat.
     var onPull: (CGFloat) -> Void
     /// Prst je pušten posle poteza nagore; `true` ako potez otvara razgovor.
@@ -394,11 +476,15 @@ struct BarPress: ViewModifier {
 
     /// Pomeraj do kog se dodir još računa kao dodir, a ne kao potez nagore.
     private static let slack: CGFloat = 10
+    /// Koliko nagore prst mora da ode da bi puštanje otvorilo razgovor.
+    private static let opens: CGFloat = 50
 
     @State private var began = false
     @State private var held = false
     @State private var moved = false
     @State private var pulling = false
+    /// Potez nagore je prešao granicu posle koje puštanje otvara razgovor.
+    @State private var armed = false
     @State private var timer: Task<Void, Never>?
     /// Prst je na dugmetu. Sam se vraća na `false` i kad telefon prekine potez, pa `onEnded` izostane.
     @GestureState private var touching = false
@@ -413,6 +499,7 @@ struct BarPress: ViewModifier {
                         held = false
                         moved = false
                         pulling = false
+                        armed = false
                         if onHold != nil {
                             timer = Task { @MainActor in
                                 try? await Task.sleep(for: .milliseconds(350))
@@ -428,7 +515,13 @@ struct BarPress: ViewModifier {
                     }
                     let move = value.translation
                     if pulling {
-                        onPull(max(0, -move.height - Self.slack))
+                        let up = max(0, -move.height - Self.slack)
+                        onPull(up)
+                        // Prst oseti granicu: odavde puštanje otvara razgovor, a vraćanje ispod nje odustaje.
+                        if (up > Self.opens) != armed {
+                            armed = up > Self.opens
+                            Haptics.select()
+                        }
                         return
                     }
                     if move.height < -Self.slack, abs(move.height) > abs(move.width) * 1.2 {
@@ -451,7 +544,7 @@ struct BarPress: ViewModifier {
                         // Otvara dovoljno dug potez ili kratak zamah nagore.
                         let up = -value.translation.height - Self.slack
                         let thrown = -value.predictedEndTranslation.height
-                        onPullEnd(up > 50 || thrown > 140)
+                        onPullEnd(up > Self.opens || thrown > 140)
                     } else if !moved {
                         onTap()
                     }
@@ -461,6 +554,7 @@ struct BarPress: ViewModifier {
                 }
         )
         .onChange(of: touching) { _, now in
+            onTouch?(now)
             guard !now else { return }
             Task { @MainActor in
                 // Običan kraj poteza je do sada sve sredio; ovde ostaje samo prekinut potez.

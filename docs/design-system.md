@@ -9,7 +9,7 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 ## The short version
 
 1. **Nothing jumps.** Numbers, rows and buttons change where they stand. Reserve the space before the data arrives.
-2. **A number says what it is.** Show the value, the unit and the period: "7.6 h, last night".
+2. **A number says what it is.** Show the value, the unit and the period: "7.6 h, last night". In an open card, also say who measured it. A number that is missing because nothing measures it says so, and never shows as zero.
 3. **Detail grows out of what you tapped.** An open card keeps the same icon and number, and adds to them.
 4. **Dark is the assistant, light is your day.** The page lies on top of the chat and lifts to show it.
 5. **Orange is the assistant.** One orange button, always at the far right.
@@ -58,7 +58,7 @@ The code is the source. Colors are in [`Common/Theme.swift`](../apps/ios/Common/
 - One large pastel card carries a page. Small tiles may use their own pastel. Everything else stays on `card`.
 - `accent` is a fill with `ink` on it, not a text color. Apart from the assistant, it is only a thin mark for "now" or "look here", like the outline on today. The watch has no assistant screen, so there it marks Start.
 - `good` means it didn't happen or it is done. `bad` means it happened. A day without a habit you want to keep is empty, not red, because the week is what counts. Meals, weight and training never turn red.
-- Color is never the only sign. Pair it with a check mark, a shape or a word.
+- Color is never the only sign. Pair it with a check mark, a shape or a word. A connection is a dot below the mark when it works, a badge above when it needs a tap, and a line through the mark when it is missing.
 - `muted` on `peach` and `lilac` is just under the 4.5:1 contrast that small text needs. On peach use `peachInk`.
 
 ## Type
@@ -125,6 +125,7 @@ Buttons, the header and progress marks are a `Capsule`.
 | The page behind it dims | `.easeOut(duration: 0.28)` |
 
 - Motion shows where something came from. A card grows from its tile, and the page lifts off the chat. Things from the orange button unfold from right to left.
+- An open card stays between the header and the bottom edge of the page, on every screen size. When it is taller than that room, its content scrolls inside it; the card never slides under the header or the bottom bar.
 - When Reduce Motion is on, show the final state. Read `accessibilityReduceMotion` in any view that moves on its own.
 - Every action has a haptic from `Haptics`: `tap` opens something, `press` starts the assistant or completes a swipe, `select` changes a choice, `success` saves, `warning` deletes or reports a failure.
 - A deleted item can come back. Show undo instead of asking "are you sure?". Ask first only when it can't be undone, like deleting a whole workout, an API key or all data.
@@ -135,12 +136,16 @@ Reuse these before you write a new one. Paths are inside `apps/ios/Workfreak`.
 
 | Component | Use it for | Code |
 | --- | --- | --- |
-| `PageHeader` | The page name and the account button, floating over the content. Nothing else goes there | `App/ContentView.swift` |
-| `BottomBar` | Four pages and the orange button. Icons only | `App/BottomBar.swift` |
-| Metric tile | One number from Apple Health: icon, value with unit, period | `Features/Today/TodayView.swift`, `tileFace` |
+| `PageHeader` | The page name and the account button, floating over the content. On Today, the three connection marks sit between them. Nothing else goes there | `App/ContentView.swift` |
+| `LinkMark`, `LinksCard` | What is connected: Apple Health, the watch and the assistant. A dot below means connected, a badge above needs one tap, a line through the mark means no connection. The card grows out of the marks and offers one button per row when something is missing | `Features/Today/Links.swift` |
+| `IntakeHead` | Eaten against the goal, with what is left in a white box on the right. In the open card the buttons take that place, so the same number sits in a white capsule under the day line | `Features/Today/TodayView.swift` |
+| `DayLine`, `EventStrip` | Today as one line in the intake card: what happened, a tick for now, and what comes next as an empty circle. The open card steps through the events with two arrows | `Features/Today/DayLine.swift` |
+| `BottomBar` | Four pages and the orange button. Icons only. The orange button shrinks under the finger; a tap unfolds the assistant's modes, and holding it unfolds them under the finger, so you slide to one and let go, the same way as a page's quick actions. Letting go in place starts voice | `App/BottomBar.swift` |
+| Metric tile | One number from Apple Health: icon, value with unit, period, and seven small marks for the week. Without a watch, a missing number says "no watch" on a dashed tile and opens the connections | `Features/Today/TodayView.swift`, `tileFace` |
 | `HabitFace` | A habit this week: dots for less of something, bars for more of it | `Features/Habits/HabitViews.swift` |
-| `MetricCard` | A tile that has opened. Icon on the left, buttons on the right, close last | `Features/Today/TodayView.swift` |
-| `WeekBars` | Seven days, today in `ink` | `Features/Today/TodayView.swift` |
+| `MetricCard` | A tile that has opened. Icon on the left, buttons on the right, close last. Detail comes in three steps: a range, a tap on a bar, then one line that says what it means and who measured it | `Features/Today/TodayView.swift` |
+| `RangePicker`, `DepthBars` | 7 days, 4 weeks, and 13 weeks or the plan. Tapping a bar turns the three number boxes into that day or week, and the tile face shows its number. A week still to come is a dashed outline up to the planned weight | `Features/Today/MetricDepth.swift` |
+| `WeekBars` | Seven days, today in `ink`, where nothing can be picked | `Features/Today/TodayView.swift` |
 | `DetailStats` | Up to three numbers with labels, and a note under each when it needs a time or a period | `Features/Today/TodayView.swift` |
 | `PulseStats` | Lowest, average and highest heart rate, with the time under each | `Features/Today/TodayView.swift` |
 | Set row | The sets of an exercise: the next one is a wide button that says "Log set 2", done ones are `sage`, later ones are pale | `Features/Training/TrainingView.swift`, `setButton` |

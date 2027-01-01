@@ -7,6 +7,8 @@ enum HomeDetail: Hashable {
     case metric(Metric)
     case habit(UUID)
     case suggestion
+    /// Kartica „Veze“, koja izrasta iz tri znaka u zaglavlju.
+    case links
 
     /// Redosled za prelazak prevlačenjem: gornja kartica, pa kockice. Potrošnja i koraci su deo gornje kartice,
     /// a predloga nema u nizu: na njemu prevlačenje menja predlog.
@@ -16,7 +18,7 @@ enum HomeDetail: Hashable {
         switch self {
         case .intake: return Theme.peach
         case .metric(let metric): return metric.tint
-        case .habit: return Theme.card
+        case .habit, .links: return Theme.card
         case .suggestion: return Theme.ink
         }
     }
@@ -76,6 +78,12 @@ struct TodayView: View {
     @AppStorage(WeekReview.seenKey) private var seenWeek = 0.0
     /// Dan za koji je dogovor sklonjen sa početne.
     @AppStorage("deal.hidden") private var dealHidden = 0.0
+    /// Događaj sa linije dana izabran u razvijenoj gornjoj kartici; `nil` je poslednji koji se desio.
+    @State private var pickedEvent: String?
+    /// Opseg i stubić izabrani u otvorenoj kockici.
+    @State private var depth = DepthChoice()
+    /// Otvara Nalog, gde se povezuju asistent i računar.
+    var openAccount: () -> Void = {}
     /// Otvara razgovor sa pregledom nedelje.
     var openWeek: () -> Void
 
@@ -194,6 +202,9 @@ struct TodayView: View {
     /// Otvaranje: kartica se prvo nacrta tačno preko izvora, pa poraste. Zatvaranje ide istim putem nazad.
     private func present(_ item: HomeDetail?) {
         if let item {
+            // Nova kartica kreće od sedam dana i od poslednjeg događaja.
+            depth = DepthChoice()
+            pickedEvent = nil
             if shown == nil {
                 shown = item
                 open = false
@@ -204,6 +215,10 @@ struct TodayView: View {
                 }
             } else {
                 withAnimation(.snappy(duration: 0.3)) { shown = item }
+                // Dodir dok se prethodna kartica još skuplja: nova se otvori, umesto da ostane skupljena pod zatamnjenjem.
+                if !open {
+                    withAnimation(.spring(duration: 0.5, bounce: 0.24)) { open = true }
+                }
             }
         } else if shown != nil {
             withAnimation(.spring(duration: 0.42, bounce: 0.1), completionCriteria: .logicallyComplete) {
@@ -220,14 +235,17 @@ struct TodayView: View {
 
     /// Gde kartica staje kad poraste: svaka ostaje na svom mestu i razvija se nadole.
     /// Ako dole nema mesta, cela se pomeri naviše koliko treba.
-    private func targetTop(_ item: HomeDetail, source: CGRect, screen: CGFloat) -> CGFloat {
+    private func targetTop(_ item: HomeDetail, source: CGRect, screen: CGFloat, height: CGFloat) -> CGFloat {
         let wanted: CGFloat
         switch item {
         case .intake: wanted = source.minY
         case .metric: wanted = frames[.metric(.weight)]?.minY ?? source.minY
         case .habit, .suggestion: wanted = source.minY
+        // Ispod zaglavlja, da tri znaka ostanu vidljiva iznad kartice.
+        case .links: wanted = PageHeader.height
         }
-        return max(8, min(wanted, screen - cardHeight - 12))
+        // Nikad pod zaglavlje: dugmad kartice moraju da ostanu iznad svega i na najmanjem ekranu.
+        return max(PageHeader.height, min(wanted, screen - height - 12))
     }
 
     /// Lice izvora, nacrtano preko kartice dok ne poraste. Dugmad u njemu ne rade i ne mere se.
@@ -239,14 +257,14 @@ struct TodayView: View {
             EmptyView()
         case .metric(let metric):
             if tileMetrics.contains(metric) {
-                tileFace(metric)
+                tileFace(metric, inCard: true)
             }
         case .habit(let id):
             if let habit = HabitStore.shared.find(id) {
                 HabitFace(habit: habit)
             }
-        case .suggestion:
-            // Ni predlog nema posebno lice: razvija se ista kartica.
+        case .suggestion, .links:
+            // Ni predlog nema posebno lice: razvija se ista kartica. Veze izrastaju iz zaglavlja, koje crta ljuska.
             EmptyView()
         }
     }
@@ -274,7 +292,7 @@ struct TodayView: View {
         case .intake:
             heroBody(expanded: open, inCard: true)
         case .metric(let metric):
-            MetricCard(metric: metric, health: health, current: tileValue(metric), day: tileDay(metric), tile: tile, showInfo: $showInfo) { detail = nil }
+            MetricCard(metric: metric, health: health, current: tileValue(metric), day: tileDay(metric), tile: tile, showInfo: $showInfo, choice: $depth) { detail = nil }
         case .habit(let id):
             if let habit = HabitStore.shared.find(id) {
                 HabitCard(habit: habit, tile: tile ?? .zero) {
@@ -290,7 +308,33 @@ struct TodayView: View {
                 suggestionContent(suggestion, expanded: open, inCard: true)
                     .animation(.snappy(duration: 0.3), value: suggestion)
             }
+        case .links:
+            LinksCard(items: Links.all(health: health, calendar: calendar), onAction: fix) { detail = nil }
         }
+    }
+
+    /// Dugme u redu kartice „Veze“. Health i kalendar se traže odmah, a asistent i računar se povezuju u Nalogu.
+    private func fix(_ kind: LinkItem.Kind) {
+        switch kind {
+        case .health:
+            Task {
+                await health.load(ask: true)
+                WeightSync.adopt(health: health.weightLatest, measuredAt: health.weightLatestDate)
+            }
+        case .calendar:
+            Task { await calendar.load(askIfNeeded: true) }
+        case .assistant, .computer:
+            detail = nil
+            openAccount()
+        case .watch:
+            break
+        }
+    }
+
+    /// Gde u zaglavlju stoje tri znaka veza. Zaglavlje crta ljuska, pa se mesto računa iz njegovih mera.
+    private func linksSource(width: CGFloat) -> CGRect {
+        let size = PageHeader.linksWidth
+        return CGRect(x: width - 14 - 44 - Space.row - size, y: 4 + PadWindow.top, width: size, height: 44)
     }
 
     @ViewBuilder
@@ -298,9 +342,12 @@ struct TodayView: View {
         if let item = shown {
             GeometryReader { geo in
                 let width = geo.size.width - 2 * Space.page
-                let source = frames[item] ?? CGRect(x: Space.page, y: geo.size.height / 2, width: width, height: 74)
-                let top = targetTop(item, source: source, screen: geo.size.height)
-                let target = CGRect(x: Space.page, y: top, width: width, height: cardHeight)
+                let source = item == .links ? linksSource(width: geo.size.width) : frames[item] ?? CGRect(x: Space.page, y: geo.size.height / 2, width: width, height: 74)
+                // Kartica stoji između zaglavlja i donje ivice stranice. Kad je viša od tog mesta, sadržaj se skroluje u njoj.
+                let room = max(0, geo.size.height - PageHeader.height - 12)
+                let tall = min(cardHeight, room)
+                let top = targetTop(item, source: source, screen: geo.size.height, height: tall)
+                let target = CGRect(x: Space.page, y: top, width: width, height: tall)
                 let rect = open ? target : source
                 let faced = hasFace(item)
                 let tile = isTile(item)
@@ -321,20 +368,35 @@ struct TodayView: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                         .transformPreference(SourceFramesKey.self) { $0 = [:] }
-                    card(item, tile: tile ? CGRect(x: 0, y: 0, width: source.width, height: source.height) : nil)
-                        // Redovi iz gornje kartice se ovde ne mere kao izvori.
-                        .transformPreference(SourceFramesKey.self) { $0 = [:] }
-                        .frame(width: width)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .background {
-                            GeometryReader { proxy in
-                                Color.clear.preference(key: CardHeightKey.self, value: proxy.size.height)
+                    ScrollView {
+                        card(item, tile: tile ? CGRect(x: 0, y: 0, width: source.width, height: source.height) : nil)
+                            // Redovi iz gornje kartice se ovde ne mere kao izvori.
+                            .transformPreference(SourceFramesKey.self) { $0 = [:] }
+                            .frame(width: width)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .background {
+                                GeometryReader { proxy in
+                                    Color.clear.preference(key: CardHeightKey.self, value: proxy.size.height)
+                                }
                             }
-                        }
-                        .scaleEffect(open || tile || same ? 1 : source.width / width, anchor: .topLeading)
-                        .opacity(open || same ? 1 : 0)
+                    }
+                    .scrollIndicators(.hidden)
+                    .scrollBounceBehavior(.basedOnSize)
+                    // Kartica koja staje cela se ne skroluje, pa je potez nadole i dalje zatvara.
+                    .scrollDisabled(!open || cardHeight <= room)
+                    .frame(width: width, height: tall, alignment: .top)
+                    .scaleEffect(open || tile || same ? 1 : source.width / width, anchor: .topLeading)
+                    .opacity(open || same ? 1 : 0)
                 }
                 .frame(width: rect.width, height: rect.height, alignment: .topLeading)
+                .overlay(alignment: .bottom) {
+                    // Kad sadržaj ne staje, donja ivica bledi u boju kartice, da se vidi da ga ima još.
+                    LinearGradient(colors: [item.tint.opacity(0), item.tint], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 22)
+                        .opacity(open && cardHeight > room ? 1 : 0)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
                 .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
                 .shadow(color: Theme.ink.opacity(open ? 0.22 : 0), radius: 28, y: 14)
                 .opacity(faced || open ? 1 : 0)
@@ -345,6 +407,8 @@ struct TodayView: View {
                 // Kad se promeni predlog, kartica mirno pređe na novu visinu.
                 .animation(.snappy(duration: 0.25), value: cardHeight)
                 .gesture(cardDrag(item))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("detail.card")
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { detail = nil }
             }
@@ -408,12 +472,6 @@ struct TodayView: View {
 
     private var eaten: Int { meals.eatenToday.totalKcal }
 
-    private var intakeLine: String {
-        if meals.eatenToday.isEmpty { return L("Još ništa nije uneto danas.") }
-        let left = Int(kcalGoal) - eaten
-        return left >= 0 ? L("Ostaje ") + Fmt.number(left) + " kcal" : L("Preko cilja za ") + Fmt.number(-left) + " kcal"
-    }
-
     /// Dodir bilo gde na kartici je razvija; potrošnja i koraci su njen deo.
     private var hero: some View {
         heroContent
@@ -434,7 +492,8 @@ struct TodayView: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 0) {
                 if inCard {
-                    IntakeHead(eaten: eaten, goal: Int(kcalGoal), line: intakeLine)
+                    // Razvijena kartica na tom mestu ima dugmad, pa „ostaje“ silazi u red ispod linije.
+                    IntakeHead(eaten: eaten, goal: Int(kcalGoal), side: expanded ? nil : intakeSide)
                         .overlay(alignment: .topTrailing) {
                             HStack(spacing: DetailCorner.gap) {
                                 DetailRoundButton(symbol: "info", label: L("Šta je ovaj podatak"), active: showInfo, fill: Self.heroBox) {
@@ -446,15 +505,17 @@ struct TodayView: View {
                             .offset(x: 16 - DetailCorner.trailing, y: DetailCorner.top - 14)
                             .opacity(expanded ? 1 : 0)
                         }
+                    dayLine(picked: expanded)
                     Unfold(open: expanded) {
                         intakeMore.padding(.top, 10)
                     }
                 } else {
-                    IntakeHead(eaten: eaten, goal: Int(kcalGoal), line: intakeLine)
+                    IntakeHead(eaten: eaten, goal: Int(kcalGoal), side: intakeSide)
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(L("Uneto \(eaten) od \(Fmt.number(kcalGoal)) kcal. Prikaži detalje."))
                         .accessibilityAddTraits(.isButton)
                         .accessibilityAction { toggle(.intake) }
+                    dayLine(picked: false)
                 }
             }
 
@@ -491,6 +552,85 @@ struct TodayView: View {
 
     private static let heroBox = Color.white.opacity(0.6)
 
+    /// Desno od unosa, u dva reda: koliko kalorija ostaje, ili koliko je preko. Jedinicu dopisuje onaj ko broj crta.
+    private var intakeSide: (label: String, value: String) {
+        let left = Int(kcalGoal) - eaten
+        return left >= 0 ? (L("Ostaje"), Fmt.number(left)) : (L("Preko cilja"), "+" + Fmt.number(-left))
+    }
+
+    // MARK: Linija dana
+
+    /// Linija se osvežava svakog minuta, da crta „sada“ ne stoji dok je aplikacija otvorena.
+    private func dayLine(picked: Bool) -> some View {
+        TimelineView(.periodic(from: .now, by: 60)) { moment in
+            let data = lineData(now: max(moment.date, .now))
+            DayLine(data: data, picked: picked ? pickedEvent ?? data.latest : nil)
+        }
+        .padding(.top, 10)
+    }
+
+    /// Sve što se danas desilo i što sledi, poređano po vremenu. Vremena su iz Apple Health-a i iz upisanih obroka;
+    /// trening upisan samo u aplikaciji nema vreme, pa ga na liniji nema.
+    private func lineData(now: Date) -> DayLineData {
+        let day = FoodDay.start(of: now)
+        let bounds = FoodDay.range(day)
+        let clock = { (date: Date, what: String) in Fmt.time(date) + " · " + what }
+        var events: [LineEvent] = []
+
+        if let night = health.nights[day] {
+            let hours = health.history[.sleep]?.first { $0.date == day }?.value
+            var facts = L("Leganje u \(Fmt.time(night.start))")
+            if let deep = night.deep, deep > 0 { facts += " · " + L("duboki san \(Fmt.number(deep, digits: 1)) h") }
+            events.append(LineEvent(id: "wake", kind: .wake, start: night.end, head: clock(night.end, L("Buđenje")), name: L("San \(Metric.sleep.text(hours)) h"), facts: facts))
+        }
+        for (index, meal) in meals.eaten(on: day).enumerated() {
+            events.append(LineEvent(
+                id: "meal\(index)", kind: .meal, start: meal.date, big: meal.kcal >= 550, head: clock(meal.date, L("Obrok")),
+                name: meal.name, facts: L("\(Fmt.number(meal.kcal)) kcal · \(meal.protein) g proteina")
+            ))
+        }
+        let workouts = health.workoutsDay.filter { bounds.contains($0.start) }
+        for (index, workout) in workouts.enumerated() {
+            let end = workout.start.addingTimeInterval(Double(workout.minutes) * 60)
+            var facts: [String] = []
+            if let energy = workout.energy, energy > 0 { facts.append(Fmt.number(energy) + " kcal") }
+            if let pulse = health.gymSessions.first(where: { abs($0.start.timeIntervalSince(workout.start)) < 60 })?.pulse {
+                facts.append(L("puls \(Fmt.number(pulse.average)), najviše \(Fmt.number(pulse.high))"))
+            }
+            events.append(LineEvent(
+                id: "training\(index)", kind: .training, start: workout.start, end: end, head: clock(workout.start, L("Trening")),
+                name: L("Trening, \(workout.minutes) min"), facts: facts.joined(separator: " · ")
+            ))
+        }
+        // Po danu ishrane, kao i obroci: sinoćna šetnja ostaje na liniji i posle ponoći.
+        let walks = health.walks.values.flatMap { $0 }.filter { bounds.contains($0.start) }.sorted { $0.start < $1.start }
+        for (index, walk) in walks.enumerated() {
+            let end = walk.start.addingTimeInterval(Double(walk.minutes) * 60)
+            // Šetnja snimljena satom kao trening već je na liniji.
+            guard !workouts.contains(where: { $0.start < end && $0.start.addingTimeInterval(Double($0.minutes) * 60) > walk.start }) else { continue }
+            events.append(LineEvent(
+                id: "walk\(index)", kind: .walk, start: walk.start, end: end, head: clock(walk.start, L("Šetnja")),
+                name: L("\(walk.minutes) min u komadu"), facts: L("\(Fmt.number(walk.steps)) koraka")
+            ))
+        }
+        if let habit = HabitStore.shared.habits.first(where: { $0.kind == .bed }) {
+            let bed = day.addingTimeInterval(Double(habit.bedMinute) * 60)
+            events.append(LineEvent(
+                id: "bed", kind: .bed, start: bed, head: clock(bed, L("Leganje")),
+                name: L("U krevetu do \(Habit.clock(habit.bedMinute))"), facts: L("Ekrani se gase u \(Evening.clock)")
+            ))
+        }
+        // Predlog nema svoje vreme: stoji sat ispred crte „sada“, kao ono što sledi.
+        if let next = suggestions.current, readyWeek == nil, dealNow == nil {
+            events.append(LineEvent(
+                id: "next", kind: .next, start: now.addingTimeInterval(3600), head: next.general ? L("Sledi · pravilo sa telefona") : L("Sledi · predlog asistenta"),
+                name: next.name, facts: next.meta
+            ))
+        }
+        let wake = DayPlan.wake.map { day.addingTimeInterval(Double($0) * 60) }
+        return DayLineData.make(events: events, now: now, wake: wake, bounds: bounds)
+    }
+
     /// Sedam dana unosa, od najstarijeg do današnjeg. Dan bez upisanog obroka nema vrednost.
     private var intakeWeek: [DayValue] {
         let calendar = Calendar.current
@@ -502,61 +642,54 @@ struct TodayView: View {
         }
     }
 
-    /// Ispod unosa: od čega se današnji broj sastoji i kako stoji prema prethodnim danima.
+    /// Ispod linije dana: događaj po događaj, pa unos prema prethodnim danima.
     @ViewBuilder
     private var intakeMore: some View {
-        let today = meals.eatenToday
-        let shownMeals = Array(today.suffix(4))
-        let earlier = today.dropLast(shownMeals.count)
         let days = intakeWeek
         let values = days.compactMap(\.value)
+        let line = lineData(now: .now)
 
         VStack(alignment: .leading, spacing: 10) {
             if showInfo {
-                Text(L("Unos je zbir obroka sa stranice Obrok, a cilj je iz plana u Nalogu. Potrošnja i koraci stižu iz Apple Health-a."))
+                Text(L("Unos je zbir obroka sa stranice Obrok, a cilj je iz plana u Nalogu. Potrošnja i koraci stižu iz Apple Health-a. Vremena na liniji su iz Apple Health-a i iz upisanih obroka."))
                     .font(.app(.body))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
             }
 
-            if !today.isEmpty {
-                VStack(spacing: 0) {
-                    if !earlier.isEmpty {
-                        mealLine(time: "+\(earlier.count)", name: L("ranije danas"), kcal: Array(earlier).totalKcal)
-                    }
-                    ForEach(shownMeals) { meal in
-                        mealLine(time: Fmt.time(meal.date), name: meal.name, kcal: meal.kcal)
-                    }
+            // Isti broj kao desno od unosa na početnoj, u belom polju, da se vidi i među ostalim redovima.
+            HStack(spacing: Space.row) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(intakeSide.label)
+                        .font(.app(.captionStrong))
+                        .foregroundStyle(Theme.peachInk)
+                    Text(intakeSide.value)
+                        .font(.app(.strong))
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                    Text("kcal")
+                        .font(.app(.micro))
+                        .foregroundStyle(Theme.peachInk)
                 }
                 .padding(.horizontal, 12)
-                .padding(.vertical, 4)
-                .background(RoundedRectangle(cornerRadius: Radius.row, style: .continuous).fill(Theme.peachSoft))
+                .frame(height: 28)
+                .background(Capsule().fill(Self.heroBox))
+                .accessibilityElement(children: .combine)
+                if meals.eatenToday.isEmpty {
+                    Text(L("Još ništa nije uneto danas."))
+                        .font(.app(.note))
+                        .foregroundStyle(Theme.peachInk)
+                }
+            }
+
+            if !line.events.isEmpty {
+                EventStrip(events: line.events, picked: Binding(get: { pickedEvent ?? line.latest }, set: { pickedEvent = $0 }))
             }
 
             if !values.isEmpty {
                 WeekBars(week: days, title: L("Unos u kcal"), barColor: Color.white.opacity(0.75))
             }
         }
-    }
-
-    private func mealLine(time: String, name: String, kcal: Int) -> some View {
-        HStack(spacing: Space.row) {
-            Text(time)
-                .font(.app(.captionStrong))
-                .monospacedDigit()
-                .foregroundStyle(Theme.peachInk)
-                .frame(width: 40, alignment: .leading)
-            Text(name)
-                .font(.app(.action))
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            Text(Fmt.number(kcal))
-                .font(.app(.action))
-                .monospacedDigit()
-        }
-        .frame(minHeight: 30)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(name), \(kcal) kcal")
     }
 
     /// Ispod potrošnje: od čega se sastoji i koliki je prosek.
@@ -675,18 +808,27 @@ struct TodayView: View {
         HStack(spacing: 6) {
             ForEach(tileMetrics) { metric in
                 Button {
-                    toggle(.metric(metric))
+                    // Broj koga nema jer nema sata vodi u Veze, gde piše zašto.
+                    toggle(needsWatch(metric) ? .links : .metric(metric))
                 } label: {
                     tileFace(metric)
-                        .frame(maxWidth: .infinity, minHeight: 74)
+                        .frame(maxWidth: .infinity, minHeight: Self.tileHeight)
                         .background(RoundedRectangle(cornerRadius: Radius.tile, style: .continuous).fill(metric.tint).shadow(color: Theme.shadow, radius: 8, y: 5))
+                        .overlay {
+                            if needsWatch(metric) {
+                                RoundedRectangle(cornerRadius: Radius.tile, style: .continuous)
+                                    .strokeBorder(Theme.navIdle, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .sourceFrame(.metric(metric))
                 // Dok je kartica otvorena, ona je ta kockica.
                 .opacity(shown == .metric(metric) ? 0 : 1)
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). \(spokenMeaning(metric)). Prikaži detalje."))
+                .accessibilityLabel(needsWatch(metric)
+                    ? L("\(metric.title): –. Sat nije povezan. Otvori veze.")
+                    : L("\(metric.title): \(metric.textWithUnit(tileValue(metric))). \(spokenMeaning(metric)). Prikaži detalje."))
             }
         }
     }
@@ -697,8 +839,17 @@ struct TodayView: View {
         return [metric.meaning(day), metric.when(day)].filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    private func tileFace(_ metric: Metric) -> some View {
-        let value = tileValue(metric)
+    private static let tileHeight: CGFloat = 88
+
+    /// San i puls meri sat. Kad broja nema, a sata nema ili aplikacija nije na njemu, kockica to kaže umesto da ćuti.
+    private func needsWatch(_ metric: Metric) -> Bool {
+        (metric == .sleep || metric == .restingHR) && tileValue(metric) == nil && health.hasData && WatchState.shared.missing
+    }
+
+    /// Lice kockice. U otvorenoj kartici pokazuje izabrani stubić: isti broj na istom mestu, za drugi dan ili nedelju.
+    private func tileFace(_ metric: Metric, inCard: Bool = false) -> some View {
+        let view = MetricDepth(metric: metric, health: health, choice: inCard ? depth : DepthChoice(), current: tileValue(metric), day: tileDay(metric))
+        let value = inCard ? view.faceValue : tileValue(metric)
         return VStack(spacing: 3) {
             Image(systemName: metric.symbol)
                 .font(.symbol(17))
@@ -715,12 +866,13 @@ struct TodayView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             // Broj bez ovoga ne kaže da li je sadašnji, dnevni ili od sinoć.
-            Text(metric.when(tileDay(metric)))
+            Text(needsWatch(metric) ? L("nema sata") : inCard ? view.faceWhen : metric.when(tileDay(metric)))
                 .font(.app(.micro))
                 .foregroundStyle(Theme.muted)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(height: 14)
+            TileTrace(week: health.week(metric), startsAtZero: metric.startsAtZero)
         }
     }
 
@@ -1083,7 +1235,8 @@ struct TodayView: View {
     }
 }
 
-/// Sadržaj kartice sa detaljima jednog broja, u boji njegove kockice.
+/// Sadržaj kartice sa detaljima jednog broja, u boji njegove kockice. Detalji se otkrivaju u tri koraka:
+/// opseg (sedam dana, četiri nedelje, trinaest nedelja ili plan), pa dodir na stubić, pa red koji kaže šta to znači i ko je izmerio.
 struct MetricCard: View {
     let metric: Metric
     let health: HealthStore
@@ -1094,6 +1247,8 @@ struct MetricCard: View {
     /// a kartica desno dodaje dugmad i ispod nje detalje.
     var tile: CGRect?
     @Binding var showInfo: Bool
+    /// Izabrani opseg i stubić. Drži ih početna, jer lice kockice pokazuje isti izbor.
+    @Binding var choice: DepthChoice
     var onClose: () -> Void
 
     /// Bela kockica (puls) daje belu karticu, pa unutrašnja polja moraju da budu u boji podloge.
@@ -1102,9 +1257,9 @@ struct MetricCard: View {
     private var barFill: Color { isPlain ? Theme.peach : Color.white.opacity(0.75) }
 
     var body: some View {
+        let depth = MetricDepth(metric: metric, health: health, choice: choice, current: current, day: day)
         let week = health.week(metric)
         let values = week.compactMap(\.value)
-        let todayValue = current
         let average = values.isEmpty ? nil : values.reduce(0, +) / Double(values.count)
 
         VStack(alignment: .leading, spacing: 0) {
@@ -1143,7 +1298,7 @@ struct MetricCard: View {
                     DetailHeader(symbol: metric.symbol, title: metric.title, info: metric.source, boxFill: boxFill, showInfo: $showInfo, onClose: onClose)
 
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        Text(metric.textWithUnit(todayValue))
+                        Text(metric.textWithUnit(current))
                             .font(.app(.number))
                             .contentTransition(.numericText())
                         if let average {
@@ -1162,24 +1317,26 @@ struct MetricCard: View {
                         .transition(.opacity)
                 }
 
-                if values.isEmpty {
-                    if health.status == .notAsked {
-                        ConnectHealth(health: health)
-                    } else {
-                        Label(L("Nema podataka za sedam dana"), systemImage: "chart.bar.xaxis")
-                            .font(.app(.label))
-                            .foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-                    }
+                if values.isEmpty, health.status == .notAsked {
+                    ConnectHealth(health: health)
                 } else {
-                    WeekBars(week: week, metric: metric, barColor: barFill)
-                }
-
-                DetailStats(items: stats(values: values, average: average), boxFill: boxFill)
-
-                // Mirovanje je iznad, a ovo je sve od ponoći: san, posao i trening.
-                if metric == .restingHR, let pulse = health.pulseToday {
-                    PulseStats(title: L("Puls danas"), pulse: pulse, period: L("ceo dan"), boxFill: boxFill)
+                    RangePicker(choice: $choice, third: depth.thirdTitle, fill: boxFill)
+                    DepthBars(bars: depth.bars, metric: metric, barColor: barFill, pick: $choice.pick) { depth.spoken($0) }
+                    DetailStats(items: depth.stats, boxFill: boxFill)
+                    // Red i izvor ostaju na mestu i kad su prazni, da kartica ne skače od stubića do stubića.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(depth.note.isEmpty ? " " : depth.note)
+                            .font(.app(.action))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .contentTransition(.opacity)
+                        Label(depth.source.text, systemImage: depth.source.symbol)
+                            .font(.app(.captionStrong))
+                            .foregroundStyle(Theme.muted)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                    .accessibilityElement(children: .combine)
                 }
             }
             .padding(.horizontal, 14)
@@ -1189,22 +1346,14 @@ struct MetricCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(Theme.ink)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(metric.title): \(metric.textWithUnit(todayValue))")
-    }
-
-    private func stats(values: [Double], average: Double?) -> [DetailStat] {
-        if metric == .restingHR {
-            return [
-                DetailStat(label: L("Prosek 7 dana"), value: metric.text(average)),
-                DetailStat(label: "HRV", value: health.hrvLatest.map { Fmt.number($0) + " ms" } ?? "–"),
-                DetailStat(label: L("Kondicija"), value: health.vo2MaxLatest.map { Fmt.number($0, digits: 1) } ?? "–"),
-            ]
+        .accessibilityLabel("\(metric.title): \(metric.textWithUnit(current))")
+        // Duži niz se čita tek kad zatreba, a puls jednog dana tek kad se taj dan izabere.
+        .task(id: choice.range) {
+            if choice.range != .week { await health.loadLong(metric, days: depth.daysNeeded) }
         }
-        return [
-            DetailStat(label: L("Prosek 7 dana"), value: metric.textWithUnit(average)),
-            DetailStat(label: L("Najviše"), value: metric.textWithUnit(values.max())),
-            DetailStat(label: L("Najmanje"), value: metric.textWithUnit(values.min())),
-        ]
+        .task(id: choice) {
+            if metric == .restingHR, choice.range == .week, let bar = depth.picked, !bar.isCurrent { await health.loadPulse(on: bar.from) }
+        }
     }
 }
 
@@ -1342,29 +1491,47 @@ struct DetailHeader: View {
     }
 }
 
-/// Naslovni red unosa: plamen, uneto prema cilju i red ispod. Isti je na gornjoj kartici i u njenim detaljima,
+/// Naslovni red unosa: plamen, uneto prema cilju i, desno, koliko ostaje. Isti je na gornjoj kartici i u njenim detaljima,
 /// pa pri otvaranju ostaje na mestu, u istoj veličini.
 struct IntakeHead: View {
     let eaten: Int
     let goal: Int
-    let line: String
+    /// Desno od broja, u dva reda. U razvijenoj kartici ga nema, jer tu stoje dugmad.
+    var side: (label: String, value: String)?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .lastTextBaseline, spacing: Space.row) {
-                Image(systemName: "flame")
-                    .font(.symbol(26))
-                Text(Fmt.number(eaten))
-                    .font(.app(.hero))
-                    .contentTransition(.numericText())
-                Text("/ " + Fmt.number(goal))
-                    .font(.app(.medium))
-                    .foregroundStyle(Theme.peachInk)
-                Spacer(minLength: 0)
-            }
-            Text(line)
-                .font(.app(.note))
+        HStack(alignment: .lastTextBaseline, spacing: Space.row) {
+            Image(systemName: "flame")
+                .font(.symbol(26))
+            Text(Fmt.number(eaten))
+                .font(.app(.hero))
+                .contentTransition(.numericText())
+                .layoutPriority(2)
+            // Na užem telefonu se prvo smanji cilj: uneto i „ostaje“ se nikad ne seku.
+            Text("/ " + Fmt.number(goal))
+                .font(.app(.medium))
                 .foregroundStyle(Theme.peachInk)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Spacer(minLength: 0)
+            // Bez jedinice, kao i broj pored njega: sve u ovom redu su kalorije.
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(side?.label ?? " ")
+                    .font(.app(.captionStrong))
+                    .foregroundStyle(Theme.peachInk)
+                Text(side?.value ?? " ")
+                    .font(.app(.strong))
+                    .monospacedDigit()
+                    .contentTransition(.numericText())
+            }
+            .lineLimit(1)
+            .fixedSize()
+            // Belo polje ga izdvaja od linije ispod, istim sredstvom kao proteine i korake.
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: Radius.box, style: .continuous).fill(Color.white.opacity(0.6)))
+            .layoutPriority(1)
+            .opacity(side == nil ? 0 : 1)
         }
     }
 }

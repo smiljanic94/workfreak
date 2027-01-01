@@ -266,6 +266,146 @@ final class Flows: Lab {
         see(any(prefix: "Čorba i hleb"), "sinoćni obrok uz novi")
     }
 
+    /// Marko: tri znaka veza otvaraju karticu, linija dana vodi kroz događaje, a kockica sna se otvara u tri koraka.
+    func testHomeDepth() throws {
+        try open("marko")
+        let intake = like("Uneto {1} od {2} kcal. Prikaži detalje.")
+        see(intake, "početna")
+        let sleepTile = any(prefix: t("San") + ": 7")
+        see(sleepTile, "san iz Apple Health-a", timeout: 30)
+
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Veze") + ". ")).firstMatch)
+        see(any(prefix: t("Apple Health") + ": " + t("povezano")), "Apple Health među vezama")
+        see(any(prefix: t("Asistent") + ": " + t("povezano")), "asistent među vezama")
+        shot("links")
+        tap(button("Zatvori"))
+        sleep(1)
+
+        tap(intake)
+        see(any(containing: "Piletina, pirinač i salata"), "poslednji obrok na liniji dana")
+        tap(button("Prethodni događaj"))
+        see(any(containing: "Ovsena kaša i banana"), "prethodni događaj na liniji dana")
+        shot("day line")
+        tap(button("Zatvori"))
+        sleep(1)
+
+        tap(sleepTile)
+        tap(button("4 nedelje"))
+        see(any(prefix: t("Prosek 4 ned.") + ", 7"), "prosek sna za četiri nedelje")
+        shot("sleep, 4 weeks")
+        tap(button("7 dana"))
+        tap(app.buttons.matching(NSPredicate(format: "label ENDSWITH %@ AND label CONTAINS %@", " h", ": ")).element(boundBy: 2))
+        see(any(prefix: t("Buđenje") + ", 06:34"), "buđenje izabrane noći")
+        shot("sleep, one night")
+    }
+
+    /// Emma: težina prema planu, nedelju po nedelju. Bez sata kockice sna i pulsa to kažu, umesto da ćute.
+    func testWeightPlan() throws {
+        try open("emma", profile: ["started": 21, "startWeight": 60])
+        see(like("Uneto {1} od {2} kcal. Prikaži detalje."), "početna")
+        see(any(t("{1}: –. Sat nije povezan. Otvori veze.", t("San"))), "kockica sna bez sata", timeout: 30)
+        tap(any(prefix: t("Težina") + ": "))
+        tap(button("Plan"))
+        see(any(prefix: t("Nedelja") + ", " + t("{1} od {2}", "4", "8")), "nedelja plana")
+        shot("weight plan")
+        tap(app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", t("plan {1} kg", "52.0"))).firstMatch)
+        see(any(prefix: t("Od danas") + ", "), "plan za poslednju nedelju")
+        shot("weight plan, last week")
+    }
+
+    /// Nikola u 1 ujutru: sinoćni trening ostaje na liniji dana, jer dan traje do 04:00.
+    func testLineAfterMidnight() throws {
+        try open("nikola", hour: 1)
+        see(like("Uneto {1} od {2} kcal. Prikaži detalje."), "početna")
+        let line = NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", t("Linija dana"), " " + t("Trening"))
+        see(app.descendants(matching: .any).matching(line).firstMatch, "sinoćni trening na liniji dana posle ponoći", timeout: 30)
+        shot("day line after midnight")
+    }
+
+    /// Nikola: svaka kartica sa početne stoji ispod zaglavlja i iznad donje trake, i kad je viša od mesta koje ima.
+    func testCardsFit() throws {
+        try open("nikola")
+        let intake = like("Uneto {1} od {2} kcal. Prikaži detalje.")
+        see(intake, "početna")
+        let top = button("Nalog").frame.maxY, bottom = button("Raspored").frame.minY
+        let card = app.descendants(matching: .any).matching(identifier: "detail.card").firstMatch
+        func fits(_ what: String, file: StaticString = #filePath, line: UInt = #line) {
+            see(card, what, file: file, line: line)
+            // Kartica još raste.
+            sleep(1)
+            XCTAssertGreaterThanOrEqual(card.frame.minY, top - 1, "\(what): kartica je pod zaglavljem", file: file, line: line)
+            XCTAssertLessThanOrEqual(card.frame.maxY, bottom + 1, "\(what): kartica prelazi preko donje trake", file: file, line: line)
+            let close = button("Zatvori")
+            XCTAssertTrue(close.exists && close.frame.minY >= top - 1 && close.frame.maxY <= bottom + 1, "\(what): dugme za zatvaranje nije na ekranu", file: file, line: line)
+            shot(what)
+        }
+        func close() {
+            tap(button("Zatvori"))
+            XCTAssertTrue(card.waitForNonExistence(timeout: 5), "kartica se nije zatvorila")
+        }
+
+        tap(intake)
+        fits("fit, intake")
+        // Sa objašnjenjem je ova kartica najviša na početnoj.
+        tap(button("Šta je ovaj podatak"))
+        fits("fit, intake with info")
+        close()
+        for title in ["Težina", "Puls u mirovanju", "San", "Šetnja"] {
+            tap(any(prefix: t(title) + ": "))
+            fits("fit, " + title)
+            close()
+        }
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", t("Veze") + ". ")).firstMatch)
+        fits("fit, links")
+        close()
+    }
+
+    /// Sofia: držanje AI dugmeta razvija načine pod prstom, klizanje do tastature otvara kucanje,
+    /// a zatvaranje sklanja tastaturu zajedno sa razgovorom.
+    func testAssistantButton() throws {
+        try open("sofia")
+        let main = button("Asistent")
+        XCTAssertTrue(main.waitForExistence(timeout: 10))
+        // Načini stoje levo od dugmeta: glas je prvi, tastatura druga.
+        let finger = main.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        finger.press(forDuration: 0.7, thenDragTo: main.coordinate(withNormalizedOffset: CGVector(dx: -1.7, dy: 0.5)))
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND elementType IN {49, 52}", t("Poruka"))).firstMatch
+        see(field, "polje za kucanje posle klizanja do tastature")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "tastatura se nije podigla")
+        shot("assistant, typing from hold")
+
+        // Zatvaranje dugmetom pored polja: tastatura mora da ode odmah, sa razgovorom.
+        let closes = app.buttons.matching(NSPredicate(format: "label == %@", t("Zatvori asistenta")))
+        let cross = closes.allElementsBoundByIndex.min { $0.frame.width < $1.frame.width }
+        try XCTUnwrap(cross, "nema dugmeta za zatvaranje").tap()
+        keyboardLeaves("posle dugmeta za zatvaranje")
+        see(button("Asistent"), "donja traka posle zatvaranja")
+
+        // Isto i kad se zatvori dodirom na stranicu koja viri iznad razgovora.
+        finger.press(forDuration: 0.7, thenDragTo: main.coordinate(withNormalizedOffset: CGVector(dx: -1.7, dy: 0.5)))
+        see(field, "polje za kucanje drugi put")
+        // Stranica se spušta na svoje mesto tek kad se tastatura podigne.
+        Thread.sleep(forTimeInterval: 1.2)
+        let peek = try XCTUnwrap(closes.allElementsBoundByIndex.max { $0.frame.width < $1.frame.width }, "stranica ne viri")
+        peek.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: peek.frame.height - 14)).tap()
+        keyboardLeaves("posle dodira na stranicu")
+        see(button("Asistent"), "donja traka posle zatvaranja")
+
+        // Dodir i dalje razvija načine, a drugi dodir ih sklapa.
+        tap(button("Asistent"))
+        see(button("Govori asistentu"), "načini posle dodira")
+        tap(button("Zatvori načine"))
+        XCTAssertTrue(button("Govori asistentu").waitForNonExistence(timeout: 3), "načini se nisu sklopili")
+    }
+
+    /// Sklonjena tastatura ume da ostane u stablu, ispod ekrana; gleda se da li je još na njemu.
+    private func keyboardLeaves(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
+        let keyboard = app.keyboards.firstMatch
+        let gone = NSPredicate { _, _ in !(keyboard.exists && keyboard.frame.minY < self.app.frame.maxY) }
+        let waited = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: nil)], timeout: 3)
+        XCTAssertEqual(waited, .completed, "tastatura je ostala \(when)", file: file, line: line)
+    }
+
     // MARK: Koraci
 
     private func addMeal(_ name: String, _ kcal: String) {

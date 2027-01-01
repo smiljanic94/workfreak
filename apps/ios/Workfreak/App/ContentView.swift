@@ -72,6 +72,7 @@ struct ContentView: View {
     @State private var homeInset: CGFloat?
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var context
+    @AppStorage(KeychainStore.changeKey) private var linkVersion = 0
 
     private var sheetShape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
@@ -94,6 +95,13 @@ struct ContentView: View {
     /// Na telefonu sa crticom na dnu dugmad staju 22 tačke iznad ivice ekrana.
     private func barBottomPadding(safeBottom: CGFloat) -> CGFloat {
         (safeBottom > 0 ? min(max(safeBottom - 12, 8), 30) : 8) + PadWindow.bottom
+    }
+
+    /// Tri znaka u zaglavlju početne: Apple Health, sat i asistent.
+    private var links: [LinkItem] {
+        // Čita se da se znak asistenta osveži kad se on poveže, odveže ili dobije pristanak.
+        let _ = linkVersion
+        return Links.marks(health: health)
     }
 
     /// Otvorena je kartica sa detaljima, pa se sve iza nje zatamni.
@@ -157,14 +165,19 @@ struct ContentView: View {
                         .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
                         // Dok se stranica vuče nadole, razgovor bledi pod njom.
                         .opacity(1 - 0.7 * Double(min(1, closePull / max(1, sheetHeight - liftedHeight))))
-                        .transition(.opacity)
+                        // Pri zatvaranju razgovor brzo izbledi i krene nadole, kuda idu i tastatura i stranica. Inače bi traka
+                        // za kucanje ostala da visi nasred ekrana dok tastatura odlazi svojim tempom, a stranica pada preko nje.
+                        .transition(.asymmetric(
+                            insertion: .opacity,
+                            removal: .opacity.combined(with: .offset(y: 70)).animation(.easeIn(duration: 0.14))
+                        ))
                     }
 
                     VStack(spacing: 0) {
                         ZStack(alignment: .top) {
                             Pager(page: $page) { item in
                                 switch item {
-                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits) {
+                                case .today: TodayView(health: health, calendar: calendar, detail: $detail, showHabits: $showHabits, openAccount: { showAccount = true }) {
                                     assistantStart = .week
                                     assistantOpen = true
                                 }
@@ -177,7 +190,12 @@ struct ContentView: View {
                             TopFade(ground: ground)
                                 .animation(DetailDim.fade, value: dimmed)
                             // Naslov potamni sa stranicom; dodir na njega tada zatvara karticu.
-                            PageHeader(page: page, dimmed: dimmed) { showAccount = true }
+                            PageHeader(page: page, dimmed: dimmed, links: page == .today ? links : []) {
+                                Haptics.tap()
+                                detail = .links
+                            } onAvatar: {
+                                showAccount = true
+                            }
                                 .allowsHitTesting(!dimmed)
                                 .accessibilityHidden(dimmed)
 
@@ -272,7 +290,8 @@ struct ContentView: View {
                     }
                     .opacity(lift)
                 }
-                .animation(.spring(duration: 0.5, bounce: 0.14), value: assistantOpen)
+                // Otvaranje ima blag odskok. Zatvaranje nema: stranica sleće jednom, zajedno sa tastaturom koja odlazi.
+                .animation(assistantOpen ? .spring(duration: 0.5, bounce: 0.14) : .spring(duration: 0.4, bounce: 0), value: assistantOpen)
                 .onChange(of: geo.safeAreaInsets.bottom, initial: true) { _, inset in
                     // Tastatura povećava donju zonu; pamti se samo zona samog telefona.
                     withAnimation(.spring(duration: 0.4, bounce: 0)) { keyboardUp = assistantOpen && inset > 120 }
@@ -317,7 +336,14 @@ struct ContentView: View {
             // Stranica nameštena ispod uvodnog ekrana nije dodir.
             if splashHidden { Haptics.select() }
         }
-        .onChange(of: assistantOpen) { _, _ in Haptics.press() }
+        .onChange(of: assistantOpen) { _, open in
+            Haptics.press()
+            // Tastatura kreće dole istog trena kad i stranica, i kad se asistent zatvori dodirom na stranicu ili potezom,
+            // a ne svojim dugmetom. Inače ostane preko donje trake dok razgovor ne nestane.
+            if !open {
+                UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+            }
+        }
         .onChange(of: closing) { _, touching in
             guard !touching else { return }
             Task {
@@ -471,8 +497,14 @@ struct PageHeader: View {
     /// Visina prostora koji naslov zauzima; stranice toliko odmiču svoj sadržaj.
     static let height: CGFloat = 56 + PadWindow.top
 
+    /// Širina tri znaka veza; iz nje početna zna odakle kartica „Veze“ izrasta.
+    static let linksWidth: CGFloat = 3 * 24 + 2 * 10 + 2 * 12
+
     let page: Page
     var dimmed = false
+    /// Veze koje se vide u zaglavlju. Prazno na stranicama koje ih ne pokazuju.
+    var links: [LinkItem] = []
+    var onLinks: () -> Void = {}
     var onAvatar: () -> Void
 
     var body: some View {
@@ -496,6 +528,26 @@ struct PageHeader: View {
             .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 8)
+
+            if !links.isEmpty {
+                // Uvek se vidi šta je povezano: tačka je povezano, značka traži pažnju, precrtano je bez veze.
+                Button(action: onLinks) {
+                    HStack(spacing: 10) {
+                        ForEach(links) { item in
+                            LinkMark(item: item)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 44)
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .floatingGlass(in: Capsule(), interactive: true)
+                .overlay { shade(Capsule()) }
+                .accessibilityLabel(Links.spoken(links))
+                .accessibilityHint(L("Prikaži veze"))
+                .transition(.opacity)
+            }
 
             Button(action: onAvatar) {
                 Image(systemName: "person.fill")

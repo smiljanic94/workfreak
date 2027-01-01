@@ -56,6 +56,11 @@ These must always work. Each starts from its own user and doesn't depend on the 
 | `testChat` | Sofía | A meal logged in the chat shows on the Meals page, and a server error is visible |
 | `testReminders` | Marko | Reminders are questions with buttons. Answering "Tired" picks the easier workout, and a hard day changes tomorrow's question |
 | `testAfterMidnight` | Ana | At 1 in the morning, a new meal joins last evening's meals |
+| `testHomeDepth` | Marko | The three connection marks open the Connections card, the day line steps through today's events, and the sleep tile opens to four weeks and to one night |
+| `testWeightPlan` | Emma | The weight tile shows the plan week by week, and without a watch the sleep tile says so instead of showing nothing |
+| `testLineAfterMidnight` | Nikola | At 1 in the morning, last evening's workout is still on the day line |
+| `testCardsFit` | Nikola | Every card that opens on Today stays below the header and above the bottom bar, also when it is taller than the room it has |
+| `testAssistantButton` | Sofia | Holding the orange button and sliding to the keyboard opens typing, closing takes the keyboard away with the chat (by the close button and by a tap on the page above), and a tap still unfolds the modes |
 
 The tests are in `apps/ios/WorkfreakUITests`. They look for buttons by the Serbian text in the code and translate it with the app's own files, so one test works in all five languages. A missing translation fails the test.
 
